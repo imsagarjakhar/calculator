@@ -10,3 +10,32 @@
 
 .freedom-field-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-height:42px}.freedom-field-heading>label{min-width:0;line-height:1.6}.freedom-input-field{min-width:0}.freedom-input-field>input{width:100%}.freedom-field-info{position:relative;flex-shrink:0;display:inline-block;font-weight:400}.freedom-field-info>summary{list-style:none;display:flex;align-items:center;justify-content:center;width:28px;height:28px;min-height:28px;border:1px solid #b8cbbf;border-radius:50%;color:#296650;background:#f8faf6;font-size:14px;font-weight:650;cursor:pointer}.freedom-field-info>summary::-webkit-details-marker{display:none}.freedom-field-info>div{position:absolute;z-index:8;top:36px;right:0;width:min(280px,70vw);padding:14px 16px;border:1px solid #c3d3c7;border-radius:8px;background:#fff;box-shadow:0 8px 24px #203b3214;color:#405e4f;font-size:12px;line-height:1.8;font-weight:400}.freedom-withdrawal>.freedom-field-info{margin-top:12px}
 .freedom-goal-switch{display:flex;gap:6px;background:#eef3ed;border:1px solid #d1ddd2;padding:5px;border-radius:10px;margin:18px 0 24px}.freedom-goal-switch>button{flex:1;min-width:0;white-space:normal;min-height:46px;padding:10px 12px;border:0;background:transparent;color:#496458;font-size:12px;line-height:1.6}.freedom-goal-switch>button[aria-pressed=true]{background:#176b52;color:#fff;border-radius:6px}.freedom-spending-preview{padding:20px;border-left:3px solid #176b52;background:#edf5ec;margin:18px 0 24px;color:#214c3a}.freedom-spending-preview>span,.freedom-spending-preview>small{display:block;font-size:12px;line-height:1.8}.freedom-spending-preview>strong{display:block;font-size:24px;margin-top:6px;overflow-wrap:anywhere}.freedom-spending-preview>p{font-size:13px;line-height:1.8;margin:12px 0}.freedom-withdrawal-preview>small{font-weight:400}
+
+/* Use the same paired ages and full-width amounts as the bucket planner. */
+#freedomForm > .fields:first-child { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; }
+#freedomForm > .fields:first-child > :nth-child(n+3) { grid-column:1/-1; }
+#freedomForm .fields input:not([type="range"]) { width:100%; min-width:0; min-height:44px; padding:10px 12px; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; }
+#freedomForm .freedom-field-heading { min-height:0; align-items:center; }
+#freedomForm .fields label { font-size:12px; font-weight:600; }
+#freedomForm .freedom-input-field input { margin-top:4px; }
+#freedomForm .freedom-step { margin-top:18px; }
+#freedomForm .freedom-goal-switch { margin:12px 0; }
+#freedomForm .freedom-withdrawal-preview { padding:12px; }
+
+#freedomForm > .fields:first-child > label:first-child{grid-column:1/-1}
+.freedom-method{margin:18px 0;border-block:1px solid var(--line);padding:14px 0}
+.freedom-method summary{font-size:14px;font-weight:600;cursor:pointer}
+.freedom-method .freedom-goal-switch{flex-wrap:wrap}
+.freedom-method .freedom-goal-switch button{flex:1 1 120px}
+#freedomOutput .freedom-value{font-size:clamp(27px,3vw,42px);margin:12px 0 6px;letter-spacing:-.04em}
+.fire-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0;border-block:1px solid var(--line);padding:16px 0}
+.fire-metrics span,#earlierAmounts span,#earlierAmounts small{display:block;color:var(--muted);font-size:12px}
+.fire-metrics strong,#earlierAmounts strong{display:block;font-size:clamp(16px,1.45vw,22px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#earlierCard{margin-top:18px;padding:18px;border:1px solid #bbd6c6;border-radius:14px;background:#eaf4ed;color:#153e2f}
+#earlierTitle{font-size:19px;margin:0 0 12px}
+.earlier-row,#earlierAmounts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#earlierMonth{width:100%;margin:4px 0 12px;accent-color:#146749;min-height:32px;cursor:pointer;padding:0}
+#earlierAmounts>div{flex:1;min-width:0;background:#fffefa;border-radius:10px;padding:12px}
+#earlierAmounts strong{color:#126647;margin:4px 0}
+#earlierAmounts b{font-size:13px}
+@media(max-width:580px){#earlierAmounts{flex-direction:column;gap:4px}#earlierAmounts>div{width:100%}#earlierCard{padding:12px}}

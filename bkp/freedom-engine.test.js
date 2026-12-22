@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),E=require('./freedom-engine'),Life=require('./life-events');
 const near=(a,b)=>assert.ok(Math.abs(a-b)<=Math.max(1e-6,Math.abs(b)*1e-9),`${a} != ${b}`);
 const annual=(q)=>(q**12-1)*100;
-const basic=extra=>({...E.defaults,age:30,targetAge:35,endAge:40,salary:2000,expenses:1000,monthlyInvestment:1000,investmentGrowth:0,corpus:0,retirementExpense:1000,expectedReturn:annual(1.01),inflation:0,buffer:0,...extra});
+const basic=extra=>({...E.defaults,age:30,endAge:40,salary:2000,expenses:1000,monthlyInvestment:1000,investmentGrowth:0,corpus:0,retirementExpense:1000,expectedReturn:annual(1.01),inflation:0,buffer:0,...extra});
 const event=(extra={})=>({name:'College',amount:6000,year:1,month:6,enabled:true,inflate:false,...extra});
 let a=basic(),o=E.project(a);const hit=Math.ceil(Math.log(2)/Math.log(1.01));assert.equal(o.freedomMonth,hit);near(o.requiredToday,100000);assert.ok(o.incomeAtFreedom>=o.monthlyNeedAtFreedom-1e-6);near(o.shortfall,0);assert.equal(o.rows[hit].investment,0);assert.ok(o.rows[hit].living>0);
 o=E.project(basic({corpus:100000,monthlyInvestment:0}));assert.equal(o.freedomMonth,0);near(o.balance,100000);near(o.incomeNow,1000);
@@ -13,13 +13,30 @@ o=E.project(basic(),[event()]);assert.ok(o.freedomMonth>hit);near(o.shortfall,0)
 o=E.project(basic({retirementExpense:0,monthlyInvestment:100}),[event()]);assert.equal(o.freedomMonth,null);assert.ok(o.shortfall>0,'Unpaid expenses cannot disappear after their scheduled month');
 o=E.project(basic({retirementExpense:0,monthlyInvestment:0}));assert.equal(o.freedomMonth,0);
 for(const rate of [-5,0,5]){o=E.project(basic({expectedReturn:rate,inflation:5,corpus:1e10}));assert.equal(o.freedomMonth,null);assert.equal(o.incomePossible,false);assert.equal(o.requiredToday,Infinity);near(o.incomeNow,0);}
-o=E.project(basic({monthlyInvestment:0}));assert.equal(o.freedomMonth,null);near(o.target.balance,0);
-const highSalary=E.project(basic({salary:200000}));assert.equal(highSalary.freedomMonth,hit);near(highSalary.target.balance,E.project(basic()).target.balance);
+o=E.project(basic({monthlyInvestment:0}));assert.equal(o.freedomMonth,null);near(o.working[60].balance,0);
+const highSalary=E.project(basic({salary:200000}));assert.equal(highSalary.freedomMonth,hit);near(highSalary.working[60].balance,E.project(basic()).working[60].balance);
 o=E.project(basic({monthlyInvestment:1500}));assert.equal(o.budgetGap,500);near(o.rows[0].investment,1500,'Entered SIP is projected; salary is only an explicit current-budget check');
 o=E.project(basic({retirementExpense:1e9,monthlyInvestment:100,investmentGrowth:20}));near(o.rows[11].investment,100);near(o.rows[12].investment,120);
 o=E.project(basic({buffer:50}));assert.ok(o.freedomMonth>hit);
 o=E.project(basic({minCorpus:200000}));assert.ok(o.freedomMonth>hit);near(o.atFreedom.required,200000);
-o=E.project(basic(),[event({enabled:false}),event({year:15})]);assert.equal(o.freedomMonth,hit);assert.equal(o.outsideEvents,1);
+o=E.project(basic(),[event({enabled:false}),event({year:15})]);assert.ok(o.freedomMonth>hit);assert.equal(o.laterEvents,1);
+near(o.requiredToday,100000+6000/1.01**174);
+const lateCosts=[event({year:20,month:1,amount:1000000,inflate:true}),event({year:22,month:1,amount:6000000,inflate:true})];
+for(const incomeMode of ['spending','corpus']){
+ const plan=basic({incomeMode,corpus:0,monthlyInvestment:150000,expectedReturn:10,inflation:5,retirementExpense:10000});
+ const early=E.project(plan,lateCosts),extended=E.project({...plan,endAge:60},lateCosts);
+ near(early.eventReserveToday,1000000*(1.05/1.10)**(229/12)+6000000*(1.05/1.10)**(253/12));
+ assert.equal(early.includedEvents,2);assert.equal(early.laterEvents,2);
+ assert.ok(early.freedomMonth>E.project(plan).freedomMonth);
+ assert.equal(early.freedomMonth,extended.freedomMonth);
+ near(early.requiredToday,extended.requiredToday);
+ near(early.balance,extended.rows[119].balance);
+ assert.equal(early.rows.filter(r=>r.event).length,0);
+ assert.equal(extended.rows.filter(r=>r.event).length,2);
+}
+const boundary=E.project(basic(),[event({year:10,month:12}),event({year:11,month:1})]);
+near(boundary.rows.at(-1).event,6000);near(boundary.laterReserve,6000/1.01);
+
 // Independent accumulation and discounted cash-flow sums with an explicit terminal income pot.
 let seed=10;const random=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/2**32;};
 for(let i=0;i<50;i++){
@@ -39,7 +56,7 @@ for(let i=0;i<50;i++){
   if(first===null&&m<n&&missed<1e-7&&balance>=need(m))first=m;
   if(m===60)atTarget=balance;
  }
- assert.equal(o.freedomMonth,first);near(o.target.balance,atTarget);near(o.target.required,need(60));
+ assert.equal(o.freedomMonth,first);near(o.working[60].balance,atTarget);near(o.working[60].required,need(60));
  if(first!==null){near(o.shortfall,0);assert.ok(o.incomeAtFreedom>=o.monthlyNeedAtFreedom-1e-5);}
  let previous=a.corpus;
  for(const row of o.rows){near(row.growth,previous*(q-1));near(row.balance,Math.max(0,previous+row.growth+row.investment-row.living-row.event));if(row.retired)assert.equal(row.investment,0);else near(row.living,0);previous=row.balance;}
@@ -47,16 +64,46 @@ for(let i=0;i<50;i++){
 }
 const legacy=basic();delete legacy.monthlyInvestment;delete legacy.investmentGrowth;delete legacy.expectedReturn;legacy.salaryGrowth=5;legacy.beforeReturn=12;legacy.afterReturn=8;
 const migrated=E.migrate(legacy);assert.equal(migrated.monthlyInvestment,1000);assert.equal(migrated.investmentGrowth,5);assert.equal(migrated.expectedReturn,8);assert.deepEqual(E.migrate(basic({monthlyInvestment:0})),basic({monthlyInvestment:0}));
-for(const bad of [{age:0},{targetAge:29},{endAge:30},{targetAge:40},{expectedReturn:Infinity},{inflation:-1},{currency:'<img>'},{age:30.5},{monthlyInvestment:-1},{investmentGrowth:31}])assert.throws(()=>E.project(basic(bad)));
+for(const bad of [{age:0},{endAge:30},{expectedReturn:Infinity},{inflation:-1},{currency:'<img>'},{age:30.5},{monthlyInvestment:-1},{investmentGrowth:31}])assert.throws(()=>E.project(basic(bad)));
 assert.throws(()=>E.project(basic(),[event({amount:-1})]));const original=basic();E.project(original);assert.deepEqual(original,basic());
 console.log('Financial freedom passed: ongoing monthly income, inflation-linked principal, event reserves, first crossing, SIP-only accumulation, budget separation, 50 independent cash-flow/PV scenarios, sensitivity, saved plans and impossible-income cases.');
 
-// Corpus-based withdrawal mode: selected age, monthly percentage and cash-flow conservation.
-let corpusPlan=basic({incomeMode:'corpus',age:30,targetAge:30,endAge:40,corpus:1200000,monthlyInvestment:0,expectedReturn:0,inflation:0,withdrawalRate:3});
+// Corpus-based withdrawal mode: calculated age, monthly percentage and cash-flow conservation.
+let corpusPlan=basic({incomeMode:'corpus',age:30,endAge:40,corpus:1200000,monthlyInvestment:0,expectedReturn:0,inflation:0,withdrawalRate:3});
 let corpusResult=E.project(corpusPlan);near(corpusResult.withdrawalIncome,3000);near(corpusResult.balance,840000);assert.equal(corpusResult.freedomMonth,0);
 for(const pct of [2,3,4.25,6]){const result=E.project({...corpusPlan,withdrawalRate:pct});near(result.withdrawalIncome,1200000*pct/1200);let previous=corpusPlan.corpus;for(const row of result.rows){near(row.balance,Math.max(0,previous+row.growth+row.investment-row.living-row.event));previous=row.balance;}}
-const delayed=E.project({...corpusPlan,targetAge:35,monthlyInvestment:1000});near(delayed.target.balance,1260000);near(delayed.withdrawalIncome,3150);assert.equal(delayed.rows[59].investment,1000);assert.equal(delayed.rows[60].investment,0);
+const delayed=E.project({...corpusPlan,retirementExpense:3150,monthlyInvestment:1000});near(delayed.atFreedom.balance,1260000);near(delayed.withdrawalIncome,3150);assert.equal(delayed.rows[59].investment,1000);assert.equal(delayed.rows[60].investment,0);
 const stressed=E.project({...corpusPlan,withdrawalRate:6,inflation:20});assert.ok(stressed.firstShortfallMonth!==null);assert.ok(stressed.shortfall>0);
 for(const withdrawalRate of [1,6.1,NaN,Infinity])assert.throws(()=>E.project({...corpusPlan,withdrawalRate}));
 const oldPlan=basic();delete oldPlan.withdrawalRate;delete oldPlan.incomeMode;const restored=E.migrate(oldPlan);assert.equal(restored.incomeMode,'spending');assert.equal(restored.withdrawalRate,3);
-console.log('Corpus-based income passed: 2–6% limits, default 3%, selected age, inflation, depletion, conservation and legacy migration.');
+console.log('Corpus-based income passed: 2–6% limits, default 3%, calculated age, inflation, depletion, conservation and legacy migration.');
+
+assert.equal(delayed.freedomMonth,60);
+assert.equal(E.project({...corpusPlan,targetAge:38}).freedomMonth,0);
+assert.equal(E.project({...corpusPlan,retirementExpense:3150}).freedomMonth,null);
+assert.equal(E.project({...corpusPlan,retirementExpense:3150,monthlyInvestment:2000}).freedomMonth,30);
+assert.equal(E.project({...corpusPlan,retirementExpense:3150,monthlyInvestment:1000,corpus:1259000}).freedomMonth,1);
+assert.equal(E.project({...corpusPlan,retirementExpense:3000,inflation:6}).freedomMonth,null);
+assert.equal(E.project({...corpusPlan,retirementExpense:3000,buffer:10}).freedomMonth,null);
+
+// Finite expense coverage and independent earlier retirement alternatives.
+const finite=basic({incomeMode:'expenses',corpus:600000,monthlyInvestment:10000,retirementExpense:10000,expectedReturn:0});
+const projection=E.project(finite);
+assert.equal(projection.freedomMonth,30);
+near(projection.balance,0);
+assert.deepEqual(E.earlierOptions(projection,15),{month:15,extraSip:20000,lumpSum:300000});
+assert.equal(E.earlierOptions(projection,0).extraSip,null);
+assert.equal(E.project({...finite,corpus:1200000}).freedomMonth,0);
+for(const rate of [-2,0,5,9]){
+ const settings={...finite,corpus:0,expectedReturn:rate,inflation:5,investmentGrowth:6,buffer:10};
+ const costs=[event({month:1,amount:500000}),event({year:4,inflate:true}),event({year:20,amount:50000})];
+ const p=E.project(settings,costs),options=E.earlierOptions(p,20);
+ const lump=E.project({...settings,corpus:options.lumpSum},costs);
+ assert.ok(lump.freedomMonth!==null&&lump.freedomMonth<=20);
+ let value=0;
+ for(let i=0;i<20;i++){
+  value=value*(1+rate/100)**(1/12)+settings.monthlyInvestment*1.06**Math.floor(i/12)+options.extraSip-p.rows[i].event;
+  assert.ok(value>=-1e-6);
+ }
+ assert.ok(value>=p.working[20].required-1e-6);
+}

@@ -1,0 +1,175 @@
+/* Keep the calculator and directory close on the homepage. */
+#homeScreen .investment-hero {
+  padding-block: clamp(18px, 2vw, 30px);
+}
+#homeScreen .investment-hero #welcomeTitle {
+  font-size: clamp(2.4rem, 4vw, 4.1rem);
+  margin: 12px 0;
+}
+#homeScreen .topic-directory {
+  margin-bottom: 0;
+  padding: 20px 0;
+}
+#homeScreen .topic-directory h2,
+#homeScreen .planning-guide h2,
+#homeScreen .welcome-faq h2 {
+  font-size: clamp(1.65rem, 2.5vw, 2.25rem);
+  line-height: 1.13;
+  margin: 0 0 12px;
+}
+#homeScreen .topic-grid {
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+@media (min-width: 1040px) {
+  #homeScreen .topic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+#homeScreen .topic-tile {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  grid-template-rows: auto auto 1fr;
+  gap: 0 12px;
+  padding: 14px 16px 6px;
+  align-items: center;
+}
+#homeScreen .topic-copy {
+  display: contents;
+}
+#homeScreen .topic-art {
+  grid-row: 1/3;
+  height: 56px;
+  border-radius: 12px;
+}
+#homeScreen .topic-art .tool-scene {
+  width: 100%;
+  height: auto;
+}
+#homeScreen .topic-copy h3 {
+  font-size: 1.15rem;
+  align-self: end;
+}
+#homeScreen .topic-copy p {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  margin: 4px 0 0;
+  align-self: start;
+}
+#homeScreen .topic-links {
+  grid-column: 1/-1;
+  margin: 12px 0 0;
+  align-self: start;
+}
+#homeScreen .topic-links a {
+  min-height: 39px;
+  padding: 6px 2px;
+}
+#homeScreen .planning-guide {
+  padding: 22px 0;
+  margin: 0;
+}
+#homeScreen .planning-steps {
+  display: grid;
+  gap: 8px 14px;
+  margin: 16px 0;
+}
+#homeScreen .planning-steps summary {
+  min-height: 68px;
+  padding: 10px 0;
+  gap: 10px;
+  align-items: center;
+}
+#homeScreen .planning-steps summary .tool-scene {
+  width: 54px;
+  height: 48px;
+  flex: none;
+}
+#homeScreen .planning-steps h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+#homeScreen .planning-steps h3 small {
+  margin-top: 3px;
+  line-height: 1.35;
+}
+#homeScreen .planning-example {
+  padding: 16px 20px;
+}
+#homeScreen .planning-budget-bar {
+  margin: 14px 0 8px;
+}
+#homeScreen .planning-budget-split {
+  margin-bottom: 12px;
+}
+#homeScreen .welcome-faq {
+  padding: 20px 0;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  #homeScreen .planning-steps {
+    grid-template-columns: 1fr;
+  }
+  #homeScreen .planning-steps summary {
+    gap: 6px;
+  }
+  #homeScreen .planning-steps summary .tool-scene {
+    width: 38px;
+    height: 38px;
+  }
+  #homeScreen .topic-links a {
+    min-height: 44px;
+    gap: 4px;
+  }
+  #homeScreen .topic-tile {
+    padding: 12px 12px 4px;
+    grid-template-columns: 44px 1fr;
+    gap: 0 10px;
+  }
+  #homeScreen .topic-art {
+    height: 44px;
+  }
+  #homeScreen .topic-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    margin-top: 8px;
+  }
+  #homeScreen .topic-links a:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  #homeScreen .planning-example {
+    padding: 12px;
+  }
+  #homeScreen .planning-budget-split > div {
+    padding: 6px 10px;
+  }
+  #homeScreen .investment-hero {
+    gap: 18px;
+  }
+}
+#homeScreen .planning-steps summary::before {
+  position: static;
+}
+#homeScreen .inv-balance {
+  padding: 16px 20px;
+}
+#homeScreen .inv-balance p {
+  margin-top: 8px;
+}
+#homeScreen .inv-chart {
+  padding: 12px 18px;
+}
+#homeScreen .inv-chart svg {
+  height: 70px;
+}
+#homeScreen .inv-deck {
+  margin-bottom: 14px;
+}
+#homeScreen .home-data-notice {
+  margin-block: 8px 16px;
+}
+#homeScreen .welcome-faq details {
+  padding: 10px 14px;
+}

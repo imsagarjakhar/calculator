@@ -14,7 +14,9 @@ function FieldInfo({
   children: ReactNode;
 }) {
   return (
-    <InfoTooltip label={`About ${name}`} id={id}>{children}</InfoTooltip>
+    <InfoTooltip label={`About ${name}`} id={id}>
+      {children}
+    </InfoTooltip>
   );
 }
 export const FreedomPage = memo(function FreedomPage() {
@@ -22,11 +24,10 @@ export const FreedomPage = memo(function FreedomPage() {
   return (
     <div ref={ref}>
       <main className="planner-page">
-
         <PlannerHeader kind="freedom" />
         <p className="freedom-intro">
-          Choose a monthly income or a withdrawal rate. See what your savings
-          could support.
+          Enter your monthly expenses, current investments and any monthly SIP
+          to estimate your financial independence age.
         </p>
         <div className="freedom-layout">
           <section className="card">
@@ -34,9 +35,7 @@ export const FreedomPage = memo(function FreedomPage() {
             <form id="freedomForm" noValidate>
               <div className="fields">
                 <label htmlFor="f-age">
-                  <span className="freedom-field-heading">
-                    Your current age
-                  </span>
+                  <span className="freedom-field-heading">Current age</span>
                   <input
                     id="f-age"
                     type="number"
@@ -46,28 +45,17 @@ export const FreedomPage = memo(function FreedomPage() {
                     required
                   />
                 </label>
-                <div className="freedom-input-field">
-                  <div className="freedom-field-heading">
-                    <label htmlFor="f-monthlyInvestment">
-                      Monthly investment (<span className="f-code">INR</span>)
-                    </label>
-                    <FieldInfo name="monthly investment" id="investmentHelp">
-                      Money you plan to invest each month, after living costs.
-                      Enter 0 for no new investments. Future increases need to
-                      come from your income.
-                    </FieldInfo>
-                  </div>
+                <input type="hidden" id="f-endAge" defaultValue="100" />
+                <label className="wide" htmlFor="f-retirementExpense">
+                  Monthly expenses today (<span className="f-code">INR</span>)
                   <input
-                    id="f-monthlyInvestment"
-                    type="number"
-                    min="0"
-                    max="1000000000"
-                    step="any"
+                    id="f-retirementExpense"
+                    type="text"
+                    inputMode="decimal"
                     required
-                    aria-describedby="investmentHelp"
                   />
-                </div>
-                <div className="freedom-input-field">
+                </label>
+                <div className="freedom-input-field wide">
                   <div className="freedom-field-heading">
                     <label htmlFor="f-corpus">
                       Savings &amp; investments today (
@@ -81,12 +69,30 @@ export const FreedomPage = memo(function FreedomPage() {
                   </div>
                   <input
                     id="f-corpus"
-                    type="number"
-                    min="0"
-                    max="1000000000000000"
-                    step="any"
+                    type="text"
+                    inputMode="decimal"
                     required
                     aria-describedby="corpusHelp"
+                  />
+                </div>
+                <div className="freedom-input-field wide">
+                  <div className="freedom-field-heading">
+                    <label htmlFor="f-monthlyInvestment">
+                      Monthly SIP · optional (
+                      <span className="f-code">INR</span>)
+                    </label>
+                    <FieldInfo name="monthly investment" id="investmentHelp">
+                      Money you plan to invest each month, after living costs.
+                      Enter 0 for no new investments. Future increases need to
+                      come from your income.
+                    </FieldInfo>
+                  </div>
+                  <input
+                    id="f-monthlyInvestment"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0"
+                    aria-describedby="investmentHelp"
                   />
                 </div>
               </div>
@@ -95,114 +101,101 @@ export const FreedomPage = memo(function FreedomPage() {
                   Have a future one-off cost? Add it below ↓
                 </a>
               </p>
-              <h2 className="freedom-step">Your freedom goal</h2>
-              <input id="f-incomeMode" type="hidden" defaultValue="corpus" />
-              <div
-                className="freedom-goal-switch"
-                role="group"
-                aria-label="Choose income goal method"
-              >
-                <button
-                  id="freedomGoalSpending"
-                  type="button"
-                  aria-pressed="false"
-                  aria-controls="spendingGoal"
-                >
-                  Enter monthly income
-                </button>
-                <button
-                  id="freedomGoalCorpus"
-                  type="button"
-                  aria-pressed="true"
-                  aria-controls="withdrawalGoal"
-                >
-                  Use corpus percentage
-                </button>
-              </div>
-              <div className="fields">
-                <label htmlFor="f-targetAge">
-                  Age you would like to stop working
-                  <input
-                    id="f-targetAge"
-                    type="number"
-                    min="18"
-                    max="119"
-                    step="1"
-                    required
-                  />
-                </label>
-              </div>
-              <section
-                id="withdrawalGoal"
-                className="freedom-withdrawal"
-                aria-labelledby="withdrawalTitle"
-              >
-                <div className="freedom-withdrawal-heading">
-                  <div>
-                    <h3 id="withdrawalTitle">Choose your annual withdrawal</h3>
-                  </div>
-                  <output id="withdrawalRateValue" htmlFor="f-withdrawalRate">
-                    3%
-                  </output>
-                </div>
-                <label htmlFor="f-withdrawalRate">
-                  Annual withdrawal rate (%)
-                </label>
+              <details className="freedom-method">
+                <summary>Calculation method</summary>
                 <input
-                  id="f-withdrawalRate"
-                  type="range"
-                  min="2"
-                  max="6"
-                  step="0.25"
-                  defaultValue="3"
-                  aria-describedby="withdrawalHelp"
+                  id="f-incomeMode"
+                  type="hidden"
+                  defaultValue="expenses"
                 />
-                <div className="freedom-withdrawal-scale" aria-hidden="true">
-                  <span>2% · Lower income</span>
-                  <span>6% · Higher withdrawals</span>
-                </div>
-                <p id="withdrawalHelp" className="helper">
-                  A share of your projected savings, paid monthly.
-                </p>
                 <div
-                  id="withdrawalPreview"
-                  className="freedom-withdrawal-preview"
-                  aria-live="polite"
-                />
-                <FieldInfo
-                  name="withdrawal assumptions"
-                  id="withdrawalAssumptions"
+                  className="freedom-goal-switch"
+                  role="group"
+                  aria-label="Choose income goal method"
                 >
-                  Scheduled future costs and your extra cushion are reserved
-                  first. Monthly withdrawals then rise with inflation. This is a
-                  withdrawal assumption, not a return or guaranteed income;
-                  higher withdrawals can exhaust the corpus sooner.
-                </FieldInfo>
-              </section>
-              <div id="spendingGoal" hidden>
-                <div className="fields">
-                  <label htmlFor="f-retirementExpense">
-                    Monthly income you need, in today’s money (
-                    <span className="f-code">INR</span>)
-                    <input
-                      id="f-retirementExpense"
-                      type="number"
-                      min="0"
-                      max="1000000000"
-                      step="any"
-                      required
-                    />
-                  </label>
+                  <button
+                    id="freedomGoalExpenses"
+                    type="button"
+                    aria-pressed="true"
+                  >
+                    Cover expenses
+                  </button>
+                  <button
+                    id="freedomGoalSpending"
+                    type="button"
+                    aria-pressed="false"
+                    aria-controls="spendingGoal"
+                  >
+                    Preserve purchasing power
+                  </button>
+                  <button
+                    id="freedomGoalCorpus"
+                    type="button"
+                    aria-pressed="false"
+                    aria-controls="withdrawalGoal"
+                  >
+                    Use withdrawal rate
+                  </button>
                 </div>
-                <p className="helper">
-                  Include living costs. We adjust for inflation.
-                </p>
-                <div
-                  id="spendingRatePreview"
-                  className="freedom-spending-preview"
-                  aria-live="polite"
-                />
-              </div>
+
+                <section
+                  id="withdrawalGoal"
+                  className="freedom-withdrawal"
+                  aria-labelledby="withdrawalTitle"
+                >
+                  <div className="freedom-withdrawal-heading">
+                    <div>
+                      <h3 id="withdrawalTitle">
+                        Choose your annual withdrawal
+                      </h3>
+                    </div>
+                    <output id="withdrawalRateValue" htmlFor="f-withdrawalRate">
+                      3%
+                    </output>
+                  </div>
+                  <label htmlFor="f-withdrawalRate">
+                    Annual withdrawal rate (%)
+                  </label>
+                  <input
+                    id="f-withdrawalRate"
+                    type="range"
+                    min="2"
+                    max="6"
+                    step="0.25"
+                    defaultValue="3"
+                    aria-describedby="withdrawalHelp"
+                  />
+                  <div className="freedom-withdrawal-scale" aria-hidden="true">
+                    <span>2% · Lower income</span>
+                    <span>6% · Higher withdrawals</span>
+                  </div>
+                  <p id="withdrawalHelp" className="helper">
+                    We compare this withdrawal with your inflation-adjusted
+                    expenses.
+                  </p>
+                  <div
+                    id="withdrawalPreview"
+                    className="freedom-withdrawal-preview"
+                    aria-live="polite"
+                  />
+                  <FieldInfo
+                    name="withdrawal assumptions"
+                    id="withdrawalAssumptions"
+                  >
+                    Scheduled future costs and your extra cushion are reserved
+                    first. Monthly withdrawals then rise with inflation. This is
+                    a withdrawal assumption, not a return or guaranteed income;
+                    higher withdrawals can exhaust the corpus sooner.
+                  </FieldInfo>
+                </section>
+                <div id="spendingGoal" hidden>
+                  <div
+                    id="spendingRatePreview"
+                    className="freedom-spending-preview"
+                    aria-live="polite"
+                  />
+                </div>
+              </details>
               <section className="freedom-simple-assumptions">
                 <h3>Your assumptions</h3>
                 <div className="fields">
@@ -322,24 +315,12 @@ export const FreedomPage = memo(function FreedomPage() {
                   <label htmlFor="f-salary">
                     Monthly take-home salary (
                     <span className="f-code">INR</span>)
-                    <input
-                      id="f-salary"
-                      type="number"
-                      min="0"
-                      max="1000000000"
-                      step="any"
-                    />
+                    <input id="f-salary" type="text" inputMode="decimal" />
                   </label>
                   <label htmlFor="f-expenses">
-                    Monthly spending while working (
+                    Working expenses for budget check (
                     <span className="f-code">INR</span>)
-                    <input
-                      id="f-expenses"
-                      type="number"
-                      min="0"
-                      max="1000000000"
-                      step="any"
-                    />
+                    <input id="f-expenses" type="text" inputMode="decimal" />
                   </label>
                 </div>
                 <p
@@ -348,26 +329,13 @@ export const FreedomPage = memo(function FreedomPage() {
                   aria-live="polite"
                 ></p>
                 <div className="fields">
-                  <label htmlFor="f-endAge">
-                    Search for freedom up to age
-                    <input
-                      id="f-endAge"
-                      type="number"
-                      min="19"
-                      max="120"
-                      step="1"
-                      required
-                    />
-                  </label>
                   <label htmlFor="f-minCorpus">
                     Minimum corpus you want at freedom, at today’s prices (
                     <span className="f-code">INR</span>)
                     <input
                       id="f-minCorpus"
-                      type="number"
-                      min="0"
-                      max="1000000000000000"
-                      step="any"
+                      type="text"
+                      inputMode="decimal"
                       required
                     />
                   </label>
@@ -389,10 +357,8 @@ export const FreedomPage = memo(function FreedomPage() {
                   </label>
                 </div>
                 <p className="helper">
-                  The search age limits how far ahead we look and which one-off
-                  expenses are included. It does not stop the regular-income
-                  calculation at that age. Minimum corpus and buffer are
-                  optional additional targets.
+                  The default projection runs through age 100. All enabled life
+                  events count toward your target.
                 </p>
               </details>
               <div className="actions">
@@ -416,10 +382,16 @@ export const FreedomPage = memo(function FreedomPage() {
           >
             <h2 id="freedomResultTitle">Your financial freedom estimate</h2>
             <div id="freedomOutput" aria-live="polite"></div>
-            <details className="freedom-extra">
-              <summary>Compare with your preferred age</summary>
-              <div id="freedomTarget"></div>
-            </details>
+            <section id="earlierCard" hidden aria-labelledby="earlierTitle">
+              <h3 id="earlierTitle">Retire sooner</h3>
+              <div className="earlier-row">
+                <label htmlFor="earlierMonth">Retirement age</label>
+                <strong id="earlierAge"></strong>
+              </div>
+              <input id="earlierMonth" type="range" min="0" step="1" />
+              <div id="earlierAmounts" aria-live="polite"></div>
+            </section>
+
             <details className="freedom-extra">
               <summary>What if returns or inflation change?</summary>
               <div id="freedomScenarios" className="freedom-scenarios"></div>
@@ -479,26 +451,32 @@ export const FreedomPage = memo(function FreedomPage() {
         <details className="card">
           <summary>How this estimate works</summary>
           <p>
-            In corpus-based mode, savings grow to your selected stop-work age.
-            We reserve future one-off costs and your optional cushion, then
-            multiply the remaining corpus by your annual withdrawal rate and
-            divide by 12. The default is 3%, adjustable from 2–6%. Contributions
-            stop at the selected age and withdrawals start the next month,
-            rising with inflation. The schedule shows any later shortfall. This
-            calculates an income amount; it does not prove that amount covers
-            your spending or lasts for life.
+            Cover expenses checks each possible retirement month. Your SIP stops
+            then. Your investments must pay inflation-adjusted monthly expenses
+            through age 100 and cover all enabled life events. While working,
+            your income covers regular spending. The earlier retirement options
+            assume either an extra fixed monthly SIP until retirement or a
+            single investment today, alongside your existing plan.
           </p>
           <p>
-            In monthly-spending mode, the regular-income target is a growing
-            monthly withdrawal stream under a constant-return illustration. If r
-            is the monthly growth factor from your expected annual return and i
-            is the monthly inflation factor, the spending corpus required at a
-            candidate date is the next month’s desired spending divided by (r −
-            i). This allows the income pot’s purchasing power to keep pace with
-            inflation. With positive spending and return at or below inflation,
-            there is no finite target under this model. This does not mean
-            retirement is impossible; it means this ongoing-income assumption is
-            not supported.
+            In percentage mode, we find the first month when your investments
+            can cover the next month’s inflation-adjusted expenses at your
+            annual withdrawal rate. We reserve future costs and your extra
+            cushion first. Contributions stop at that point. Withdrawals start
+            the next month and rise with inflation. Check the schedule for later
+            shortfalls.
+          </p>
+          <p>
+            In preserve purchasing power mode, the regular-income target is a
+            growing monthly withdrawal stream under a constant-return
+            illustration. If r is the monthly growth factor from your expected
+            annual return and i is the monthly inflation factor, the spending
+            corpus required at a candidate date is the next month’s desired
+            spending divided by (r − i). This allows the income pot’s purchasing
+            power to keep pace with inflation. With positive spending and return
+            at or below inflation, there is no finite target under this model.
+            This does not mean retirement is impossible; it means this
+            ongoing-income assumption is not supported.
           </p>
           <p>
             We separately reserve the present value of included future one-off
@@ -515,9 +493,8 @@ export const FreedomPage = memo(function FreedomPage() {
             expense becomes the estimated freedom date. New SIPs stop the
             following month. The expected return is unchanged, and the portfolio
             pays your inflation-adjusted monthly spending and later expenses.
-            The chart and table stop at the search end age; the income target
-            itself assumes continuing spending beyond it. Only scheduled one-off
-            expenses within that horizon are included.
+            For expenses after the chart ends, the calculation reserves the
+            amount needed at the end of the plan.
           </p>
           <p>
             Monthly support is estimated after setting aside the remaining
@@ -552,7 +529,7 @@ export const FreedomPage = memo(function FreedomPage() {
           EDUCATIONAL ILLUSTRATION · NOT INVESTMENT ADVICE · NO RETURN GUARANTEE
         </footer>
         <WorkedExampleLink route="freedom" />
-    </main>
+      </main>
     </div>
   );
 });

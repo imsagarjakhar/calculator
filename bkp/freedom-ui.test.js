@@ -33,7 +33,7 @@ assert.equal(summaryValue('Total invested by freedom'),money0(1e12));assert.equa
 // A future expense is a withdrawal, not a negative investment return.
 const summaryEvent={name:'Planned expense',amount:500000,year:2,month:1,enabled:true,inflate:false};
 saved.set('life-events-v1-freedom-INR',JSON.stringify([summaryEvent]));
-for(const [key,value] of Object.entries({...E.defaults,expectedReturn:-2,endAge:40,targetAge:39}))set(key,value);submit();
+for(const [key,value] of Object.entries({...E.defaults,expectedReturn:-2,endAge:40}))set(key,value);submit();
 const lossPlan=E.project(read(),[summaryEvent]),principal=read().corpus+lossPlan.rows.reduce((sum,row)=>sum+row.investment,0),growth=lossPlan.rows.reduce((sum,row)=>sum+row.growth,0);
 assert.equal(lossPlan.freedomMonth,null);assert.ok(growth<0);
 assert.equal(summaryValue('Total invested by age 40'),money0(principal));assert.equal(summaryValue('Investment growth / loss by age 40'),money0(growth));
@@ -55,9 +55,9 @@ async function check(){
  saved.set('life-events-v1-freedom-USD',JSON.stringify([{name:'<img onerror=alert(1)>',amount:1e12,year:1,month:1,enabled:true,inflate:false}]));change();assert.ok(get('freedomOutput').innerHTML.includes('Unfunded future expenses'));assert.ok(get('freedomOutput').innerHTML.includes('Not reached'));assert.ok(!get('freedomOutput').innerHTML.includes('<img'));
  set('age','');submit();assert.ok(get('freedomError').textContent.includes('current age'));assert.equal(get('freedomCsv').disabled,true);assert.equal(get('freedomRows').innerHTML,'');
  assert.equal(get('investmentScheduleRows').innerHTML,'');assert.equal(get('investmentScheduleTotal').textContent,'');
- set('age',30);set('targetAge',20);submit();assert.ok(get('freedomError').textContent.includes('preferred stop-work'));
- get('freedomResetTop').onclick();set('incomeMode','spending');submit();assert.deepEqual(read(),E.defaults);assert.equal(get('freedomError').textContent,'');assert.equal(get('freedomCsv').disabled,false);assert.ok(saved.has('life-events-v1-freedom-USD'),'Reset inputs retains future expenses');
- set('age',100);get('freedomForm').listeners.input({target:get('f-age')});assert.equal(read().endAge,101);assert.equal(read().targetAge,100);get('freedomReset').onclick();
+ set('age',30);set('endAge',20);submit();assert.ok(get('freedomError').textContent.includes('later than'));
+ get('freedomResetTop').onclick();set('incomeMode','spending');submit();assert.deepEqual(read(),{...E.defaults,endAge:100});assert.equal(get('freedomError').textContent,'');assert.equal(get('freedomCsv').disabled,false);assert.ok(saved.has('life-events-v1-freedom-USD'),'Reset inputs retains future expenses');
+ set('age',100);get('freedomForm').listeners.input({target:get('f-age')});assert.equal(read().endAge,101);assert.ok(!('targetAge' in read()));get('freedomReset').onclick();
  assert.equal(saved.get('intimetec-custom-plan-v1'),'custom-preserved');assert.equal(saved.get('corpus-survival-v1'),'survival-preserved');assert.equal(saved.get('InTimeTec-investment-planner-v2'),'growth-preserved');
  assert.ok(fs.readFileSync('index.html','utf8').includes('class="choice freedom-choice" href="freedom.html"'));
  set('salary','');set('expenses','');submit();assert.equal(get('freedomError').textContent,'');assert.ok(get('surplusHint').textContent.includes('optional entries'));

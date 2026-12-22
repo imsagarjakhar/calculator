@@ -773,13 +773,14 @@ test("Freedom responds to returns, retains values across reloads, and explains i
 }) => {
   await page.goto(appPath("/freedom/"));
   await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await page.locator(".freedom-method summary").click();
   await page
-    .getByRole("button", { name: "Enter monthly income", exact: true })
+    .getByRole("button", { name: "Preserve purchasing power", exact: true })
     .click();
   await page.locator("#f-monthlyInvestment").fill("60000");
   await page.locator("#f-expectedReturn").fill("10");
   await page.reload();
-  await expect(page.locator("#f-monthlyInvestment")).toHaveValue("60000");
+  await expect(page.locator("#f-monthlyInvestment")).toHaveValue("60,000");
   await page.locator("#f-expectedReturn").fill("3");
   await page.locator("#f-inflation").fill("6");
   await expect(page.locator("#freedomOutput")).toContainText("Not reached");
@@ -789,7 +790,7 @@ test("Freedom responds to returns, retains values across reloads, and explains i
 
   await page.locator("#freedomResetTop").click();
   await upload(page, "#freedomImportFile", report);
-  await expect(page.locator("#f-monthlyInvestment")).toHaveValue("60000");
+  await expect(page.locator("#f-monthlyInvestment")).toHaveValue("60,000");
 });
 
 test("Bucket details follow the selected month across Refills and Ledger", async ({ page }) => {

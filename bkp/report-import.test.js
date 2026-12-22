@@ -52,9 +52,9 @@ async function main(){
  bucket.get('bucketImport').onclick();assert.equal(bucket.get('bucketImportFile').clicked,true);
  // Freedom restores every assumption and paused / outside-horizon expenses, then exports again.
  const freedom=environment();vm.runInContext(fs.readFileSync('freedom.js','utf8'),freedom.context);
- const fa={...F.defaults,currency:'USD',age:35,targetAge:40,endAge:50,monthlyInvestment:500,corpus:120000};
+ const fa={...F.defaults,currency:'USD',age:35,endAge:50,monthlyInvestment:500,corpus:120000};
  const expenses=[event,{...event,name:'Paused',enabled:false},{...event,name:'Later',year:120}];
- const fh=R.freedom({a:fa,events:expenses,o:F.project(fa,expenses)});
+ const fh=R.freedom({a:{...fa,targetAge:40},events:expenses,o:F.project(fa,expenses)});
  assert.match(await upload(freedom,'freedom',fh),/^Report imported/);assert.deepEqual(JSON.parse(freedom.stored.get('intimetec-freedom-v1')),fa);
  assert.deepEqual(JSON.parse(freedom.stored.get('life-events-v1-freedom-USD')),expenses);
  freedom.get('freedomReport').onclick();assert.deepEqual(R.read(freedom.download(),'freedom').inputs,fa);
