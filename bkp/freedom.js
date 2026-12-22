@@ -76,42 +76,60 @@
 
  }
 
+ let scheduleYear=1;
  function renderInvestmentSchedule(o,a){
-
-  const rows=o.rows.filter(row=>!row.retired),format=n=>new Intl.NumberFormat(a.currency==='INR'?'en-IN':'en-US',{style:'currency',currency:a.currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
-
-  const first=rows[0]?.investment||0,last=rows.at(-1)?.investment||0;
-
-  $('investmentScheduleNote').textContent=rows.length?'Starting monthly investment: '+format(first)+' → final working-year monthly investment: '+format(last)+'. '+rows.length+' monthly contributions. '+(o.freedomMonth===null?'Freedom is not reached; the schedule continues through age '+a.endAge+'.':'New investments stop after '+ageLabel(a,o.freedomMonth)+'.'):'The current corpus already meets this model’s target. No new monthly investments are needed.';
-
-  $('investmentMonthly').setAttribute('aria-pressed',String(investmentView==='monthly'));$('investmentYearly').setAttribute('aria-pressed',String(investmentView==='yearly'));
-
-  const monthly=investmentView==='monthly',headers=monthly?['Month','Age at month end','Monthly investment','Total invested so far']:['Plan year','Age at year start','Investment per month','Months invested','Invested this year','Total invested so far'];
-
-  $('investmentScheduleHead').innerHTML='<tr>'+headers.map(title=>'<th scope="col">'+title+'</th>').join('')+'</tr>';
-
-  let total=0;
-
+  const monthly=investmentView==='monthly',yearCount=o.years.length;
+  scheduleYear=Math.max(1,Math.min(yearCount,scheduleYear));
+  const start=(scheduleYear-1)*12;
+  const formatter=new Intl.NumberFormat(a.currency==='INR'?'en-IN':'en-US',{style:'currency',currency:a.currency,minimumFractionDigits:2,maximumFractionDigits:2});
+  const format=n=>formatter.format(n);
+  $('investmentMonthly').setAttribute('aria-pressed',String(monthly));
+  $('investmentYearly').setAttribute('aria-pressed',String(!monthly));
+  $('scheduleYearControls').hidden=!monthly;
   if(monthly){
-
-   $('investmentScheduleRows').innerHTML=rows.map(row=>{total+=row.investment;return '<tr><th scope="row">Month '+row.index+'</th><td>'+ageLabel(a,row.index)+'</td><td>'+format(row.investment)+'</td><td>'+format(total)+'</td></tr>';}).join('');
-
-  }else{
-
-   const years=[];
-
-   for(const row of rows){const index=Math.floor((row.index-1)/12);if(!years[index])years[index]={year:index+1,monthly:row.investment,count:0,invested:0};years[index].count++;years[index].invested+=row.investment;}
-
-   $('investmentScheduleRows').innerHTML=years.map(year=>{total+=year.invested;return '<tr><th scope="row">Year '+year.year+'</th><td>'+(a.age+year.year-1)+'</td><td>'+format(year.monthly)+'</td><td>'+year.count+'</td><td>'+format(year.invested)+'</td><td>'+format(total)+'</td></tr>';}).join('');
-
+   $('scheduleYear').innerHTML=o.years.map(r=>'<option value="'+r.year+'">Year '+r.year+' · Age '+r.age+'</option>').join('');
+   $('scheduleYear').value=scheduleYear;
+   $('previousPlanYear').disabled=scheduleYear===1;
+   $('nextPlanYear').disabled=scheduleYear===yearCount;
   }
-
-  if(!rows.length)$('investmentScheduleRows').innerHTML='<tr><td colspan="'+headers.length+'">No contributions after financial freedom.</td></tr>';
-
-  $('investmentScheduleTotal').textContent='Total new investments: '+format(total)+'. This excludes the starting corpus, investment growth and expenses.';
-
+  const unpaid=o.shortfall>.005;
+  const headers=[monthly?'Month':'Plan year',monthly?'Stage':'Monthly SIP',monthly?'Invested':'Invested this year','Total SIP to date','Living costs','Life events','Growth / loss',...(unpaid?['Unpaid costs']:[]),'Closing balance'];
+  $('investmentScheduleHead').innerHTML='<tr>'+headers.map(title=>'<th scope="col">'+title+'</th>').join('')+'</tr>';
+  const data=monthly?o.rows.slice(start,start+12):o.years;
+  let total=monthly?o.rows.slice(0,start).reduce((sum,r)=>sum+r.investment,0):0;
+  $('investmentScheduleRows').innerHTML=data.map(r=>{
+   total+=r.investment;
+   const label=monthly?'Month '+(r.index-start)+'<small>'+ageLabel(a,r.index)+'</small>':
+    '<button type="button" data-plan-year="'+r.year+'" aria-label="View months for year '+r.year+'">Year '+r.year+' ›</button><small>Age '+r.age+'</small>';
+   const sip=o.rows[monthly?r.index-1:(r.year-1)*12].investment;
+   const stage=monthly?(r.retired?'Retired':'Working'):format(sip)+'<small>'+(r.retiredMonths===12?'Retired':(12-r.retiredMonths)+' working'+(r.retiredMonths?' · '+r.retiredMonths+' retired':'')+' mo')+'</small>';
+   const amounts=[r.investment,total,r.living,r.event,r.growth,...(unpaid?[r.shortfall]:[]),r.balance];
+   return '<tr><th scope="row">'+label+'</th><td>'+stage+'</td>'+amounts.map(value=>'<td>'+format(value)+'</td>').join('')+'</tr>';
+  }).join('');
+  $('investmentScheduleNote').textContent=monthly?'Year '+scheduleYear+' · Ages shown at month end.':'Select a year to see its months. Ages shown at year start.';
+  $('investmentScheduleTotal').textContent='Total new investments · '+format(o.rows.reduce((sum,r)=>sum+r.investment,0))+' · Excludes starting savings and returns.';
  }
-
+ function switchSchedule(view,year=scheduleYear){
+  if(!current)return;
+  investmentView=view;scheduleYear=year;
+  renderInvestmentSchedule(current.o,current.a);
+  const box=$('investmentScheduleTable').parentElement;
+  if(box){
+   box.scrollLeft=0;
+   box.scrollTop=0;
+   if(view==='yearly'){
+    const row=$('investmentScheduleRows').rows[scheduleYear-1];
+    box.scrollTop=Math.max(0,row.getBoundingClientRect().top-box.getBoundingClientRect().top-$('investmentScheduleHead').offsetHeight);
+   }
+  }
+ }
+ $('investmentScheduleRows').addEventListener('click',e=>{
+  const button=e.target.closest('[data-plan-year]');
+  if(button){switchSchedule('monthly',Number(button.dataset.planYear));$('scheduleYear').focus({preventScroll:true});}
+ });
+ $('scheduleYear').onchange=()=>switchSchedule('monthly',Number($('scheduleYear').value));
+ $('previousPlanYear').onclick=()=>switchSchedule('monthly',scheduleYear-1);
+ $('nextPlanYear').onclick=()=>switchSchedule('monthly',scheduleYear+1);
  function duration(months){
   const years=Math.floor(months/12),rest=months%12;
   return [years?years+(years===1?' year':' years'):'',rest?rest+(rest===1?' month':' months'):''].filter(Boolean).join(' ');
@@ -212,7 +230,6 @@
   }
   renderChart(o,a);
 
-  $('freedomRows').innerHTML=o.years.map(row=>'<tr><th scope="row">'+row.age+'</th>'+['investment','living','event','growth','shortfall','balance'].map(key=>'<td>'+m(row[key])+'</td>').join('')+'<td>'+row.retiredMonths+'</td></tr>').join('');
 
  }
 
@@ -240,6 +257,8 @@
 
    const a=read(),events=LifeEvents.load('freedom',a.currency),o=E.project(a,events);current={a,o,events};
 
+   const count=$('expenseCount');
+   if(count)count.textContent=o.includedEvents?' ('+o.includedEvents+')':'';
    if(editor){
     editor.refresh({currency:a.currency,months:o.months,inflation:a.inflation,age:a.age});
     const estimate=result=>result.freedomMonth===null?'Not reached by age '+a.endAge:ageLabel(a,result.freedomMonth);
@@ -251,13 +270,13 @@
 
    render(o,a,events);$('freedomError').textContent='';$('freedomCsv').disabled=false;$('freedomReport').disabled=false;$('freedomReportStatus').textContent='';
 
-   try{localStorage.setItem(KEY,JSON.stringify(typeof scope==='undefined'?a:{...a,expenseCheckVersion:1}));$('freedomSave').textContent='Saved privately in this browser. Each calculator and currency has its own future-expense list.'+migrationMessage;}catch{$('freedomSave').textContent='Browser saving is unavailable. Keep a downloaded schedule.';}
+   try{localStorage.setItem(KEY,JSON.stringify(typeof scope==='undefined'?a:{...a,expenseCheckVersion:1}));$('freedomSave').textContent='Saved privately in this browser.'+migrationMessage;}catch{$('freedomSave').textContent='Browser saving is unavailable. Keep a downloaded schedule.';}
 
   }catch(e){
 
-   current=null;$('freedomError').textContent=e.message;$('freedomCsv').disabled=true;$('freedomReport').disabled=true;$('freedomReportStatus').textContent='';$('spendingRatePreview').textContent='Complete valid inputs to compare income with your corpus.';$('withdrawalPreview').textContent='Complete valid inputs to calculate corpus-based income.';$('freedomOutput').textContent='Complete valid inputs to see your freedom estimate.';
+   current=null;$('earlierCard').hidden=true;if($('expenseCount'))$('expenseCount').textContent='';$('freedomError').textContent=e.message;$('freedomCsv').disabled=true;$('freedomReport').disabled=true;$('freedomReportStatus').textContent='';$('spendingRatePreview').textContent='Complete valid inputs to compare income with your corpus.';$('withdrawalPreview').textContent='Complete valid inputs to calculate corpus-based income.';$('freedomOutput').textContent='Complete valid inputs to see your freedom estimate.';
 
-   for(const id of ['freedomScenarios','freedomChart','freedomRows','investmentScheduleHead','investmentScheduleRows'])$(id).replaceChildren();$('surplusHint').textContent='';$('investmentScheduleNote').textContent='Complete valid inputs to see the investment schedule.';$('investmentScheduleTotal').textContent='';
+   for(const id of ['freedomScenarios','freedomChart','investmentScheduleHead','investmentScheduleRows'])$(id).replaceChildren();$('surplusHint').textContent='';$('investmentScheduleNote').textContent='Complete valid inputs to see the investment schedule.';$('investmentScheduleTotal').textContent='';
 
    if(editor)editor.impact('Correct your inputs to update the freedom estimate.');
 
@@ -283,9 +302,9 @@
  });$('f-currency').onchange=update;$('f-incomeMode').onchange=update;
  for(const [id,mode] of [['freedomGoalExpenses','expenses'],['freedomGoalCorpus','corpus'],['freedomGoalSpending','spending']])$(id).onclick=()=>{$('f-incomeMode').value=mode;update();};
 
- for(const id of ['freedomReset','freedomResetTop'])$(id).onclick=()=>{migrationMessage='';restore(fresh);update();};
+ for(const id of ['freedomReset','freedomResetTop'])if($(id))$(id).onclick=()=>{migrationMessage='';restore(fresh);update();};
 
- for(const [id,view] of [['investmentMonthly','monthly'],['investmentYearly','yearly']])$(id).onclick=()=>{investmentView=view;if(current)renderInvestmentSchedule(current.o,current.a);};
+ for(const [id,view] of [['investmentMonthly','monthly'],['investmentYearly','yearly']])$(id).onclick=()=>{switchSchedule(view);};
 
  $('freedomReport').onclick=()=>{if(!current)return;try{CalculatorReport.download(CalculatorReport.freedom(current),'freedom',current.a.currency);$('freedomReportStatus').textContent='Report downloaded. Open the HTML file offline or print it as PDF.';}catch(e){$('freedomError').textContent='Report could not be created. '+e.message;}};
 

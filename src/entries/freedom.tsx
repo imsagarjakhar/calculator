@@ -10,6 +10,7 @@ import "../../bkp/table-layout.css";
 import "../../bkp/planner-header.css";
 import "../styles/design-system.css";
 import "../styles/money-studio.css";
+import "../styles/freedom-tabs.css";
 normalizePlannerUrl();
 createRoot(document.getElementById("root")!).render(
   <AppBoundary>

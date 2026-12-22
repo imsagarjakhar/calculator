@@ -19,16 +19,16 @@ const set=(id,value)=>get('f-'+id).value=String(value),submit=()=>get('freedomFo
 const scheduleCells=()=>[...get('investmentScheduleRows').innerHTML.matchAll(/<tr>(.*?)<\/tr>/g)].map(row=>[...row[1].matchAll(/<t[dh][^>]*>(.*?)<\/t[dh]>/g)].map(cell=>cell[1]));
 const money2=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 for(const [key,value] of Object.entries({...E.defaults,age:30,corpus:9000000,monthlyInvestment:75000,investmentGrowth:5,retirementExpense:70000,expectedReturn:10,inflation:6,endAge:100,buffer:15}))set(key,value);submit();
-let schedule=scheduleCells();assert.equal(schedule.length,12);assert.equal(schedule[0][2],money2(75000));assert.equal(schedule[1][2],money2(78750));assert.equal(schedule.at(-1)[3],'9');assert.equal(schedule.at(-1)[2],money2(75000*1.05**11));
-const fullPlan=E.project(read());assert.equal(fullPlan.freedomMonth,141);const contributed=fullPlan.rows.reduce((sum,row)=>sum+row.investment,0);assert.equal(schedule.at(-1)[5],money2(contributed));
+let schedule=scheduleCells();assert.equal(schedule.length,70);assert.ok(schedule[0][1].includes(money2(75000)));assert.ok(schedule[1][1].includes(money2(78750)));assert.ok(schedule[11][1].includes('9 working · 3 retired'));assert.ok(schedule[11][1].includes(money2(75000*1.05**11)));
+const fullPlan=E.project(read());assert.equal(fullPlan.freedomMonth,141);const contributed=fullPlan.rows.reduce((sum,row)=>sum+row.investment,0);assert.equal(schedule.at(-1)[3],money2(contributed));
 // Summary separates principal from earned returns, ending at freedom (not the retirement horizon).
 const money0=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
 const summaryValue=title=>{const match=get('freedomOutput').innerHTML.match(new RegExp('<span>'+title+'</span><strong>(.*?)</strong>'));assert.ok(match,'Missing summary card: '+title);return match[1];};
 assert.equal(summaryValue('Total invested by freedom'),money0(read().corpus+contributed));
 assert.equal(summaryValue('Investment growth / loss by freedom'),money0(fullPlan.rows.filter(row=>!row.retired).reduce((sum,row)=>sum+row.growth,0)));
-get('investmentMonthly').onclick();schedule=scheduleCells();assert.equal(schedule.length,141);assert.equal(schedule[11][2],money2(75000));assert.equal(schedule[12][2],money2(78750));assert.equal(schedule.at(-1)[0],'Month 141');assert.equal(get('investmentMonthly').attrs['aria-pressed'],'true');
-get('investmentYearly').onclick();assert.equal(scheduleCells().length,12);assert.equal(get('investmentYearly').attrs['aria-pressed'],'true');
-for(const [key,value] of Object.entries({...E.defaults,corpus:1e12}))set(key,value);submit();assert.ok(get('investmentScheduleRows').innerHTML.includes('No contributions after financial freedom'));assert.ok(get('investmentScheduleTotal').textContent.includes(money2(0)));
+get('investmentMonthly').onclick();schedule=scheduleCells();assert.equal(schedule.length,12);assert.equal(schedule[11][2],money2(75000));get('nextPlanYear').onclick();assert.equal(scheduleCells()[0][2],money2(78750));get('scheduleYear').value=12;get('scheduleYear').onchange();schedule=scheduleCells();assert.equal(schedule[8][1],'Working');assert.equal(schedule[9][1],'Retired');assert.equal(schedule[9][2],money2(0));assert.equal(schedule[11][3],money2(contributed));assert.equal(schedule[11].at(-1),money2(fullPlan.years[11].balance));assert.equal(get('investmentMonthly').attrs['aria-pressed'],'true');
+get('investmentYearly').onclick();assert.equal(scheduleCells().length,70);assert.equal(get('investmentYearly').attrs['aria-pressed'],'true');
+for(const [key,value] of Object.entries({...E.defaults,corpus:1e12}))set(key,value);submit();assert.ok(get('investmentScheduleRows').innerHTML.includes('Retired'));assert.ok(get('investmentScheduleTotal').textContent.includes(money2(0)));
 assert.equal(summaryValue('Total invested by freedom'),money0(1e12));assert.equal(summaryValue('Investment growth / loss by freedom'),money0(0));
 // A future expense is a withdrawal, not a negative investment return.
 const summaryEvent={name:'Planned expense',amount:500000,year:2,month:1,enabled:true,inflate:false};
@@ -53,7 +53,7 @@ async function check(){
  const csv=await downloads[0].text();assert.ok(csv.includes('Investment (USD)'));assert.equal(csv.trim().split('\r\n').length,richer.months+1);
  assert.ok(csv.includes('Closing corpus'));assert.ok(csv.includes('Living withdrawals'));
  saved.set('life-events-v1-freedom-USD',JSON.stringify([{name:'<img onerror=alert(1)>',amount:1e12,year:1,month:1,enabled:true,inflate:false}]));change();assert.ok(get('freedomOutput').innerHTML.includes('Unfunded future expenses'));assert.ok(get('freedomOutput').innerHTML.includes('Not reached'));assert.ok(!get('freedomOutput').innerHTML.includes('<img'));
- set('age','');submit();assert.ok(get('freedomError').textContent.includes('current age'));assert.equal(get('freedomCsv').disabled,true);assert.equal(get('freedomRows').innerHTML,'');
+ set('age','');submit();assert.ok(get('freedomError').textContent.includes('current age'));assert.equal(get('freedomCsv').disabled,true);
  assert.equal(get('investmentScheduleRows').innerHTML,'');assert.equal(get('investmentScheduleTotal').textContent,'');
  set('age',30);set('endAge',20);submit();assert.ok(get('freedomError').textContent.includes('later than'));
  get('freedomResetTop').onclick();set('incomeMode','spending');submit();assert.deepEqual(read(),{...E.defaults,endAge:100});assert.equal(get('freedomError').textContent,'');assert.equal(get('freedomCsv').disabled,false);assert.ok(saved.has('life-events-v1-freedom-USD'),'Reset inputs retains future expenses');

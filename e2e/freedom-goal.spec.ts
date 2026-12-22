@@ -104,6 +104,7 @@ test("Freedom includes expenses after the chart end and respects pause", async (
   await expect(page.locator(".freedom-value")).toHaveText(
     "Already financially independent",
   );
+  await page.getByRole("tab", { name: "Future expenses" }).click();
   for (const [year, amount] of [
     ["20", "1000000"],
     ["22", "6000000"],
@@ -145,4 +146,25 @@ test("Expense coverage compares earlier SIP and lump sum options", async ({
   await expect(page.locator(".freedom-value")).toHaveText(
     "Already financially independent",
   );
+});
+
+test("One schedule connects retirement years to the matching months", async ({
+  page,
+}) => {
+  await page.goto(base + "freedom/");
+  await page.getByRole("button", { name: "Load example plan" }).click();
+  await expect(page.locator("main table")).toHaveCount(1);
+  await page.getByRole("tab", { name: "Schedule" }).click();
+  const rows = page.locator("#investmentScheduleRows tr");
+  const closing = await rows.nth(2).locator("td").last().innerText();
+  await page.locator('[data-plan-year="3"]').click();
+  await expect(rows).toHaveCount(12);
+  await expect(page.locator("#scheduleYear")).toHaveValue("3");
+  await expect(rows.last().locator("td").last()).toHaveText(closing);
+  await page.locator("#previousPlanYear").click();
+  await expect(page.locator("#scheduleYear")).toHaveValue("2");
+  await page.locator("#investmentYearly").click();
+  await expect(rows).toHaveCount(70);
+  await page.locator("#investmentMonthly").click();
+  await expect(page.locator("#scheduleYear")).toHaveValue("2");
 });

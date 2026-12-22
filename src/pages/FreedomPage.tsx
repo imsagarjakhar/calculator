@@ -1,5 +1,5 @@
 import { WorkedExampleLink } from "../components/WorkedExampleLink";
-import { memo, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { usePlanner } from "../runtime/usePlanner";
 import mount from "planner:controller:freedom";
@@ -19,16 +19,73 @@ function FieldInfo({
     </InfoTooltip>
   );
 }
+const panels = [
+  ["earlier", "Retire sooner"],
+  ["expenses", "Future expenses"],
+  ["chart", "Chart"],
+  ["schedule", "Schedule"],
+] as const;
+
+function PlanTabs({ children }: { children: ReactNode[] }) {
+  const [active, setActive] = useState(0);
+  return (
+    <>
+      <div className="freedom-tabs" role="tablist" aria-label="Plan details">
+        {panels.map(([id, title], index) => (
+          <button
+            type="button"
+            role="tab"
+            key={id}
+            id={"tab-" + id}
+            aria-selected={active === index}
+            aria-controls={"panel-" + id}
+            tabIndex={active === index ? 0 : -1}
+            onClick={() => setActive(index)}
+            onKeyDown={(event) => {
+              const count = panels.length;
+              const next = {
+                ArrowRight: (index + 1) % count,
+                ArrowLeft: (index + count - 1) % count,
+                Home: 0,
+                End: count - 1,
+              }[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              setActive(next);
+              event.currentTarget.parentElement
+                ?.querySelectorAll("button")
+                [next].focus();
+            }}
+          >
+            {id === "expenses" && <span aria-hidden="true">+ </span>}
+            {title}
+            {id === "expenses" && <span id="expenseCount" />}
+          </button>
+        ))}
+      </div>
+      {panels.map(([id], index) => (
+        <div
+          role="tabpanel"
+          key={id}
+          id={"panel-" + id}
+          aria-labelledby={"tab-" + id}
+          hidden={active !== index}
+          tabIndex={0}
+        >
+          {children[index]}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export const FreedomPage = memo(function FreedomPage() {
   const ref = usePlanner(mount);
   return (
     <div ref={ref}>
-      <main className="planner-page">
+      <main className="planner-page freedom-page">
         <PlannerHeader kind="freedom" />
-        <p className="freedom-intro">
-          Enter your monthly expenses, current investments and any monthly SIP
-          to estimate your financial independence age.
-        </p>
+
         <div className="freedom-layout">
           <section className="card">
             <h2>Your starting point</h2>
@@ -78,8 +135,7 @@ export const FreedomPage = memo(function FreedomPage() {
                 <div className="freedom-input-field wide">
                   <div className="freedom-field-heading">
                     <label htmlFor="f-monthlyInvestment">
-                      Monthly SIP · optional (
-                      <span className="f-code">INR</span>)
+                      Monthly SIP (<span className="f-code">INR</span>)
                     </label>
                     <FieldInfo name="monthly investment" id="investmentHelp">
                       Money you plan to invest each month, after living costs.
@@ -96,11 +152,64 @@ export const FreedomPage = memo(function FreedomPage() {
                   />
                 </div>
               </div>
-              <p className="helper">
-                <a href="#freedomEvents">
-                  Have a future one-off cost? Add it below ↓
-                </a>
-              </p>
+
+              <section className="freedom-simple-assumptions">
+                <h3>Your assumptions</h3>
+                <div className="fields">
+                  <label htmlFor="f-investmentGrowth">
+                    Yearly SIP step-up (%)
+                    <input
+                      id="f-investmentGrowth"
+                      type="number"
+                      min="0"
+                      max="30"
+                      step="any"
+                      required
+                    />
+                  </label>
+                  <label htmlFor="f-inflation">
+                    Inflation (%)
+                    <input
+                      id="f-inflation"
+                      type="number"
+                      min="0"
+                      max="30"
+                      step="any"
+                      required
+                    />
+                  </label>
+                  <label htmlFor="f-expectedReturn">
+                    Expected annual return (%)
+                    <input
+                      id="f-expectedReturn"
+                      type="number"
+                      min="-50"
+                      max="40"
+                      step="any"
+                      required
+                      aria-describedby="returnHelp"
+                    />
+                  </label>
+                </div>
+                <label htmlFor="returnSlider">
+                  Try a different return
+                  <input
+                    id="returnSlider"
+                    className="return-slider"
+                    type="range"
+                    min="-50"
+                    max="40"
+                    step="0.5"
+                  />
+                </label>
+                <FieldInfo name="expected returns" id="returnHelp">
+                  One expected return applies throughout the plan. Change it to
+                  see your freedom age and monthly support update. Use an
+                  assumption after taxes and fees; returns are not guaranteed
+                  monthly interest payments.
+                </FieldInfo>
+              </section>
+
               <details className="freedom-method">
                 <summary>Calculation method</summary>
                 <input
@@ -196,117 +305,8 @@ export const FreedomPage = memo(function FreedomPage() {
                   />
                 </div>
               </details>
-              <section className="freedom-simple-assumptions">
-                <h3>Your assumptions</h3>
-                <div className="fields">
-                  <label htmlFor="f-investmentGrowth">
-                    Yearly investment step-up (%)
-                    <input
-                      id="f-investmentGrowth"
-                      type="number"
-                      min="0"
-                      max="30"
-                      step="any"
-                      required
-                    />
-                    <span className="helper">
-                      Increase your investment each year. 0% keeps it fixed.
-                    </span>
-                  </label>
-                  <label htmlFor="f-inflation">
-                    Inflation (%)
-                    <input
-                      id="f-inflation"
-                      type="number"
-                      min="0"
-                      max="30"
-                      step="any"
-                      required
-                    />
-                  </label>
-                  <label htmlFor="f-expectedReturn">
-                    Expected annual return (%)
-                    <input
-                      id="f-expectedReturn"
-                      type="number"
-                      min="-50"
-                      max="40"
-                      step="any"
-                      required
-                      aria-describedby="returnHelp"
-                    />
-                  </label>
-                </div>
-                <label htmlFor="returnSlider">
-                  Try a different expected return
-                  <input
-                    id="returnSlider"
-                    className="return-slider"
-                    type="range"
-                    min="-50"
-                    max="40"
-                    step="0.5"
-                  />
-                </label>
-                <FieldInfo name="expected returns" id="returnHelp">
-                  One expected return applies throughout the plan. Change it to
-                  see your freedom age and monthly support update. Use an
-                  assumption after taxes and fees; returns are not guaranteed
-                  monthly interest payments.
-                </FieldInfo>
-              </section>
-              <details className="investment-schedule planner-explanation">
-                <summary id="investmentScheduleTitle">
-                  See your investment schedule
-                </summary>
-                <div className="investment-schedule-heading">
-                  <div
-                    className="investment-view"
-                    role="group"
-                    aria-label="Investment schedule view"
-                  >
-                    <button
-                      id="investmentMonthly"
-                      type="button"
-                      aria-pressed="false"
-                      aria-controls="investmentScheduleTable"
-                    >
-                      Monthly
-                    </button>
-                    <button
-                      id="investmentYearly"
-                      type="button"
-                      aria-pressed="true"
-                      aria-controls="investmentScheduleTable"
-                    >
-                      Yearly
-                    </button>
-                  </div>
-                </div>
-                <p
-                  id="investmentScheduleNote"
-                  className="helper"
-                  aria-live="polite"
-                ></p>
-                <div
-                  className="table-wrap investment-schedule-scroll"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Monthly investment step-up schedule"
-                >
-                  <table id="investmentScheduleTable">
-                    <caption className="sr-only">
-                      Monthly SIP amounts with annual step-ups through the final
-                      contribution month
-                    </caption>
-                    <thead id="investmentScheduleHead"></thead>
-                    <tbody id="investmentScheduleRows"></tbody>
-                  </table>
-                </div>
-                <p id="investmentScheduleTotal" className="helper"></p>
-              </details>
               <details className="freedom-assumptions">
-                <summary>Optional budget check and extra settings</summary>
+                <summary>Budget &amp; extra settings</summary>
                 <p className="helper">
                   Check whether today’s income covers your investment. Future
                   salary is not forecast; you must fund the planned step-ups.
@@ -361,93 +361,117 @@ export const FreedomPage = memo(function FreedomPage() {
                   events count toward your target.
                 </p>
               </details>
-              <div className="actions">
-                <button className="primary" type="submit">
-                  Check my freedom age
-                </button>
-                <button id="freedomReset" type="button">
-                  Reset inputs
-                </button>
-              </div>
-              <p className="helper">
-                Reset inputs keeps your saved future expenses.
-              </p>
             </form>
             <p id="freedomError" className="error" role="alert"></p>
             <p id="freedomSave" className="helper"></p>
           </section>
-          <section
-            className="card freedom-result"
-            aria-labelledby="freedomResultTitle"
-          >
-            <h2 id="freedomResultTitle">Your financial freedom estimate</h2>
-            <div id="freedomOutput" aria-live="polite"></div>
-            <section id="earlierCard" hidden aria-labelledby="earlierTitle">
-              <h3 id="earlierTitle">Retire sooner</h3>
-              <div className="earlier-row">
-                <label htmlFor="earlierMonth">Retirement age</label>
-                <strong id="earlierAge"></strong>
-              </div>
-              <input id="earlierMonth" type="range" min="0" step="1" />
-              <div id="earlierAmounts" aria-live="polite"></div>
+          <div className="freedom-workspace">
+            <section
+              className="card freedom-result"
+              aria-labelledby="freedomResultTitle"
+            >
+              <h2 id="freedomResultTitle">Your financial freedom estimate</h2>
+              <div id="freedomOutput" aria-live="polite"></div>
             </section>
+            <PlanTabs>
+              <section className="card">
+                <section id="earlierCard" hidden aria-labelledby="earlierTitle">
+                  <h3 id="earlierTitle">Retire sooner</h3>
+                  <div className="earlier-row">
+                    <label htmlFor="earlierMonth">Retirement age</label>
+                    <strong id="earlierAge"></strong>
+                  </div>
+                  <input id="earlierMonth" type="range" min="0" step="1" />
+                  <div id="earlierAmounts" aria-live="polite"></div>
+                </section>
 
-            <details className="freedom-extra">
-              <summary>What if returns or inflation change?</summary>
-              <div id="freedomScenarios" className="freedom-scenarios"></div>
-              <p className="helper">
-                Each comparison changes one assumption. These are scenarios, not
-                probabilities.
-              </p>
-            </details>
-          </section>
+                <details className="freedom-extra">
+                  <summary>What if returns or inflation change?</summary>
+                  <div
+                    id="freedomScenarios"
+                    className="freedom-scenarios"
+                  ></div>
+                  <p className="helper">
+                    Each comparison changes one assumption. These are scenarios,
+                    not probabilities.
+                  </p>
+                </details>
+              </section>
+              <section id="freedomEvents"></section>
+              <section className="card">
+                <h2>Your investments and monthly-income goal</h2>
+                <div id="freedomChart"></div>
+              </section>
+              <section
+                className="card freedom-schedule"
+                aria-labelledby="investmentScheduleTitle"
+              >
+                <div className="investment-schedule-heading">
+                  <h2 id="investmentScheduleTitle">
+                    Your investment and retirement plan
+                  </h2>
+                  <div
+                    className="investment-view"
+                    role="group"
+                    aria-label="Schedule view"
+                  >
+                    <button
+                      id="investmentYearly"
+                      type="button"
+                      aria-pressed="true"
+                      aria-controls="investmentScheduleTable"
+                    >
+                      Yearly
+                    </button>
+                    <button
+                      id="investmentMonthly"
+                      type="button"
+                      aria-pressed="false"
+                      aria-controls="investmentScheduleTable"
+                    >
+                      Monthly
+                    </button>
+                  </div>
+                  <button id="freedomCsv" type="button">
+                    Download monthly CSV
+                  </button>
+                </div>
+                <div className="schedule-tools">
+                  <p className="helper" id="investmentScheduleNote"></p>
+                  <div id="scheduleYearControls" hidden>
+                    <button
+                      id="previousPlanYear"
+                      type="button"
+                      aria-label="Previous plan year"
+                    >
+                      ‹
+                    </button>
+                    <select id="scheduleYear" aria-label="Plan year"></select>
+                    <button
+                      id="nextPlanYear"
+                      type="button"
+                      aria-label="Next plan year"
+                    >
+                      ›
+                    </button>
+                  </div>
+                </div>
+                <div
+                  className="table-wrap investment-schedule-scroll"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Investment and retirement schedule"
+                >
+                  <table id="investmentScheduleTable">
+                    <thead id="investmentScheduleHead"></thead>
+                    <tbody id="investmentScheduleRows"></tbody>
+                  </table>
+                </div>
+                <p id="investmentScheduleTotal" className="helper"></p>
+              </section>
+            </PlanTabs>
+          </div>
         </div>
-        <section id="freedomEvents"></section>
-        <section className="card">
-          <h2>Your investments and monthly-income goal</h2>
-          <div id="freedomChart"></div>
-        </section>
-        <section className="card">
-          <div className="section-heading">
-            <div>
-              <h2>Year-by-year plan</h2>
-            </div>
-            <button id="freedomCsv" type="button">
-              Download monthly CSV
-            </button>
-          </div>
-          <details className="planner-explanation">
-            <summary>How to read this table</summary>
-            <p>
-              Investments stop after your estimated freedom month. Living-cost
-              withdrawals start the next month. If freedom is not reached,
-              investments continue to the search end age. A transition year can
-              include both working and retired months.
-            </p>
-          </details>
-          <div
-            className="table-wrap"
-            tabIndex={0}
-            role="region"
-            aria-label="Financial freedom yearly schedule"
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th>Age at year start</th>
-                  <th>Invested</th>
-                  <th>Living costs</th>
-                  <th>Future expenses</th>
-                  <th>Investment growth / loss</th>
-                  <th>Unfunded costs</th>
-                  <th>End investments</th>
-                  <th>Retired months</th>
-                </tr>
-              </thead>
-              <tbody id="freedomRows"></tbody>
-            </table>
-          </div>
-        </section>
         <details className="card">
           <summary>How this estimate works</summary>
           <p>
