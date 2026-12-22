@@ -41,11 +41,11 @@ async function main(){
  assert.throws(()=>R.read(JSON.stringify({...raw,events:null}),'buckets'),/expense list/);
  assert.throws(()=>R.read(' '.repeat(R.MAX_FILE_BYTES+1),'buckets'),/10 MB/);
  const custom=Custom.createPlan();assert.deepEqual(CR.read(CR.build(custom)),Custom.validate(custom));
- // Bucket import restores start date, one-off withdrawals, refill policy and selected playback step.
+ // Bucket import restores start date, one-off withdrawals, refill policy and selected month.
  const bucket=environment();bucket.get('extraWithdrawalPanel').hidden=true;vm.runInContext(fs.readFileSync('bucket-plan.js','utf8'),bucket.context);
  assert.match(await upload(bucket,'bucket',bucketHtml),/^Report imported/);
  const bucketSaved=JSON.parse(bucket.stored.get('intimetec-bucket-preview-v1'));assert.deepEqual(bucketSaved.settings,bucketInputs);assert.deepEqual(bucketSaved.events,bucketEvents);
- assert.equal(bucket.get('bucketDate').value,'2027-02');assert.match(bucket.get('bucketStageStatus').textContent,/extra withdrawal paid/);assert.match(bucket.get('bucketEvents').innerHTML,/&lt;script&gt;/);
+ assert.match(bucket.get('bucketTimelineLabel').textContent,/Feb 2027/);assert.match(bucket.get('bucketMonthLedger').innerHTML,/extra withdrawal paid/);assert.match(bucket.get('bucketEvents').innerHTML,/&lt;script&gt;/);
  const previous=bucket.stored.get('intimetec-bucket-preview-v1');
  assert.match(await upload(bucket,'bucket',report('buckets',{...bucketInputs,monthly:-1},bucketEvents)),/^Import not applied/);assert.equal(bucket.stored.get('intimetec-bucket-preview-v1'),previous);
  assert.match(await upload(bucket,'bucket',bucketHtml,R.MAX_FILE_BYTES+1),/10 MB/);assert.equal(bucket.stored.get('intimetec-bucket-preview-v1'),previous);

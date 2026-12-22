@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),E=require('./bucket-engine'),R=require('./calculator-report');
+// Anchor the current-age estimate to the October fixtures.
+E.defaults.startMonth='2026-10';
 class Node{
  constructor(id){this.id=id;this.value='';this.innerHTML='';this.textContent='';this.listeners={};this.attrs={};this.dataset={};}
  get value(){return this._value;}set value(n){this._value=String(n);}
@@ -7,8 +9,8 @@ class Node{
 }
 const nodes=new Map([...fs.readFileSync('bucket-plan.html','utf8').matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Node(m[1])]));
 const get=id=>{assert.ok(nodes.has(id),'Missing '+id);return nodes.get(id);},saved=new Map([['intimetec-custom-plan-v1','keep-custom'],['intimetec-freedom-v1','keep-freedom'],['corpus-survival-v1','keep-survival'],['InTimeTec-investment-planner-v2','keep-growth']]);let chart,download;
-const timers=new Map();let timerId=0;
-const context=vm.createContext({BucketPlanner:E,CalculatorReport:{...R,download(html,kind,currency){download={html,kind,currency};}},ChartHover:{attach(host,data){chart=data;}},setTimeout(fn){const id=++timerId;timers.set(id,fn);return id;},clearTimeout(id){timers.delete(id);},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},document:{getElementById:get,querySelectorAll:()=>[]}});
+let pendingTick=null;
+const context=vm.createContext({setTimeout(fn,delay){pendingTick={fn,delay};return 1;},clearTimeout(){pendingTick=null;},BucketPlanner:E,CalculatorReport:{...R,download(html,kind,currency){download={html,kind,currency};}},ChartHover:{attach(host,data){chart=data;}},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},document:{getElementById:get,querySelectorAll:()=>[]}});
 get('extraWithdrawalPanel').hidden=true;
 const source=fs.readFileSync('bucket-plan.js','utf8');vm.runInContext(source,context);
 const submit=()=>get('bucketForm').listeners.submit({preventDefault(){}}),set=(key,value)=>get('b-'+key).value=String(value),read=()=>JSON.parse(saved.get('intimetec-bucket-preview-v1'));
@@ -31,22 +33,34 @@ assert.ok(fs.readFileSync('index.html','utf8').includes('class="choice bucket-ch
 // Inspect ₹70k withdrawals and a new, inflated five-year reserve after a complete year.
 get('bucketReset').onclick();set('startMonth','2026-10');set('monthly',70000);set('spendingReturn',0);set('emergencyReturn',0);set('equityReturn',0);submit();
 const initial=E.project(read().settings),amounts=()=>[...get('bucketCards').innerHTML.matchAll(/class="bucket-value">([^<]+)/g)].map(m=>m[1]),money0=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
-assert.equal(amounts()[0],money0(initial.initial.spending));get('bucketStep').onclick();assert.equal(amounts()[0],money0(initial.initial.spending-initial.openingSettings.monthly));assert.ok(get('bucketStageStatus').textContent.includes('Monthly living withdrawal'));assert.ok(get('bucketMonthLedger').innerHTML.includes('−'));
-get('bucketDate').value='2027-10';get('bucketDate').onchange();assert.equal(amounts()[0],money0(initial.initial.spending-initial.openingSettings.monthly*12));get('bucketStep').onclick();assert.ok(get('bucketStageStatus').textContent.includes('Scheduled refill'));assert.equal(amounts()[0],money0(E.spendingTarget(initial.openingSettings,12)));assert.ok(get('rollingWindow').textContent.includes('Oct 2027'));
-get('bucketStep').onclick();assert.equal(amounts()[0],money0(E.spendingTarget(initial.openingSettings,12)-initial.openingSettings.monthly*1.05));assert.ok(get('rollingWindow').textContent.includes('Nov 2027'));assert.equal(counts('fiveYearRows'),6);
+const selectedDate=()=>{
+ const [mon,year]=get('bucketTimelineLabel').textContent.split(' ');
+ return year+'-'+String('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').indexOf(mon)+1).padStart(2,'0');
+};
+function goTo(date){
+ const offset=E.monthIndex(date)-E.monthIndex(read().settings.startMonth);
+ while(selectedDate().slice(0,4)<date.slice(0,4)){assert.equal(get('bucketNextYear').disabled,false);get('bucketNextYear').onclick();}
+ while(selectedDate().slice(0,4)>date.slice(0,4)){assert.equal(get('bucketPrevYear').disabled,false);get('bucketPrevYear').onclick();}
+ get('bucketMonths').listeners.click({target:{closest:()=>({dataset:{planMonth:String(offset)}})}});
+}
+assert.equal(amounts()[0],money0(initial.rows[0].spending));
+assert.ok(get('bucketMonthSummary').innerHTML.includes(money0(initial.rows[0].total)));
+assert.ok(get('bucketMonthLedger').innerHTML.includes('−'));
+goTo('2027-10');assert.match(get('bucketTimelineLabel').attrs.title,/1 year 1 month of 35 years/);assert.equal(amounts()[0],money0(initial.rows[12].spending));
+assert.equal(amounts()[0],money0(E.spendingTarget(initial.openingSettings,12)-initial.openingSettings.monthly*1.05));assert.ok(get('rollingWindow').textContent.includes('Nov 2027'));assert.equal(counts('fiveYearRows'),6);
 get('bucketReport').onclick();const explored=JSON.parse(download.html.match(/<script id="money-planner-calculation-data" type="application\/json">([\s\S]*?)<\/script>/)[1]);assert.equal(explored.inspection.date,'2027-10');assert.equal(explored.inspection.phase,'withdrawal');assert.equal(explored.inspection.nextSpendingIndex,13);assert.ok(download.html.includes('Rolling five-year spending window'));
-get('bucketDate').value='2026-10';get('bucketDate').onchange();get('bucketNextRefill').onclick();assert.equal(get('bucketDate').value,'2027-10');assert.ok(get('bucketStageStatus').textContent.includes('Scheduled refill'));
-get('bucketPlay').onclick();assert.equal(get('bucketPlay').attrs['aria-pressed'],'true');assert.equal(timers.size,1);const [id,tick]=[...timers][0];timers.delete(id);tick();assert.ok(get('bucketStageStatus').textContent.includes('Monthly living withdrawal'));get('bucketPlay').onclick();assert.equal(timers.size,0);assert.equal(get('bucketPlay').attrs['aria-pressed'],'false');
-get('bucketDate').value='1900-01';get('bucketDate').onchange();assert.ok(get('bucketDateError').textContent.includes('Choose a month'));assert.equal(get('bucketDate').value,'2027-10');
-get('bucketReset').onclick();assert.equal(get('bucketDateError').textContent,'');assert.equal(get('bucketDate').value,E.defaults.startMonth);
-// Ordinary months have no return button; anniversary months expose the annual credit.
+goTo('2026-10');get('bucketNextRefill').onclick();assert.equal(selectedDate(),'2027-10');assert.ok(get('bucketMonthLedger').innerHTML.includes('Scheduled refill'));
+get('bucketNext').onclick();assert.equal(selectedDate(),'2027-11');
+
+get('bucketReset').onclick();assert.equal(selectedDate(),E.defaults.startMonth);
+// The ledger shows annual returns only at the plan anniversary.
 set('startMonth','2026-10');submit();
-assert.ok(!get('bucketStages').innerHTML.includes('returns applied'));
-get('bucketDate').value='2026-12';get('bucketDate').onchange();assert.ok(!get('bucketStages').innerHTML.includes('returns applied'));
-get('bucketDate').value='2027-09';get('bucketDate').onchange();assert.ok(get('bucketStages').innerHTML.includes('Year end · returns applied'));
-while(!get('bucketStageStatus').textContent.includes('Year end · returns applied'))get('bucketStep').onclick();
+assert.ok(!get('bucketMonthLedger').innerHTML.includes('returns applied'));
+goTo('2026-12');assert.ok(!get('bucketMonthLedger').innerHTML.includes('returns applied'));
+goTo('2027-09');assert.ok(get('bucketMonthLedger').innerHTML.includes('Year end · returns applied'));
+
 get('bucketReport').onclick();assert.ok(download.html.includes('average of the 12 monthly balances'));assert.ok(!download.html.includes('Annual returns compound monthly'));
-get('bucketDate').value='2027-10';get('bucketDate').onchange();assert.ok(!get('bucketStages').innerHTML.includes('returns applied'));
+goTo('2027-10');assert.ok(!get('bucketMonthLedger').innerHTML.includes('returns applied'));
 // Per-bucket histories reconcile each monthly and yearly opening / cash flow / closing.
 set('shockPercent',30);set('shockYear',2);submit();
 get('eventName').value='History medical expense';get('eventAmount').value='25000';get('eventYear').value='2';get('eventMonth').value='6';get('eventBasis').value='future';get('emergencyForm').listeners.submit({preventDefault(){}});
@@ -67,9 +81,9 @@ for(const key of ['spending','emergency','equity']){
  if(key==='equity')assert.ok(get('bucketHistoryRows').innerHTML.includes('Market fall'));
  if(key==='emergency')assert.ok(get('bucketHistoryRows').innerHTML.includes('Emergency expense'));
 }
-clickData('bucketHistoryRows',{historyMonth:'11'});assert.equal(get('bucketDate').value,'2027-09');assert.ok(get('bucketHistoryDetails').innerHTML.includes('Year end · returns applied'));
-const lastPhase=E.project(read().settings).rows[11].phases.length-1;
-clickData('bucketHistoryDetails',{historyPhase:String(lastPhase)});assert.ok(get('bucketStageStatus').textContent.includes('Year end · returns applied'));assert.ok(get('bucketHistoryStatus').textContent.includes('Year end · returns applied'));
+clickData('bucketHistoryRows',{historyMonth:'11'});assert.equal(selectedDate(),'2027-09');assert.ok(get('bucketHistoryDetails').innerHTML.includes('Year end · returns applied'));
+
+assert.ok(get('bucketHistoryStatus').textContent.includes('Sep 2027'));
 get('bucketHistoryClose').onclick();assert.equal(get('bucketHistory').hidden,true);
 clickData('bucketCards',{historyOpen:'emergency'});set('monthly','');submit();assert.equal(get('bucketHistory').hidden,true);
 get('bucketReset').onclick();assert.equal(get('bucketHistory').hidden,false);
@@ -79,21 +93,40 @@ for(const years of [2,3,4,5]){
  set('startMonth','2026-10');set('refillMonths',years*12);submit();
  assert.equal(get('bucketError').textContent,'');assert.equal(read().settings.refillMonths,years*12);
  assert.ok(get('refillRule').textContent.includes('every '+years+' years'));
- get('bucketDate').value='2026-10';get('bucketDate').onchange();get('bucketNextRefill').onclick();
- assert.equal(get('bucketDate').value,(2026+years)+'-10');assert.ok(get('bucketStageStatus').textContent.includes('Scheduled refill'));
+ goTo('2026-10');get('bucketNextRefill').onclick();
+ assert.equal(selectedDate(),(2026+years)+'-10');assert.ok(get('bucketMonthLedger').innerHTML.includes('Scheduled refill'));
  assert.ok(get('bucketHistoryRows').innerHTML.includes('Scheduled refill · Oct '+(2026+years)));
 }
-get('bucketReport').onclick();assert.ok(download.html.includes('60 months'));
+get('bucketReport').onclick();assert.ok(download.html.includes('5 years'));
 // Refill animation uses the exact scheduled-review phase, not later emergency transfers.
 get('bucketReset').onclick();set('startMonth','2026-10');set('refillMonths',24);submit();
 const refillPlan=E.project(read().settings),refillRow=refillPlan.rows[24],reviewIndex=refillRow.phases.findIndex(p=>p.key==='review'),pre=refillRow.phases[reviewIndex-1],post=refillRow.phases[reviewIndex];
 assert.ok(get('refillDate').textContent.includes('Oct 2028'));
 for(const value of [pre.equity,post.equity,post.spending-pre.spending,post.spending,post.emergency])assert.ok(get('refillDiagram').innerHTML.includes(money0(value)));
 assert.ok(get('refillDiagram').innerHTML.includes('refill-stream spending active'));
-get('refillMotion').onclick();assert.equal(get('refillDiagram').dataset.paused,'true');assert.equal(get('refillMotion').attrs['aria-pressed'],'true');
-get('refillInspect').onclick();assert.equal(get('bucketDate').value,'2028-10');assert.ok(get('bucketStageStatus').textContent.includes('Scheduled refill'));assert.equal(get('refillDiagram').dataset.paused,'true');
-get('refillMotion').onclick();assert.equal(get('refillDiagram').dataset.paused,'false');
-get('bucketDate').value='2061-09';get('bucketDate').onchange();assert.equal(get('refillInspect').disabled,true);assert.equal(get('refillDiagram').innerHTML,'');assert.ok(get('refillDate').textContent.includes('No more'));
+assert.equal(get('refillDiagram').dataset.live,'false');
+goTo('2028-09');
+get('bucketPlay').onclick();
+assert.equal(get('refillMotion').attrs['aria-pressed'],'true');
+assert.equal(pendingTick.delay,2400); // Monthly withdrawal, then annual returns.
+pendingTick.fn();
+assert.equal(selectedDate(),'2028-10');
+assert.equal(get('refillDiagram').dataset.live,'true');
+assert.equal(pendingTick.delay,2400);
+assert.ok(get('bucketMonthLedger').innerHTML.includes('Scheduled refill'));
+get('refillMotion').onclick();
+assert.equal(pendingTick,null);
+assert.equal(get('bucketPlay').attrs['aria-pressed'],'false');
+assert.equal(get('refillDiagram').dataset.paused,'true');
+get('refillMotion').onclick();
+assert.equal(get('refillDiagram').dataset.paused,'false');
+pendingTick.fn();
+assert.equal(selectedDate(),'2028-11');
+assert.equal(get('refillDiagram').dataset.live,'false');
+get('bucketPlay').onclick();
+assert.equal(pendingTick,null);
+get('refillInspect').onclick();assert.equal(selectedDate(),'2030-10');
+goTo('2061-09');assert.equal(get('refillInspect').disabled,true);assert.equal(get('refillDiagram').innerHTML,'');assert.ok(get('refillDate').textContent.includes('No more'));
 get('bucketReset').onclick();set('corpus',0);submit();assert.ok(get('refillDiagram').innerHTML.includes('No funds available'));assert.ok(get('refillVisualStatus').textContent.includes('targets still short'));
 set('monthly',0);set('emergency',0);submit();assert.ok(get('refillDiagram').innerHTML.includes('No transfer needed'));assert.ok(get('refillVisualStatus').textContent.includes('no money moved'));
 set('monthly','');submit();assert.equal(get('refillDiagram').innerHTML,'');assert.equal(get('refillInspect').disabled,true);
@@ -104,7 +137,7 @@ clickData('bucketCards',{extraWithdrawal:'true'});assert.equal(get('extraWithdra
 const saveExtra=()=>get('extraWithdrawalForm').listeners.submit({preventDefault(){}});
 get('extraReason').value='Home repair <script>';get('extraAmount').value=25000;get('extraDate').value='2027-03';saveExtra();
 assert.equal(get('extraWithdrawalError').textContent,'');assert.equal(read().events.length,1);assert.equal(read().events[0].month,6);assert.equal(read().events[0].refill,'scheduled');assert.equal(read().events[0].inflate,false);assert.equal(read().settings.monthly,E.defaults.monthly);
-assert.equal(get('bucketDate').value,'2027-03');assert.ok(get('bucketHistoryTitle').textContent.includes('Emergency reserve'));assert.ok(get('bucketStageStatus').textContent.includes('extra withdrawal paid'));assert.ok(get('bucketEvents').innerHTML.includes('&lt;script&gt;'));assert.ok(get('bucketEvents').innerHTML.includes('Refill at next review'));
+assert.equal(selectedDate(),'2027-03');assert.ok(get('bucketHistoryTitle').textContent.includes('Emergency reserve'));assert.ok(get('bucketMonthLedger').innerHTML.includes('extra withdrawal paid'));assert.ok(get('bucketEvents').innerHTML.includes('&lt;script&gt;'));assert.ok(get('bucketEvents').innerHTML.includes('Refill at next review'));
 assert.ok(!E.project(read().settings,read().events).rows[5].phases.some(p=>p.key==='emergencyRefill'));
 get('bucketReport').onclick();assert.ok(download.html.includes('At next scheduled review'));assert.ok(download.html.includes('Home repair &lt;script&gt;'));
 get('extraReason').value='Second expense';get('extraAmount').value=10000;get('extraDate').value='2027-04';get('extraRefill').value='immediate';saveExtra();assert.equal(read().events[1].refill,'immediate');assert.equal(read().events.length,2);
@@ -112,4 +145,56 @@ get('extraDate').value='1900-01';saveExtra();assert.ok(get('extraWithdrawalError
 clickData('bucketEvents',{removeEvent:'0'});assert.equal(read().events.length,1);assert.equal(read().events[0].name,'Second expense');
 get('extraWithdrawalClose').onclick();assert.equal(get('extraWithdrawalPanel').hidden,true);
 get('bucketReset').onclick();assert.equal(get('extraWithdrawalPanel').hidden,true);assert.equal(get('extraWithdrawalSaved').textContent,'');
+set('startMonth','2035-01');
+set('monthly',30000);
+for(const [amount,formatted] of [[10100000,'₹1,01,00,000'],[8000000,'₹80,00,000']]){
+ set('corpus',amount);
+ get('bucketForm').listeners.input();
+ assert.equal(get('bucketError').textContent,'');
+ assert.ok(get('allocationSummary').innerHTML.includes('<strong class="plan-figure">'+formatted+'</strong>'));
+ assert.equal(chart.points[0].rows[3][1],amount);
+ assert.equal(read().settings.corpus,amount);
+}
+set('startMonth',E.monthKey(E.defaults.priceMonth,60));
+set('corpus',20000000);
+set('inflation',5);
+get('bucketForm').listeners.input();
+assert.ok(get('allocationSummary').innerHTML.includes('₹1,56,70,523'));
+assert.equal(chart.points[0].rows[3][1],20000000);
+set('inflation',0);
+get('bucketForm').listeners.input();
+assert.ok(get('allocationSummary').innerHTML.includes('₹2,00,00,000'));
+set('startMonth',E.defaults.priceMonth);
+get('bucketForm').listeners.input();
+assert.ok(get('allocationSummary').innerHTML.includes('Today’s value'));
+set('startMonth','2030-10');submit();
+assert.equal((get('bucketMonths').innerHTML.match(/<button/g)||[]).length,3);
+assert.equal(get('bucketPrevYear').disabled,true);
+clickData('bucketMonths',{planMonth:'2'});
+assert.equal(selectedDate(),'2030-12');
+get('bucketNext').onclick();
+assert.equal(selectedDate(),'2031-01');
+
+assert.equal((get('bucketMonths').innerHTML.match(/<button/g)||[]).length,12);
+get('bucketPrevYear').onclick();
+assert.equal(selectedDate(),'2030-10');
+get('bucketNextYear').onclick();
+assert.equal(selectedDate(),'2031-01');
+get('bucketReset').onclick();
+set('age',35);set('endAge',90);set('monthly',1000);set('inflation',0);
+set('spendingReturn',0);set('emergency',50000);set('corpus',15000);submit();
+assert.match(get('allocationSummary').innerHTML,/First shortfall.*Age 36 \+ 3 months/);
+assert.match(get('allocationSummary').innerHTML,/1 year 3 months \/ 55 years/);
+assert.match(get('allocationSummary').innerHTML,/coverage-pie/);
+set('startMonth','2027-12');submit();
+assert.equal(get('bucketStartAge').textContent,'≈ 36 yr 2 mo');
+assert.equal(get('bucketDuration').textContent,'≈ 53 yr 10 mo');
+assert.equal(E.project(read().settings).months,646);
+set('startMonth',E.defaults.startMonth);
+set('corpus',10000000);get('bucketForm').listeners.input();
+assert.match(get('allocationSummary').innerHTML,/Covered to.*✓ Age 90/);
+assert.match(get('allocationSummary').innerHTML,/55 years \/ 55 years/);
+get('bucketSlider').value=2;get('bucketSlider').oninput();
+assert.equal(selectedDate(),E.monthKey(read().settings.startMonth,2));
+assert.ok(get('bucketCards').innerHTML.includes('withdrawn'));
 console.log('Bucket preview UI passed: isolated storage/reset, reactive allocation, chart amounts, monthly/yearly schedules, emergency escaping/preservation, currency units, reports, invalid/stale results and market-fall scenario.');

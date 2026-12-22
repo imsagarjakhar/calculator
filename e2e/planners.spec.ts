@@ -411,7 +411,7 @@ test("bucket month picker updates the plan and stays within mobile viewport", as
   page,
 }, info) => {
   await page.goto(appPath("/bucket-plan/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await expect(page.locator("[data-example-load]")).toHaveCount(0);
   const input = page.locator("#b-startMonth");
   await input.locator("..").getByRole("button").click();
   const dialog = page.getByRole("dialog");
@@ -441,8 +441,10 @@ test("all five calculators load with consistent controls, editable dates and res
       "/growth/": "#monthly", "/survival/": "#s-corpus", "/custom-plan/": "#defaultSip",
       "/freedom/": "#f-corpus", "/bucket-plan/": "#b-monthly",
     }[route]);
-    await expect(firstAmount).toHaveValue("");
-    await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+    if (route !== "/bucket-plan/") {
+      await expect(firstAmount).toHaveValue("");
+      await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+    }
     await expect(firstAmount).not.toHaveValue("");
     await expect(page.locator("h1:visible")).toContainText(heading);
     const toolbar = page.getByRole("group", {name:"Plan reports"});
@@ -790,20 +792,97 @@ test("Freedom responds to returns, retains values across reloads, and explains i
   await expect(page.locator("#f-monthlyInvestment")).toHaveValue("60000");
 });
 
-test("Buckets retain annual returns, refill inspection, playback, history and emergency withdrawals", async ({
+test("Bucket details follow the selected month across Refills and Ledger", async ({ page }) => {
+  await page.goto(appPath("/bucket-plan/"));
+  await page.locator("#b-startMonth").fill("2030-01");
+  const topUp = page.locator("#bucketCards .spending .bucket-topup strong");
+  const opening = await topUp.innerText();
+  await page.locator("#bucketNext").click();
+  await expect(topUp).not.toHaveText(opening);
+  await page.locator("#tabRefills").click();
+  await page.locator("#panelRefills .five-year-details summary").click();
+  await expect(page.locator("#rollingWindow")).toContainText("Mar 2030");
+  await expect(page.locator("#fiveYearTotal")).toBeVisible();
+  await page.locator("#tabLedger").click();
+  await expect(page.locator("#panelLedger #bucketOutcome")).toContainText("Unfunded withdrawals");
+  await page.locator("#panelLedger .month-ledger summary").click();
+  await expect(page.locator("#bucketMonthLedger")).toContainText("Closing balances");
+});
+
+test("Bucket tabs follow a single player and preserve expense drafts", async ({ page }) => {
+  await page.goto(appPath("/bucket-plan/"));
+  await page.locator("#tabExpenses").click();
+  await page.locator("#eventName").fill("Checkup");
+  await page.locator("#bucketPlay").click();
+  for (const view of ["Chart", "Refills", "Ledger"]) {
+    await page.locator("#tab" + view).click();
+    await expect(page.locator("#panel" + view)).toBeVisible();
+    await expect(page.locator("#bucketPlay")).toHaveAttribute("aria-pressed", "true");
+  }
+  await page.locator("#bucketMonthly").click();
+  const period = page.locator("#bucketTableRows [aria-current] button");
+  const start = await period.getAttribute("data-inspect-month");
+  await expect(period).not.toHaveAttribute("data-inspect-month", start!);
+  await page.locator("#bucketPlay").click();
+  const month = await page.locator("#bucketTimelineLabel").innerText();
+  await expect(period).toContainText(month);
+  await page.locator("#tabLedger").press("ArrowLeft");
+  await expect(page.locator("#chartMonth")).toContainText(month);
+  await expect(page.locator(".month-marker circle")).toBeVisible();
+  await page.locator("#tabExpenses").click();
+  await expect(page.locator("#eventName")).toHaveValue("Checkup");
+  await page.locator("#tabBuckets").click();
+  await expect(page.locator("[data-extra-withdrawal]")).toBeVisible();
+});
+
+test("Bucket player routes winged notes by transaction and honors reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(appPath("/bucket-plan/"));
+  await page.locator("#b-startMonth").fill("2030-01");
+  await page.locator(".assumption-drawer > summary").click();
+  await page.locator("#b-refillMonths").selectOption("12");
+  await page.locator("#b-shockPercent").fill("10");
+  await page.locator("#b-shockYear").fill("2");
+  await page.locator("#bucketSlider").press("End");
+  const cards = page.locator("#bucketCards");
+  await expect(cards.locator('.withdrawal[data-from="spending"]')).toHaveCount(1);
+  for (const bucket of ["spending", "emergency", "equity"]) {
+    await expect(cards.locator('.return[data-to="' + bucket + '"]').first()).toBeAttached();
+  }
+  await page.locator("#bucketNext").click();
+  await expect(cards.locator('.loss[data-from="equity"]').first()).toBeAttached();
+  await expect(cards.locator('.refill[data-from="equity"][data-to="spending"]').first()).toBeAttached();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("#bucketNext").click();
+  await expect(cards.locator(".flying-note")).toHaveCount(0);
+});
+
+test("Buckets retain annual returns, refill inspection, month navigation, history and emergency withdrawals", async ({
   page,
 }) => {
   await page.goto(appPath("/bucket-plan/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await expect(page.locator("[data-example-load]")).toHaveCount(0);
   await page.locator("#b-startMonth").fill("2026-06");
   await page
     .locator("details")
     .filter({ has: page.locator("#b-refillMonths") })
-    .locator("summary")
+    .locator(":scope > summary")
     .click();
   await page.locator("#b-refillMonths").selectOption("24");
-  await page.locator("#bucketDate").fill("2027-05");
-  await page.locator("#bucketDate").blur();
+  await page.locator("#bucketNextYear").click();
+  await page.locator('[data-plan-month="11"]').click();
+  await expect(page.locator("#bucketTimelineLabel")).toContainText("May 2027");
+  await expect(page.locator("#bucketMonthSummary")).toContainText("Remaining at month end");
+  const slider = page.locator("#bucketSlider");
+  await slider.press("End");
+  await page.locator("#bucketPlay").click();
+  await expect(slider).toHaveAttribute("aria-valuetext", "Jan 2028");
+  await slider.press("ArrowRight");
+  await expect(page.locator("#bucketPlay")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".spending .bucket-flow")).toContainText("withdrawn");
+  await expect(page.locator(".emergency .bucket-flow")).toBeEmpty();
+  await page.locator("#bucketPrevYear").click();
+  await page.locator('[data-plan-month="11"]').click();
   await page.locator('[data-history-open="spending"]').click();
   await expect(page.locator("#bucketHistory")).toBeVisible();
   await page.locator("#bucketHistoryYearly").click();
@@ -817,9 +896,8 @@ test("Buckets retain annual returns, refill inspection, playback, history and em
   await expect(page.locator("#extraWithdrawalSaved")).toContainText("Added");
   await expect(page.locator("#bucketEvents")).toContainText("Medical bill");
   await page.locator("#extraWithdrawalClose").click();
-  await page.locator("#bucketPlay").click();
-  await expect(page.locator("#bucketPlay")).toContainText("Pause");
-  await page.locator("#bucketPlay").click();
+  await page.locator("#bucketNext").click();
+  await expect(page.locator("#bucketTimelineLabel")).toContainText("Jun 2027");
   const html = (await downloadText(page, "#bucketReport")).text;
   const snapshot = Report.read(html, "buckets");
   expect(snapshot.inputs.refillMonths).toBe(24);

@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 for(const [page,script,fields] of [
  ['custom-plan.html','custom-plan.js',{startMonth:'month',endMonth:'month',loanStartDate:'date',loanCurrentDate:'date',transactionDate:'date',transactionMonthFilter:'month',editMonth:'month'}],
- ['bucket-plan.html','bucket-plan.js',{'b-startMonth':'month',bucketDate:'month',extraDate:'month'}]
+ ['bucket-plan.html','bucket-plan.js',{'b-startMonth':'month',extraDate:'month'}]
 ]){
  const html=fs.readFileSync(page,'utf8'),source=fs.readFileSync(script,'utf8');
  assert.ok(!html.includes('src="calendar.js"'),page+' must not open custom picker dialogs');

@@ -60,7 +60,7 @@ export function PlannerHeader({
         </div>
 
         {children}
-        {!controls && (
+        {!controls && kind !== "bucket" && (
           <div className="planner-example">
             <span data-example-hint role="status">Enter your amounts or try an example.</span>
             <button type="button" data-example-load>Load example plan</button>

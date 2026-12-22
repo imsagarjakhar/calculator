@@ -85,7 +85,7 @@ for(const years of [4,14]){
  const future=E.project({...base,priceMonth:'2026-01',startMonth:(2026+years)+'-01',inflation:5},[
   {...event,month:1,amount:100,inflate:true},{...event,id:'quoted',month:1,amount:50,inflate:false}]);
  const factor=1.05**years,first=future.rows[0];
- near(first.opening,base.corpus*factor);near(first.dueLiving,base.monthly*factor);
+ near(first.opening,base.corpus);near(future.target2,base.emergency*factor);near(first.dueLiving,base.monthly*factor);
  near(first.dueEmergency,100*factor+50);near(first.realTotal,first.total/(1.05**(years+1/12)));
  near(future.years[0].realTotal,future.rows[11].total/(factor*1.05));
 }
