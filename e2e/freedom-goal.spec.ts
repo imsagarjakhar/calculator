@@ -168,3 +168,38 @@ test("One schedule connects retirement years to the matching months", async ({
   await page.locator("#investmentMonthly").click();
   await expect(page.locator("#scheduleYear")).toHaveValue("2");
 });
+
+test("Future expenses update every tab and persist on reload", async ({
+  page,
+}) => {
+  await page.goto(base + "freedom/");
+  await page.getByRole("button", { name: "Load example plan" }).click();
+  const result = page.locator(".freedom-value");
+  const original = await result.innerText();
+  const expenses = page.getByRole("tab", { name: /Future expenses/ });
+  await expenses.click();
+  await page.locator("#events-freedom-amount").fill("1000000");
+  await page.locator("#freedomEvents [type=submit]").click();
+  await expect(result).not.toHaveText(original);
+  const updated = await result.innerText();
+  await expect(expenses).toContainText("(1)");
+  for (const name of ["Chart", "Schedule", "Retire sooner"]) {
+    await page.getByRole("tab", { name }).click();
+    await expect(page.getByRole("tabpanel", { name })).toBeVisible();
+    await expect(page.locator("#freedomOutput")).toContainText(
+      "Without future expenses",
+    );
+    await expect(result).toHaveText(updated);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.reload();
+  await expect(result).toHaveText(updated);
+  await expenses.click();
+  await expect(page.locator(".event-row")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Pause/ }).click();
+  await expect(result).toHaveText(original);
+});

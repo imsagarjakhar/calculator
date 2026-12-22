@@ -225,7 +225,8 @@
   }
   if(a.incomeMode==='expenses')renderExpenses(o,a);
   if(o.includedEvents){
-   $('freedomOutput').innerHTML+='<p class="helper">Life events included · '+o.includedEvents+' · Reserve needed today <strong>'+m(o.eventReserveToday)+'</strong>'+
+   const estimate=result=>result.freedomMonth===null?'Not reached by age '+a.endAge:ageLabel(a,result.freedomMonth);
+   $('freedomOutput').innerHTML+='<p class="helper">Without future expenses · <strong>'+estimate(E.project(a))+'</strong> → With expenses · <strong>'+estimate(o)+'</strong>'+
     (o.laterEvents?' · Required reserve at age '+a.endAge+' for later expenses <strong>'+m(o.laterReserve)+'</strong>'+(o.balance+.005<o.laterReserve?' · Projected balance is below this reserve.':''):'')+'</p>';
   }
   renderChart(o,a);
@@ -257,14 +258,12 @@
 
    const a=read(),events=LifeEvents.load('freedom',a.currency),o=E.project(a,events);current={a,o,events};
 
-   const count=$('expenseCount');
+   const count=typeof scope!=='undefined' && $('expenseCount');
    if(count)count.textContent=o.includedEvents?' ('+o.includedEvents+')':'';
    if(editor){
     editor.refresh({currency:a.currency,months:o.months,inflation:a.inflation,age:a.age});
-    const estimate=result=>result.freedomMonth===null?'Not reached by age '+a.endAge:ageLabel(a,result.freedomMonth);
     editor.impact(o.includedEvents?
-     'Without life events · '+estimate(E.project(a))+'  |  With life events · '+estimate(o)+
-     '  |  Reserve needed today · '+money(o.eventReserveToday,a.currency):
+     'Total at future prices · '+money(o.totalFutureExpenses,a.currency)+'  |  Reserve needed today · '+money(o.eventReserveToday,a.currency):
      'No active expenses. Your estimate uses your regular spending only.');
    }
 
@@ -274,7 +273,7 @@
 
   }catch(e){
 
-   current=null;$('earlierCard').hidden=true;if($('expenseCount'))$('expenseCount').textContent='';$('freedomError').textContent=e.message;$('freedomCsv').disabled=true;$('freedomReport').disabled=true;$('freedomReportStatus').textContent='';$('spendingRatePreview').textContent='Complete valid inputs to compare income with your corpus.';$('withdrawalPreview').textContent='Complete valid inputs to calculate corpus-based income.';$('freedomOutput').textContent='Complete valid inputs to see your freedom estimate.';
+   current=null;if(typeof scope!=='undefined')$('expenseCount').textContent='';$('freedomError').textContent=e.message;$('freedomCsv').disabled=true;$('freedomReport').disabled=true;$('freedomReportStatus').textContent='';$('spendingRatePreview').textContent='Complete valid inputs to compare income with your corpus.';$('withdrawalPreview').textContent='Complete valid inputs to calculate corpus-based income.';$('freedomOutput').textContent='Complete valid inputs to see your freedom estimate.';
 
    for(const id of ['freedomScenarios','freedomChart','investmentScheduleHead','investmentScheduleRows'])$(id).replaceChildren();$('surplusHint').textContent='';$('investmentScheduleNote').textContent='Complete valid inputs to see the investment schedule.';$('investmentScheduleTotal').textContent='';
 
