@@ -318,25 +318,7 @@ export default defineConfig({
     target: "es2022",
     rollupOptions: {
       input: Object.fromEntries(
-        [
-          "index",
-          "growth",
-          "survival",
-          "custom-plan",
-          "freedom",
-          "bucket-plan",
-          "salary-budget",
-          "loan-payoff",
-          "learn",
-          "guides",
-          "all-calculators",
-          "currency-converter",
-          "markets",
-          "about",
-          "contact",
-          "privacy",
-          "methodology",
-        ].map((page) => [
+        Object.keys(searchPages).map(key => key === "home" ? "index" : key).map((page) => [
           page,
           resolve(
             "web",

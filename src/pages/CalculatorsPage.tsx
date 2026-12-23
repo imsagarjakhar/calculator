@@ -1,3 +1,4 @@
+import { calculatorPages, calculatorRoute, type CalculatorRoute } from "../content/search.mjs";
 import { BannerArt } from "../components/BannerArt";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import { useEffect, useState } from "react";
@@ -5,6 +6,10 @@ import { categories } from "../calculators/catalog";
 import type { Calculator, Field } from "../calculators/model";
 import { plannerHref } from "../runtime/routes";
 
+function worksheetHref(id: string) {
+  const route = calculatorRoute(id);
+  return route ? plannerHref(route) : "#" + id;
+}
 const format = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 });
 const initial = (f: Field) =>
   f.type === "date"
@@ -327,8 +332,10 @@ function Worksheet({ calc }: { calc: Calculator }) {
   );
 }
 
-export function CalculatorsPage() {
-  const [active, setActive] = useState(hash);
+export function CalculatorsPage({ route }: { route?: CalculatorRoute }) {
+  const page = route && calculatorPages[route];
+  const [fragment, setActive] = useState(hash);
+  const active = page?.id ?? fragment;
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("All categories");
   useEffect(() => {
@@ -346,14 +353,14 @@ export function CalculatorsPage() {
     (t): t is Calculator => "id" in t && t.id === active,
   );
   useEffect(() => {
-    document.title =
+    document.title = page?.title ??
       (calc?.title ?? "Calculator Library for Indian Finance") +
       " | Financial AI Planner";
-    if (active)
+    if (active && !page)
       document
         .querySelector<HTMLElement>(".ledger h1")
         ?.focus({ preventScroll: true });
-  }, [active, calc]);
+  }, [active, calc, page]);
   const words = query
     .trim()
     .toLowerCase()
@@ -382,13 +389,13 @@ export function CalculatorsPage() {
   const matches = filtered.reduce((sum, c) => sum + c.tools.length, 0);
   return (
     <main className="ledger">
-      <PlannerNavigation current={calc?.title ?? "Calculators"} parent={calc ? {label:"All calculators",href:"#directory"} : undefined} />
+      <PlannerNavigation current={calc?.title ?? "Calculators"} parent={calc ? {label:"All calculators",href:page ? plannerHref("all-calculators") : "#directory"} : undefined} />
       {calc ? (
         <>
           <div className="ledger-hero page-banner">
             <div>
               <span>{category?.name}</span>
-              <h1 tabIndex={-1}>{calc.title}</h1>
+              <h1 tabIndex={-1}>{page?.name ?? calc.title}</h1>
               <p>{calc.description}</p>
             </div>
             <BannerArt kind="calculator" />
@@ -397,6 +404,19 @@ export function CalculatorsPage() {
             <RentReceipt />
           ) : (
             <WorksheetModes key={calc.id} calc={calc} />
+          )}
+          {page && (
+            <section className="ledger-group">
+              <details>
+                <summary>{page.question}</summary>
+                <p>{page.example}</p>
+              </details>
+              <nav className="ledger-shortcuts" aria-label="Related tools">
+                <a href={plannerHref(page.related)}>{calculatorPages[page.related].name}</a>
+                <a href={plannerHref("methodology")}>Calculation methods</a>
+                <a href={plannerHref("all-calculators")}>All calculators</a>
+              </nav>
+            </section>
           )}
         </>
       ) : (
@@ -414,7 +434,7 @@ export function CalculatorsPage() {
           <nav className="ledger-shortcuts" aria-label="Calculator shortcuts">
             <a href="#sip">Project a SIP</a>
             <a href="#old-vs-new-tax-regime">Compare tax regimes</a>
-            <a href="#home-loan-emi">Estimate a home loan EMI</a>
+            <a href={plannerHref("home-loan-emi-calculator")}>Estimate a home loan EMI</a>
           </nav>
           <div className="studio-directory-layout">
             <aside className="ledger-filters">
@@ -466,10 +486,10 @@ export function CalculatorsPage() {
                       )}
                     </div>
                     <div className="ledger-grid">
-                      {(preview ? c.tools.slice(0, 4) : c.tools).map((t) => (
+                      {c.tools.filter((t, i) => !preview || i < 4 || ("id" in t && calculatorRoute(t.id))).map((t) => (
                         <a
                           key={"id" in t ? t.id : t.title}
-                          href={"id" in t ? "#" + t.id : plannerHref(t.route)}
+                          href={"id" in t ? worksheetHref(t.id) : plannerHref(t.route)}
                         >
                           {t.title}
                         </a>

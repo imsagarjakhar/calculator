@@ -69,22 +69,22 @@ async function upload(
   });
 }
 const routes = [
-  ["/growth/", "From your salary to your goal"],
-  ["/survival/", "How long will your money last?"],
+  ["/growth/", "Step-up SIP calculator"],
+  ["/survival/", "SWP calculator for retirement"],
   ["/custom-plan/", "Your money, month by month"],
-  ["/freedom/", "When could you be financially independent?"],
-  ["/bucket-plan/", "Three purposeful buckets."],
+  ["/freedom/", "Financial independence calculator (FIRE)"],
+  ["/bucket-plan/", "Retirement bucket strategy"],
 ] as const;
 
 test("clean routes support navigation, reloads, browser history and old bookmarks", async ({
   page,
 }, info) => {
   await page.goto(appPath("/"));
-  await expect(page.locator("h1:visible")).toContainText("Invest monthly.");
+  await expect(page.locator("h1:visible")).toContainText("SIP calculator");
   await page
     .getByText("Is this an AI financial planner?", { exact: true })
     .click();
-  await expect(page.locator(".welcome-faq")).toContainText(
+  await expect(page.locator(".home-data-notice")).toContainText(
     "do not use generative AI",
   );
   await page.screenshot({
@@ -94,7 +94,7 @@ test("clean routes support navigation, reloads, browser history and old bookmark
   await page.locator(".growth-choice").click();
   expect(new URL(page.url()).pathname).toBe(appPath("/growth/"));
   await page.reload();
-  await expect(page.locator("h1:visible")).toContainText("From your salary");
+  await expect(page.locator("h1:visible")).toContainText("Step-up SIP");
   await (await mainMenu(page)).getByText("Retirement",{exact:true}).click();
   await (await mainMenu(page)).getByRole("link",{name:"FIRE",exact:true}).click();
   await page.locator(".retirement-nav").getByRole("link", { name: "Savings lifespan", exact: true }).click();
@@ -102,11 +102,11 @@ test("clean routes support navigation, reloads, browser history and old bookmark
   await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === appPath("/freedom/"));
   await page.goBack();
-  await expect(page.locator("h1:visible")).toContainText("From your salary");
+  await expect(page.locator("h1:visible")).toContainText("Step-up SIP");
   await page.goForward();
   await page.goForward();
   await expect(page.locator("h1:visible")).toContainText(
-    "How long will your money last?",
+    "SWP calculator for retirement",
   );
   await page.locator('#plannerNav [data-screen="home"]').click();
   expect(new URL(page.url()).pathname).toBe(appPath("/"));
@@ -121,7 +121,7 @@ test("clean routes support navigation, reloads, browser history and old bookmark
     await expect(page.locator("h1:visible")).toHaveCount(1);
   }
   await page.goto(appPath("/index.html#growth"));
-  await expect(page.locator("h1:visible")).toContainText("From your salary");
+  await expect(page.locator("h1:visible")).toContainText("Step-up SIP");
   expect(new URL(page.url()).pathname).toBe(appPath("/growth/"));
   expect(new URL(page.url()).hash).toBe("");
 });
@@ -140,7 +140,7 @@ test("search engines can read content, links and consistent metadata without Jav
   try {
     await staticPage.goto(appPath("/"));
     await expect(staticPage.locator("#welcomeTitle")).toContainText(
-      "Invest monthly.",
+      "SIP calculator",
     );
     await expect(staticPage.locator(".planning-guide")).toHaveCount(0);
     await staticPage.locator(".home-guide-link").click();
@@ -165,7 +165,7 @@ test("search engines can read content, links and consistent metadata without Jav
     ).toContainText("Your financial plan stays in your browser.");
     await staticPage.locator(".growth-choice").click();
     await expect(staticPage.locator("h1")).toHaveText(
-      "From your salary to your goal",
+      "Step-up SIP calculator",
     );
     const calculatorContent: Record<
       string,

@@ -120,7 +120,7 @@ export function InvestmentHero() {
         <div>
           <span>Overview</span>
           <h1 id="welcomeTitle" tabIndex={-1}>
-            {sip ? "Invest monthly." : "Withdraw monthly."}
+            {sip ? "SIP calculator" : "SWP calculator"}
           </h1>
         </div>
         <BannerArt kind="chart" />

@@ -1,5 +1,67 @@
 export const siteUrl = "https://intimetec.org";
+export const calculatorPages = {
+  "home-loan-emi-calculator": {
+    id: "home-loan-emi",
+    name: "Home Loan EMI Calculator",
+    title: "Home Loan EMI Calculator | Financial AI Planner",
+    description: "Calculate your monthly home loan EMI, total interest and repayment schedule using your loan amount, interest rate, fees and term.",
+    question: "How does the loan term affect my EMI?",
+    example: "Compare 180 and 240 months with the same loan amount and positive rate. The longer term lowers the monthly payment but increases total interest.",
+    related: "prepayment-benefit-calculator",
+  },
+  "prepayment-benefit-calculator": {
+    id: "prepayment-benefit",
+    name: "Loan Prepayment Calculator",
+    title: "Loan Prepayment Calculator | Financial AI Planner",
+    description: "Compare your EMI before and after a lump-sum prepayment. See the interest saved after fees with the remaining loan term held fixed.",
+    question: "Will my loan finish sooner?",
+    example: "This example keeps your end date fixed. Try a ₹50,000 prepayment and compare the new EMI with the original payment. Enter your lender’s fee to see the net saving.",
+    related: "emi-schedule-calculator",
+  },
+  "emi-schedule-calculator": {
+    id: "emi-schedule",
+    name: "Loan Amortisation Schedule Calculator",
+    title: "Loan Amortisation Schedule Calculator | Financial AI Planner",
+    description: "See how each EMI splits between principal and interest. Check the outstanding loan balance after any payment and review the monthly schedule.",
+    question: "How much principal did I repay this year?",
+    example: "Select payment 12 for a loan of at least one year. Subtract the closing balance from the original loan amount to find the principal repaid in the first year.",
+    related: "home-loan-emi-calculator",
+  },
+  "ppf-calculator": {
+    id: "ppf",
+    name: "PPF Calculator",
+    title: "PPF Calculator | Financial AI Planner",
+    description: "Estimate your Public Provident Fund balance from annual deposits, an assumed interest rate and the number of years. Compare deposits with projected growth.",
+    question: "How much of the balance comes from interest?",
+    example: "At ₹60,000 per year for 15 years, deposits total ₹9,00,000. Subtract that amount from the projected balance to see estimated interest at your chosen rate.",
+    related: "gratuity-calculator",
+  },
+  "gratuity-calculator": {
+    id: "gratuity",
+    name: "Gratuity Calculator",
+    title: "Gratuity Calculator | Financial AI Planner",
+    description: "Estimate gratuity from qualifying monthly wages and recognised years of service. Compare the calculated amount with your applicable payment ceiling.",
+    question: "How does the ceiling affect the estimate?",
+    example: "With ₹52,000 in monthly qualifying wages and 10 recognised years, the example gives ₹52,000 × 15 ÷ 26 × 10 = ₹3,00,000 before the ceiling. A lower ceiling limits the result.",
+    related: "income-tax-calculator",
+  },
+  "income-tax-calculator": {
+    id: "income-tax",
+    name: "Salary Income Tax Calculator for FY 2025–26",
+    title: "Salary Income Tax Calculator for FY 2025–26 | Financial AI Planner",
+    description: "Estimate Indian salary income tax under the new regime for FY 2025–26. Enter annual salary before the standard deduction to see taxable salary and tax.",
+    question: "Should I enter my monthly take-home pay?",
+    example: "Use annual salary before the standard deduction. For a fixed gross salary of ₹80,000 a month with no other pay, enter ₹9,60,000. This worksheet covers FY 2025–26 only.",
+    related: "ppf-calculator",
+  },
+} as const;
+export type CalculatorRoute = keyof typeof calculatorPages;
+export const calculatorRoutes = Object.keys(calculatorPages) as CalculatorRoute[];
+export function calculatorRoute(id: string) {
+  return calculatorRoutes.find(route => calculatorPages[route].id === id);
+}
 export const searchPages = {
+  ...calculatorPages,
   "all-calculators": {
     title: "Calculator Library for Indian Finance | Financial AI Planner",
     description: "Browse and search financial calculators for investments, tax, loans, government schemes, insurance, business, property and everyday household expenses.",
@@ -54,19 +116,19 @@ export const searchPages = {
     name: "Finance basics",
   },
   "loan-payoff": {
-    title: "Loan Repayment vs Investment Calculator | Financial AI Planner",
+    title: "Loan Prepayment vs Investment Calculator | Financial AI Planner",
     description:
       "Compare paying multiple loans faster with investing on the same monthly budget. Explore debt payoff order, fees, tax assumptions and a monthly payment guide.",
     name: "Loan Payoff & Investment Planner",
   },
   "salary-budget": {
-    title: "Salary & Monthly Budget Calculator | Financial AI Planner",
+    title: "Salary Budget Calculator India | Monthly Expense Planner",
     description:
-      "Plan your take-home salary, expenses, upcoming bills, emergency savings and goals. Explore a one-year monthly investment projection using your return assumption.",
+      "Split your take-home salary between bills, savings and everyday expenses. Check how much you can spend each month and set aside for annual costs.",
     name: "Monthly Salary & Budget Planner",
   },
   home: {
-    title: "Finance Guides & Financial Planning Tools | Financial AI Planner",
+    title: "SIP, SWP & Retirement Calculators | Financial AI Planner",
     description:
         "Estimate monthly investments and withdrawals with the SIP and SWP calculator, then explore worked examples and private tools for budgeting and retirement.",
     name: "Financial AI Planner",
@@ -80,7 +142,7 @@ export const searchPages = {
   survival: {
     title: "SWP & Retirement Calculator | Financial AI Planner",
     description:
-      "How long could your savings last? Use Financial AI Planner's retirement and SWP calculator to explore monthly withdrawals, inflation, investment returns and future expenses.",
+      "How long will your retirement savings last? Enter your starting balance and monthly withdrawals, then see how inflation and one-off costs change the answer.",
     name: "Retirement & SWP Calculator",
   },
   "custom-plan": {
@@ -90,9 +152,9 @@ export const searchPages = {
     name: "Monthly Investment Planner & Loan EMI Calculator",
   },
   freedom: {
-    title: "FIRE & Financial Freedom Calculator | Financial AI Planner",
+    title: "Financial Independence Calculator (FIRE) | Financial AI Planner",
     description:
-      "Explore your financial freedom age with Financial AI Planner. Model your current savings, monthly SIP, annual step-up, desired income, expected returns and inflation.",
+      "Estimate when you could retire using current savings, monthly expenses, SIPs and inflation. Add future costs and compare an earlier retirement date.",
     name: "Financial Freedom Age Calculator",
   },
   "bucket-plan": {

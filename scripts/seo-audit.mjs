@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { strict as assert } from "node:assert";
 import {
   searchPages,
+  calculatorPages,
   canonicalUrl,
   previewImage,
   searchMetadataTags,
@@ -145,7 +146,16 @@ for (const [page, info] of Object.entries(searchPages)) {
       /<input\b[^>]*type="number"/,
       `Calculator content isn't prerendered: ${page}`,
     );
-  if (page === "all-calculators") assert.match(html, /type="search"/, "Missing calculator directory search");
+  if (page === "all-calculators") {
+    assert.match(html, /type="search"/, "Missing calculator directory search");
+    for (const route of Object.keys(calculatorPages)) {
+      assert.ok(html.includes(`/${route}/"`), `Missing calculator link: ${route}`);
+    }
+  }
+  if (page in calculatorPages) {
+    assert.ok(html.includes(calculatorPages[page].question), `Missing example: ${page}`);
+    assert.match(html, /<dd>/, `Missing calculation result: ${page}`);
+  }
   const graphs = [
     ...head.matchAll(
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,

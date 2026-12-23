@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
   searchPages,
+  calculatorRoute,
   isTrustPage,
   isLearningPage,
 } from "../content/search.mjs";
@@ -159,7 +160,7 @@ export function SiteSearch() {
         setCalculators(
           categories.flatMap((category) =>
             category.tools.flatMap((t) =>
-              "id" in t
+              "id" in t && !calculatorRoute(t.id)
                 ? [
                     {
                       title: t.title,

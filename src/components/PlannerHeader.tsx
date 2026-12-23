@@ -52,13 +52,7 @@ export function PlannerHeader({
             id={kind === "survival" ? "survivalTitle" : undefined}
             tabIndex={-1}
           >
-            {kind === "bucket" ? (
-              <>
-                One retirement.
-                <br />
-                <em>Three purposeful buckets.</em>
-              </>
-            ) : kind === "budget" ? (
+            {kind === "budget" ? (
               budgetHeading(controls?.currency)
             ) : (
               config.title

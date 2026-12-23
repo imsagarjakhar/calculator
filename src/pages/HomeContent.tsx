@@ -38,29 +38,18 @@ export function HomeContent({ active = true }: { active?: boolean }) {
         <div className="mid-spot"><div><small>Retirement planner</small><h2>When could you stop working?</h2></div><a href={plannerHref("freedom")}>Estimate my age <span aria-hidden="true">↗</span></a></div>
         <PopularTools />
         <section className="welcome-faq" aria-labelledby="planningQuestions">
-          <h2 id="planningQuestions">Questions, answered.</h2>
+          <h2 id="planningQuestions">Planning questions</h2>
           <details>
-            <summary>Is this an AI financial planner?</summary>
-            <p>
-              These tools use financial formulas and your assumptions. They do
-              not use generative AI or predict market prices. Review the
-              calculations and schedules behind your results.
-            </p>
+            <summary>How much should I invest each month to reach ₹1 crore?</summary>
+            <p>Choose a time frame in the <a href={plannerHref("growth")}>step-up SIP calculator</a>. Adjust your monthly investment until the projected value reaches ₹1 crore. Try a lower return to see how much more you would need.</p>
           </details>
           <details>
-            <summary>How can I explore a different financial future?</summary>
-            <p>
-              Change your investment, expected return, inflation or expenses.
-              The charts show how your assumptions affect the result.
-            </p>
+            <summary>How long will ₹1 crore last if I withdraw ₹50,000 a month?</summary>
+            <p>With no returns, inflation or extra costs, that covers 200 months, or 16 years and 8 months. Add inflation and your expected return in the <a href={plannerHref("survival")}>retirement withdrawal calculator</a>.</p>
           </details>
           <details>
-            <summary>Can I keep my plan and return later?</summary>
-            <p>
-              Download your report, then use Import report in the same planner
-              to continue later. The salary planner starts at zero on every
-              visit; other planners may restore a browser copy.
-            </p>
+            <summary>How do I budget for annual bills on a monthly salary?</summary>
+            <p>For a ₹24,000 bill due in 12 months, set aside ₹2,000 each month. Use the <a href={plannerHref("salary-budget")}>salary budget calculator</a> to see what remains after bills and savings.</p>
           </details>
         </section>
         <aside
@@ -87,6 +76,14 @@ export function HomeContent({ active = true }: { active?: boolean }) {
               We don’t store your calculator entries on our servers. Use{" "}
               <b>Download report</b> to keep your own copy.
             </p>
+            <details className="home-backup-help">
+              <summary>Is this an AI financial planner?</summary>
+              <p>
+                These tools use financial formulas and your assumptions. They do
+                not use generative AI or predict market prices. Review the
+                calculations and schedules behind your results.
+              </p>
+            </details>
             <details className="home-backup-help">
               <summary>How to save and restore a plan</summary>
               <p>

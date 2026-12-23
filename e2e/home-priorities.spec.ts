@@ -33,7 +33,7 @@ test("compact homepage keeps all fourteen destinations in the menu", async ({
       "all-calculators/",
       "currency-converter/",
       "loan-payoff/",
-      "all-calculators/#home-loan-emi",
+      "home-loan-emi-calculator/",
       "salary-budget/",
       "custom-plan/",
     ]

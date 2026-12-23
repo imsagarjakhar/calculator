@@ -52,8 +52,7 @@ const sections: { title: string; items: Item[] }[] = [
           { label: "Loan payoff planner", route: "loan-payoff" },
           {
             label: "Home loan EMI",
-            route: "all-calculators",
-            hash: "#home-loan-emi",
+            route: "home-loan-emi-calculator",
           },
         ],
       },
@@ -224,6 +223,7 @@ export function PopularTools() {
         {shortcuts.map(([title, route, icon, cls]) => (
           <a
             key={route}
+            aria-label={title}
             className={cls}
             href={plannerHref(route)}
             data-screen={route === "growth" ? route : undefined}

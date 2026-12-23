@@ -57,7 +57,7 @@ export function budgetHeading(currency = "INR") {
     EUR: "euro",
     GBP: "pound",
   };
-  return `A place for every ${names[currency] ?? "amount"}. A plan for what’s next.`;
+  return `Salary budget calculator · Plan every ${names[currency] ?? "amount"}`;
 }
 
 export const headerConfig = {
@@ -69,14 +69,14 @@ export const headerConfig = {
 
   loan: reactHeader(
     "loan",
-    "Pay it down. Or build it up?",
+    "Loan prepayment vs investment calculator",
     "List your loans. Compare repaying extra with investing.",
   ),
 
   growth: {
     eyebrow: "Financial AI Planner / GROWTH PLANNER",
 
-    title: "From your salary to your goal",
+    title: "Step-up SIP calculator",
 
     description: "See where your monthly investments could take you.",
 
@@ -219,7 +219,7 @@ export const headerConfig = {
   freedom: {
     eyebrow: "Financial AI Planner / FINANCIAL FREEDOM",
 
-    title: "When could you be financially independent?",
+    title: "Financial independence calculator (FIRE)",
 
     description: "Estimate your retirement age from your savings, investments and expenses.",
 
@@ -294,7 +294,7 @@ export const headerConfig = {
   bucket: {
     eyebrow: "Financial AI Planner / RETIREMENT BUCKETS",
 
-    title: "One retirement.Three purposeful buckets.",
+    title: "Retirement bucket strategy",
 
     description: "Living costs. Emergency cash. Long-term growth.",
 
@@ -365,7 +365,7 @@ export const headerConfig = {
   survival: {
     eyebrow: "Financial AI Planner / CORPUS SURVIVAL",
 
-    title: "How long will your money last?",
+    title: "SWP calculator for retirement",
 
     description: "Check how long your savings could cover spending after retirement.",
 

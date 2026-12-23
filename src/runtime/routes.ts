@@ -1,4 +1,6 @@
+import type { CalculatorRoute } from "../content/search.mjs";
 export type PlannerRoute =
+  | CalculatorRoute
   | "all-calculators"
   | "markets"
   | "currency-converter"

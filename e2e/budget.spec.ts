@@ -394,7 +394,7 @@ test("salary planner opens from homepage, saves a budget and projects twelve dep
     .getByRole("button", { name: "Load example plan", exact: true })
     .click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A place for every rupee",
+    "Salary budget calculator · Plan every rupee",
   );
   await expect(page.getByTestId("budget-remainder")).toHaveText("₹0");
   for (const [currency, name] of [
@@ -409,7 +409,7 @@ test("salary planner opens from homepage, saves a budget and projects twelve dep
       .getByRole("combobox", { name: "Your currency", exact: true })
       .selectOption(currency);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      `A place for every ${name}. A plan for what’s next.`,
+      `Salary budget calculator · Plan every ${name}`,
     );
   }
   await page.screenshot({

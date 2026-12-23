@@ -9,6 +9,7 @@ const base = buildBase();
 const digest = (bytes, algorithm = "sha384") =>
   algorithm + "-" + crypto.createHash(algorithm).update(bytes).digest("base64");
 for (const page of [
+  ...fs.readdirSync(output).filter(name => name.endsWith("-calculator")).map(name => name + "/index.html"),
   "index.html",
   "growth/index.html",
   "survival/index.html",
@@ -61,7 +62,8 @@ for (const page of [
       .replace(/>$/, ` integrity="${sri}" crossorigin="anonymous">`);
   });
   const hasVlogs = [
-    "index.html",
+    ...fs.readdirSync(output).filter(name => name.endsWith("-calculator")).map(name => name + "/index.html"),
+  "index.html",
     "growth/index.html",
     "survival/index.html",
   ].includes(page);

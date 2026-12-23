@@ -42,7 +42,7 @@ export function growthProducts({ document, el, update, fullMoney, makeField }) {
       ? "Fixed deposit planner"
       : gold
         ? "Gold investment planner"
-        : "From your salary to your goal";
+        : "Step-up SIP calculator";
     header.querySelector(".planner-header-description").textContent = fd
       ? "Plan deposits, interest and maturity dates."
       : gold
