@@ -6,7 +6,7 @@
  const json=value=>JSON.stringify(value,(_key,n)=>typeof n==='number'&&!Number.isFinite(n)?String(n):n,2).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
  const money=(n,c)=>Number.isFinite(n)?new Intl.NumberFormat(c==='INR'?'en-IN':'en-US',{style:'currency',currency:c,minimumFractionDigits:2,maximumFractionDigits:2}).format(n):'No finite target';
  const labels={withdrawalRate:'Annual withdrawal rate (%)',incomeMode:'Income goal mode',currency:'Plan currency',monthly:'Starting monthly investment',stepup:'Annual SIP step-up (%)',years:'Investment duration (years)',rate:'Annual rate input (%)',goal:'Net wealth goal',inflation:'Annual inflation (%)',corpus:'Starting savings / corpus',age:'Current age (years)',swp:'Monthly SWP amount',returns:'Expected annual return (%)',endAge:'Planning / search end age (years)',salary:'Monthly take-home salary',expenses:'Monthly spending while working',monthlyInvestment:'Starting monthly investment',investmentGrowth:'Annual investment step-up (%)',retirementExpense:'Monthly spending wanted at today’s prices',expectedReturn:'Expected annual return (%)',buffer:'Extra savings cushion (%)',minCorpus:'Minimum corpus at today’s prices'};
- const amounts=new Set(['monthly','goal','corpus','swp','salary','expenses','monthlyInvestment','retirementExpense','minCorpus']);
+ const amounts=new Set(['initial','annual','monthly','goal','corpus','swp','salary','expenses','monthlyInvestment','retirementExpense','minCorpus']);
  const MAX_FILE_BYTES=10*1024*1024;
  const calculatorNames={growth:'Growth',survival:'Corpus Survival',freedom:'Financial Freedom',buckets:'Bucket Plan'};
  function read(text,kind){
@@ -92,7 +92,32 @@
    'Future expenses reduce the investment balance. Unfunded expenses are reported separately.',
    'The complete monthly schedule includes every month of the selected duration, regardless of the current table filter or pagination.'
   ];
-  return build({kind:'growth',title:'Growth planner report - '+scenario,currency,inputLabels:includePosition?undefined:{goal:'Investment goal'},inputs:settings,snapshot:{inputs:settings,scenario,extras,events,position:includePosition?position:{assets:[],loans:[]},results:o},metrics,points:o.path.map(p=>[p.year,includePosition?p.netWorth:p.balance]),xLabel:'Year',sections,notes},now);
+  const display={...settings},inputLabels={initial:'Initial investment',annual:'Yearly addition from year 2',frequency:'Gold purchases',compound:'Compounding periods per year',term:'FD term (years)',maturity:'At maturity',...(!includePosition?{goal:'Investment goal'}:{})};
+  delete display.product;delete display.followPlan;
+  if(a.product!=='Gold')delete display.frequency;
+  if(a.product==='MF')delete display.annual;
+  if(a.product==='MF'&&a.initial){
+   sections.at(-1).headers[1]='Lump sum + SIP';
+   notes[0]='Initial lump sum invested today. Monthly SIPs and extras enter at month-end. Annual input divided by 12, with step-ups from month 13.';
+  }
+  if(a.product==='FD'||a.product==='Gold'){
+   delete display.stepup;
+   if(a.frequency!=='monthly')delete display.monthly;
+   if(a.frequency!=='yearly'&&a.product==='Gold')delete display.annual;
+   const annual=sections.find(x=>x.title==='Year-by-year results');
+   annual.headers.splice(1,1);annual.rows.forEach(row=>row.splice(1,1));
+   sections.at(-1).headers[1]='Planned deposits';
+   notes[0]='The initial investment starts today. Yearly additions start in year 2. Expenses are paid at month-end. ';
+   if(a.product==='FD'){
+    display.maturity={renew:'Reinvest principal + interest',principal:'Reinvest principal only',cash:'Keep as cash'}[a.maturity];
+    notes[0]+='FDs start at month opening. Monthly accrual matches the selected compounding period. Renewals use the same terms. Cash earns no interest and is spent before partial withdrawals from the oldest FD. No penalties or taxes modelled.';
+    const extra=sections.find(x=>x.title==='Extra investments');
+    extra.headers.push('Rate (%)','Term (years)');extra.rows.forEach((r,i)=>r.push(extras[i].rate,extras[i].term));
+    sections.push({title:'FDs at plan end',headers:['Opening plan month','Term (years)','Rate (%)','Balance','Next maturity (plan month)'],rows:o.deposits.map(d=>[d.start,d.term,d.rate,m(d.value),d.value?d.maturity:'Closed'])});
+    metrics.push(['Uninvested cash',m(o.cash)]);
+   }else notes[0]+='Growth uses the annual rate divided by 12. Monthly and extra purchases enter at month-end.';
+  }
+  return build({kind:'growth',title:'Growth planner report - '+scenario,currency,inputLabels,inputs:display,snapshot:{inputs:settings,scenario,extras,events,position:includePosition?position:{assets:[],loans:[]},results:o},metrics,points:o.path.map(p=>[p.year,includePosition?p.netWorth:p.balance]),xLabel:'Year',sections,notes},now);
  }
  function freedom({a,o,events=[]},now){
   const m=n=>money(n,a.currency),reached=o.freedomMonth!==null,working=o.rows.filter(r=>!r.retired),principal=a.corpus+working.reduce((s,r)=>s+r.investment,0),growth=working.reduce((s,r)=>s+r.growth,0),period=reached?'by freedom':'by age '+a.endAge;

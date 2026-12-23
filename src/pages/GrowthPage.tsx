@@ -5,29 +5,44 @@ import { PlannerHeader } from "../components/PlannerHeader";
 import { usePlanner } from "../runtime/usePlanner";
 import { enableGrowthAssetsAndLoans } from "../runtime/features";
 import mount from "planner:controller:growth";
-export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolean}={}) {
+export const GrowthPage = memo(function GrowthPage({
+  active = true,
+}: { active?: boolean } = {}) {
   const ref = usePlanner(mount);
   return (
     <div ref={ref}>
       <div id="growthScreen">
-
-        <PlannerHeader active={active} kind="growth"><GrowthArtwork /></PlannerHeader>
-        <nav className="tabs" aria-label="Choose an investment scenario">
-          <button type="button" data-type="FD" aria-pressed="false">
-            Fixed Deposit
-          </button>
-          <button type="button" data-type="Gold" aria-pressed="false">
-            Gold
-          </button>
-          <button type="button" data-type="MF" aria-pressed="true">
-            Equity Mutual Fund
-          </button>
-        </nav>
+        <PlannerHeader
+          active={active}
+          kind="growth"
+          options={
+            <nav className="tabs" aria-label="Choose an investment scenario">
+              <button type="button" data-type="FD" aria-pressed="false">
+                Fixed Deposit
+              </button>
+              <button type="button" data-type="Gold" aria-pressed="false">
+                Gold
+              </button>
+              <button type="button" data-type="MF" aria-pressed="true">
+                Equity Mutual Fund
+              </button>
+            </nav>
+          }
+        >
+          <GrowthArtwork />
+        </PlannerHeader>
         <div id="error" className="error alert" role="alert" hidden></div>
         <section
           id="growthHoldings"
           hidden={!enableGrowthAssetsAndLoans}
         ></section>
+        <div id="growthLegacy" hidden>
+          This saved <span id="legacyName" /> plan uses the previous monthly
+          calculation. Download a copy to keep it.
+          <button type="button" id="newGrowthProduct">
+            Start a new plan
+          </button>
+        </div>
         <div className="layout">
           <section className="panel" aria-labelledby="heading">
             <div className="section-top">
@@ -39,6 +54,36 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
               </div>
             </div>
             <div className="controls">
+              <label>
+                {" "}
+                <span id="initialLabel">Initial lump sum</span> (
+                <span className="currency-code">INR</span>)
+                <input
+                  type="number"
+                  min="0"
+                  max="100000000000"
+                  id="growthInitial"
+                  defaultValue="0"
+                />
+              </label>
+              <label data-gold hidden>
+                Purchase frequency
+                <select id="goldFrequency">
+                  <option value="once">One time</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </label>
+              <label id="annualLabel" hidden>
+                Yearly addition (<span className="currency-code">INR</span>)
+                <input
+                  type="number"
+                  min="0"
+                  max="100000000000"
+                  id="growthAnnual"
+                  defaultValue="0"
+                />
+              </label>
               <label htmlFor="monthly">
                 Starting monthly investment (
                 <span className="currency-code">INR</span>)
@@ -77,7 +122,7 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
                 />
               </label>
               <label htmlFor="rate">
-                Annual rate input (%)
+                <span id="growthRateLabel">Annual rate input (%)</span>
                 <input
                   id="rate"
                   type="number"
@@ -87,6 +132,33 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
                   inputMode="decimal"
                   defaultValue="12"
                 />
+              </label>
+              <label data-fd hidden>
+                FD term (years)
+                <input
+                  id="fdTerm"
+                  type="number"
+                  min="1"
+                  max="60"
+                  placeholder="Same as plan"
+                />
+              </label>
+              <label data-fd hidden>
+                Interest compounding
+                <select id="fdCompound" defaultValue="4">
+                  <option value="12">Monthly</option>
+                  <option value="4">Quarterly</option>
+                  <option value="2">Half-yearly</option>
+                  <option value="1">Yearly</option>
+                </select>
+              </label>
+              <label data-fd hidden>
+                At maturity
+                <select id="fdMaturity">
+                  <option value="renew">Reinvest principal + interest</option>
+                  <option value="principal">Reinvest principal only</option>
+                  <option value="cash">Keep as cash</option>
+                </select>
               </label>
               <label htmlFor="goal">
                 {enableGrowthAssetsAndLoans
@@ -117,7 +189,7 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
               </label>
             </div>
             <div className="hint calculated" id="stepHint"></div>
-            <p className="helper">
+            <p className="helper" id="growthTiming">
               Step-up starts in month 13 and applies once a year. Keep future
               contributions affordable.
             </p>
@@ -140,11 +212,11 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
             <div id="exactValue" className="exact-value amount"></div>
             <div className="stats">
               <div className="stat">
-                <span>Regular SIP deposited</span>
+                <span id="regularCaption">Regular SIP deposited</span>
                 <strong id="regularTotal"></strong>
               </div>
               <div className="stat extra-stat">
-                <span>Extra money deposited</span>
+                <span id="extraCaption">Extra money deposited</span>
                 <strong id="extraTotal"></strong>
               </div>
               <div className="stat">
@@ -156,7 +228,7 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
                 <strong id="invested"></strong>
               </div>
               <div className="stat">
-                <span>Modelled gain / loss</span>
+                <span id="gainCaption">Modelled gain / loss</span>
                 <strong id="gain"></strong>
               </div>
             </div>
@@ -183,6 +255,33 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
             <p className="helper" id="goalNote"></p>
           </section>
         </div>
+        <div id="growthViews" role="group" aria-label="Investment details">
+          <button type="button" data-growth-view="chart" aria-pressed="true">
+            Growth chart
+          </button>
+          <button
+            type="button"
+            data-growth-view="extras"
+            aria-pressed="false"
+            id="growthExtrasTab"
+          >
+            Extra investments
+          </button>
+          <button
+            type="button"
+            data-growth-view="expenses"
+            aria-pressed="false"
+          >
+            Expenses
+          </button>
+          <button
+            type="button"
+            data-growth-view="schedule"
+            aria-pressed="false"
+          >
+            Schedule
+          </button>
+        </div>
         <div className="layout secondary">
           <section
             className="panel"
@@ -200,7 +299,7 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
                 0 extra entries
               </span>
             </div>
-            <p className="subtitle">
+            <p className="subtitle" id="extraTiming">
               Add a one-time deposit alongside your regular SIP.
             </p>
             <form id="extraForm" className="extra-form" noValidate>
@@ -230,6 +329,27 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
                   inputMode="decimal"
                 />
               </label>
+              <label data-fd hidden>
+                Annual rate (%)
+                <input
+                  id="fdExtraRate"
+                  type="number"
+                  min="0"
+                  max="40"
+                  step="any"
+                  placeholder="Plan rate"
+                />
+              </label>
+              <label data-fd hidden>
+                FD term (years)
+                <input
+                  id="fdExtraTerm"
+                  type="number"
+                  min="1"
+                  max="60"
+                  placeholder="Plan term"
+                />
+              </label>
               <label className="extra-note" htmlFor="extraNote">
                 Note (optional)
                 <input
@@ -248,13 +368,14 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
               </button>
               <div id="extraError" className="error" role="alert"></div>
             </form>
-            <details className="planner-explanation">
+            <details className="planner-explanation" id="extraExplanation">
               <summary>When does an extra deposit start growing?</summary>
               <p>
                 Year 3, Month 6 means investment month 30, not June. A deposit
                 is added at month-end and starts growing the following month.
               </p>
             </details>
+            <div id="fdSummary" data-fd hidden></div>
             <div id="extrasEmpty" className="empty">
               <strong>No extra amounts added yet.</strong>Add an amount above,
               or use the + Add buttons in the monthly table.
@@ -313,8 +434,8 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
             </p>
             <h3 style={{ marginTop: "17px" }}>
               {enableGrowthAssetsAndLoans
-                ? "Net wealth at reference SIP rates"
-                : "Investment value at reference SIP rates"}
+                ? "Net wealth at reference rates"
+                : "Investment value at reference rates"}
             </h3>
             <div className="compare">
               <div className="cmp" data-scenario="FD">
@@ -333,7 +454,7 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
             <details className="planner-explanation">
               <summary>What changes in these comparisons?</summary>
               <p>
-                Only the return on new SIP deposits changes.{" "}
+                Only the main rate changes. Individual FD rates stay fixed.{" "}
                 {enableGrowthAssetsAndLoans
                   ? "Existing assets, loans, life expenses and contributions"
                   : "Life expenses and contributions"}{" "}
@@ -357,8 +478,7 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
                 : "Your investment schedule"}
             </h2>
             <p className="subtitle">
-              See exactly when the SIP increases and where extra amounts enter
-              the plan.
+              Track contributions, earnings and expenses over time.
             </p>
             <div className="journey" id="journey"></div>
             <div className="schedule-toolbar">
@@ -435,28 +555,15 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
             contain the complete schedule, not just the current page.
           </p>
         </section>
-        <div className="details">
+        <div className="details" id="growthMethod">
           <details>
             <summary>
               How the calculation works, source references &amp; limitations
             </summary>
             <p>
-              Reference: the uploaded <strong>SIP with 10K.xlsx</strong>,
-              Results and Cal sheets. FD 6.05%, Gold 10.41%, yearly increase 5%
-              and inflation 5% are workbook inputs. This updated planner starts
-              with a 10% annual step-up at your request; use the 5% PPT example
-              button to restore the original presentation scenario. Their
-              historical source and period were not specified. The video uses a
-              separately chosen equity-fund illustration of 12%, rather than the
-              workbook's 21.762% weighted equity input. None is a verified
-              current offer or guaranteed future rate.
-            </p>
-            <p>
-              The original workbook lists a 20,000 salary, a 50% investment
-              share, and a hardcoded 40,000 investment amount. This teaching
-              example resets salary to 10,000 and starting investment to 2,000;
-              the original file is unchanged. Income must grow to sustain larger
-              contributions at the same savings share.
+              Your initial lump sum starts earning today. Monthly contributions
+              and extra investments enter at month-end, before expenses. Example
+              rates are illustrative. They do not represent current offers.
             </p>
             {enableGrowthAssetsAndLoans ? (
               <p>
@@ -509,12 +616,9 @@ export const GrowthPage = memo(function GrowthPage({active=true}:{active?:boolea
               Actual returns are uneven and negative periods are possible.
             </p>
             <p>
-              The FD SIP illustration is a monthly-deposit and reinvestment
-              proxy, not an actual 30-year FD product; real tenures and
-              compounding vary. Gold illustrations exclude purchase spreads and
-              product costs. Equity mutual funds carry market risk. Taxes,
-              expense ratios and transaction costs are not separately deducted;
-              use an appropriately adjusted return assumption for your purpose.
+              Equity mutual funds carry market risk. Taxes, expense ratios and
+              transaction costs are not separately deducted; use an
+              appropriately adjusted return assumption for your purpose.
             </p>
             <p>
               Investor education:{" "}

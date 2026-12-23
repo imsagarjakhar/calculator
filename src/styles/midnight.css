@@ -1,0 +1,436 @@
+html:root {
+  color-scheme: dark;
+  --rail: clamp(220px, 16vw, 248px);
+  --studio-paper: light-dark(#f2f5fa, #0c101b);
+  --studio-surface: light-dark(white, #161e2b);
+  --studio-ink: light-dark(#162239, #ecf3ff);
+  --studio-muted: light-dark(#495971, #b5c2d6);
+  --studio-tint: light-dark(#e7eef6, #263347);
+  --studio-accent: light-dark(#166246, #146943);
+  --studio-highlight: #b5ed6e;
+  --studio-rule: light-dark(#d2dce8, #324056);
+  --studio-hero: linear-gradient(
+    135deg,
+    light-dark(#fff, #1c293c),
+    light-dark(#edf3fe, #121925)
+  );
+  --lime: light-dark(#396914, #b5ed6e);
+  --sidebar: light-dark(#fff, #101621);
+  --font-ui: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+  --bg: var(--studio-paper) !important;
+  --card: var(--studio-surface) !important;
+  --soft: var(--studio-tint) !important;
+  --ink: var(--studio-ink) !important;
+  --muted: var(--studio-muted) !important;
+  --line: var(--studio-rule) !important;
+  --design-line: var(--studio-rule) !important;
+  scrollbar-color: var(--studio-muted) var(--studio-paper);
+  background: var(--studio-paper);
+}
+html[data-theme="light"]:root {
+  color-scheme: light;
+}
+html body {
+  background:
+    radial-gradient(
+      ellipse 80% 670px at 80% 0,
+      light-dark(#dfeaff, #16263c),
+      transparent
+    ),
+    var(--studio-paper);
+  color: var(--studio-ink);
+  font-family: var(--font-ui);
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+body ::selection {
+  background: #b5ed6e;
+  color: #162011;
+}
+body :is(input, textarea) {
+  caret-color: var(--lime);
+}
+body :focus-visible {
+  outline-color: var(--lime);
+}
+body input[type="range"] {
+  accent-color: var(--lime);
+}
+html body #homeScreen {
+  background: transparent;
+  color: var(--studio-ink);
+}
+html body .journey-header.journey-header {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: var(--studio-ink);
+  font-family: var(--font-ui);
+}
+html .journey-header .journey-top {
+  padding: 10px 0;
+}
+html .journey-header .journey-brand.home-wordmark {
+  color: var(--studio-ink);
+}
+html .journey-header .journey-brand svg {
+  color: var(--lime);
+}
+html .journey-header .journey-bottom {
+  background: var(--sidebar);
+  border: 1px solid var(--studio-rule);
+  border-radius: 12px;
+}
+html body .journey-header .mid-theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  min-height: 40px;
+  background: var(--studio-surface);
+  border: 1px solid var(--studio-rule);
+  border-radius: 10px;
+  color: var(--studio-ink);
+  font: 600 14px var(--font-ui);
+  cursor: pointer;
+}
+html body .journey-header .mid-theme:hover {
+  color: var(--lime);
+  border-color: currentColor;
+}
+.mid-workspace,
+.mid-resources {
+  display: none;
+}
+@media screen and (min-width: 1180px) {
+  html body {
+    padding-left: var(--rail);
+  }
+  html body .journey-header .journey-top {
+    justify-content: flex-end;
+  }
+  html body .journey-header .journey-brand.home-wordmark {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--rail);
+    height: 72px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--studio-rule);
+    padding: 0 16px;
+    z-index: 31;
+    font-size: 18px;
+    box-sizing: border-box;
+  }
+  html body .journey-header .journey-bottom {
+    position: fixed;
+    z-index: 30;
+    inset: 72px auto 0 0;
+    width: var(--rail);
+    padding: 8px 14px 24px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    border: 0;
+    border-right: 1px solid var(--studio-rule);
+    border-radius: 0;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+  }
+  html body .journey-header .journey-bottom nav {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3px;
+    flex: none;
+  }
+  html body .journey-header .journey-bottom a {
+    border: 0;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 40px;
+    background: none;
+    border-radius: 9px;
+    text-decoration: none;
+    padding: 8px 12px;
+    color: var(--studio-muted);
+    font: 500 15px/1.35 var(--font-ui);
+    box-sizing: border-box;
+  }
+  html
+    body
+    .journey-header
+    .journey-bottom
+    a:is(:hover, [aria-current="page"], [aria-current="location"]) {
+    background: var(--studio-tint);
+    color: var(--lime);
+  }
+  .mid-workspace span,
+  .mid-resources {
+    display: block;
+    margin: 12px 12px 10px;
+    font:
+      600 11px Consolas,
+      monospace;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--studio-muted);
+  }
+  .mid-resources {
+    margin-top: 24px;
+  }
+}
+@media (max-width: 760px) {
+  html body .journey-header .mid-theme {
+    padding: 0;
+    width: 38px;
+    flex: none;
+  }
+  .mid-theme span {
+    display: none;
+  }
+  html .journey-header .journey-tools {
+    gap: 6px;
+  }
+  html .journey-header .journey-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+@media print {
+  html:root {
+    color-scheme: light;
+  }
+  .journey-header,
+  .mid-spot {
+    display: none !important;
+  }
+}
+
+@media screen and (min-width: 1180px) {
+  html body .journey-header .journey-bottom nav.journey-links.home-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  html body .journey-header .journey-bottom nav.journey-links.home-nav a {
+    grid-area: auto;
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+html
+  body
+  :is(
+    input:not(
+      [type="range"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="button"],
+      [type="submit"]
+    ),
+    select,
+    textarea
+  ) {
+  background-color: light-dark(#fff, #101826);
+  color: var(--studio-ink);
+  border-color: light-dark(#b9c7d6, #455672);
+}
+html body :is(input, textarea)::placeholder {
+  color: var(--studio-muted);
+}
+html body .journey-header .header-currency select {
+  color: var(--studio-ink);
+}
+html:root:not([data-theme="light"]) {
+  --gold: #ffc676;
+  --danger: #ff9999;
+  --equity: #c6aaff;
+  --emergency: #ffc676;
+  --orange: #ffa876;
+}
+
+html body .planner-header-status {
+  color: var(--studio-muted);
+}
+html body .stats .stat,
+html body .filter-bar {
+  background: var(--studio-tint);
+}
+html
+  body
+  :is(.tabs, .view-switch, .schedule-view, .investment-view)
+  button[aria-pressed="true"],
+html body button.primary {
+  background: #b5ed6e;
+  color: #162011;
+  border-color: #b5ed6e;
+}
+html body .bucket-cards .bucket-card.spending {
+  --bucket-wash: light-dark(#edf6f0, #15352e);
+  --bucket-color: light-dark(#176b52, #79e1b2);
+}
+html body .bucket-cards .bucket-card.emergency {
+  --bucket-wash: light-dark(#fbf4e8, #382d20);
+  --bucket-color: light-dark(#956020, #ffc676);
+}
+html body .bucket-cards .bucket-card.equity {
+  --bucket-wash: light-dark(#f3effa, #2e2648);
+  --bucket-color: light-dark(#70529e, #c6aaff);
+}
+@media (max-width: 640px) {
+  html .journey-header .journey-top:has(.journey-account) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  html .journey-header .journey-top:has(.journey-account) .mid-theme {
+    grid-area: 1/2;
+  }
+  html .journey-header .journey-account {
+    grid-area: 1/3;
+  }
+  html .journey-header .journey-brand.home-wordmark {
+    font-size: clamp(14px, 4.3vw, 17px);
+    gap: 5px;
+  }
+  html .journey-header .journey-brand svg {
+    width: 19px;
+  }
+  html #homeScreen .inv-heading {
+    margin-top: 14px;
+  }
+}
+@media (min-width: 801px) {
+  .inv-inputs {
+    display: flex;
+    flex-direction: column;
+  }
+  .inv-controls {
+    flex: 1;
+    align-content: space-evenly;
+    margin: 8px 0;
+  }
+}
+
+#growthScreen [hidden] {
+  display: none !important;
+}
+#growthViews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0 12px;
+}
+#growthViews button {
+  background: var(--studio-tint);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-rule);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+#growthViews button[aria-pressed="true"] {
+  background: #b5ed6e;
+  color: #162011;
+  border-color: transparent;
+}
+#growthScreen .layout.secondary {
+  display: block;
+  margin-top: 0;
+}
+#growthScreen .panel.chart svg#chart {
+  max-height: 350px;
+}
+#growthScreen .controls select,
+#extrasPanel select {
+  width: 100%;
+  min-height: 45px;
+}
+#growthScreen .controls label {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+}
+#growthScreen .controls label:has(.currency-code) {
+  display: block;
+  align-self: end;
+}
+#growthScreen .controls input,
+#growthScreen .controls select {
+  min-height: 46px;
+}
+#growthScreen .extra-entry-fields,
+#growthScreen .extra-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+#growthScreen .extra-form > * {
+  grid-column: auto;
+  min-width: 0;
+}
+#growthScreen #extraError {
+  grid-column: 1/-1;
+}
+#fdSummary {
+  margin: 16px 0;
+  padding: 14px;
+  background: var(--studio-tint);
+  border-radius: 10px;
+  max-height: 260px;
+  overflow: auto;
+}
+#fdSummary h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+#fdSummary div {
+  padding: 9px 0;
+  border-top: 1px solid var(--studio-rule);
+  font-size: 14px;
+}
+@media (max-width: 650px) {
+  #growthViews {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #growthViews button {
+    padding: 10px 4px;
+  }
+}
+
+#growthLegacy {
+  padding: 14px;
+  background: var(--studio-tint);
+  border-radius: 10px;
+  margin: 12px 0;
+}
+#growthScreen .controls label {
+  min-width: 0;
+}
+#growthScreen .controls input,
+#growthScreen .controls select {
+  max-width: 100%;
+  min-width: 0;
+}
+#growthScreen .controls label:has(#fdMaturity) {
+  grid-column: 1/-1;
+  order: 2;
+}
+@media (max-width: 620px) and (min-width: 360px) {
+  #growthScreen .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  #growthScreen .controls label {
+    font-size: 13px;
+  }
+  #growthScreen .controls :is(input, select) {
+    font-size: 16px;
+    padding: 7px;
+  }
+}

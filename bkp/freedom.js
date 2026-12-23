@@ -14,7 +14,6 @@
 
  const ageLabel=(a,m)=>'Age '+(a.age+Math.floor(m/12))+(m%12?' + '+m%12+' mo':'');
 
- const timeLabel=m=>m===0?'Already funded in this model':Math.floor(m/12)+' years'+(m%12?' and '+m%12+' months':'')+' more work';
 
  const amounts=['monthlyInvestment','corpus','retirementExpense','minCorpus','salary','expenses'];
  function amountValue(value){
@@ -157,33 +156,72 @@
   comparisonMonth=Number($('earlierMonth').value);
   compareEarlier();
  });
- function showRetirementCost(o,a){
-  const living=o.livingReserveToday,events=o.eventReserveToday;
-  const cushion=(living+events)*a.buffer/100;
-  const floorIncrease=Math.max(0,a.minCorpus-(living+events+cushion));
-  const line=(label,value)=>'<dt>'+label+'</dt><dd>'+money(value,a.currency)+'</dd>';
-  $('retirementCostRows').innerHTML=
-   line('Living expenses through age '+a.endAge,living)+
-   line('Future expenses in today’s money',events)+
-   (a.buffer?line('Extra cushion ('+a.buffer+'%)',cushion):'')+
-   (floorIncrease?line('Increase to meet minimum savings',floorIncrease):'')+
-   line('Needed to retire today',o.requiredToday)+
-   line('Investments today',a.corpus)+
-   line('Extra needed to retire today',E.earlierOptions(o,0).lumpSum);
-  $('retirementCost').hidden=false;
+ function targetRing(o){
+  const total=o.requiredToday, ratio=total?Math.min(1,o.settings.corpus/total):1;
+  const percent=!Number.isFinite(total)?'—':ratio<1&&ratio>=0.9995?'>99.9%':Number((ratio*100).toFixed(1))+'%';
+  return '<div class="fund-ring"><svg viewBox="0 0 100 100" aria-hidden="true">'+
+   '<circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="'+ratio*100+' 100" transform="rotate(-90 50 50)"/></svg>'+
+   '<b>'+percent+'<small>funded</small></b></div>';
+ }
+ function gapLabel(o){
+  if(!Number.isFinite(o.requiredToday))return 'No finite target';
+  if(o.freedomMonth===0)return 'Target met';
+  return money(Math.ceil(Math.max(0,o.requiredToday-o.settings.corpus-1e-7)),o.settings.currency)+' more';
+ }
+ function estimateLabel(o){
+  return o.freedomMonth===null?'Not reached by age '+o.settings.endAge:ageLabel(o.settings,o.freedomMonth);
+ }
+ function progressCard(o,m){
+  const a=o.settings,n=o.freedomMonth;
+  const title=n===0&&a.incomeMode==='expenses'?'Already financially independent':estimateLabel(o);
+  const wait=n===null?'Review your assumptions':n===0?'Starting today':'In '+duration(n);
+  const stat=(label,value)=>'<div><span>'+label+'</span><strong>'+m(value)+'</strong></div>';
+  return '<div class="fund-banner"><div><span>Projected retirement age</span><div class="freedom-value">'+title+'</div><small>'+wait+'</small></div>'+
+   '<div class="fund-target">'+targetRing(o)+'<div><span>To retire today</span><b>'+gapLabel(o)+'</b></div></div></div>'+
+   '<div class="fire-metrics fund-stats">'+stat('Savings today',a.corpus)+stat('Needed today',o.requiredToday)+
+   (n!==null?stat('At retirement',o.atFreedom.balance)+stat('First month’s expenses',o.monthlyNeedAtFreedom):
+    stat('Balance at age '+a.endAge,o.balance)+stat('Monthly expenses today',a.retirementExpense))+'</div>';
+ }
+ // The switch only selects a projection for this dialog. Saved events stay untouched.
+ function showBreakdown(){
+  if(!current)return;
+  const {a,o}=current,without=o.includedEvents?E.project(a):o;
+  const toggle=$('includeFuture'),dialog=$('retirementCost');
+  toggle.checked=o.includedEvents>0;
+  toggle.disabled=!o.includedEvents;
+  $('impactHint').textContent=o.includedEvents?o.includedEvents+' active · Preview only':'No active expenses';
+  const m=value=>Number.isFinite(value)?money(value,a.currency):'No finite target';
+  const line=(label,value)=>'<dt>'+label+'</dt><dd>'+m(value)+'</dd>';
+  function refresh(){
+   const plan=toggle.checked?o:without;
+   const living=plan.livingReserveToday,events=plan.eventReserveToday;
+   const cushion=a.buffer?(living+events)*a.buffer/100:0;
+   const floorIncrease=Math.max(0,a.minCorpus-(living+events+cushion));
+   const costLabel=a.incomeMode==='expenses'?'Living costs through age '+a.endAge:
+    a.incomeMode==='corpus'?'Income at '+a.withdrawalRate+'% withdrawal':'Inflation-linked income';
+   $('breakdownAssumptions').textContent=assumptionsLabel(a);
+   $('popupTarget').innerHTML=targetRing(plan)+'<div><span>To retire today</span><b>'+gapLabel(plan)+'</b></div>';
+   $('retirementCostRows').innerHTML=line(costLabel,living)+line('Future expense reserve',events)+
+    (cushion?line('Extra cushion ('+a.buffer+'%)',cushion):'')+
+    (floorIncrease?line('Increase to meet minimum',floorIncrease):'')+
+    line('Needed today',plan.requiredToday)+line('Savings today',a.corpus);
+   const base=without.freedomMonth,next=o.freedomMonth;
+   const change=base===null||next===null?'':next===base?'Same age':duration(Math.abs(next-base))+(toggle.checked?' later':' earlier');
+   $('impactAge').innerHTML='<span>Projected retirement</span><b>'+estimateLabel(plan)+'</b>'+
+    (o.includedEvents?'<small>'+(toggle.checked?'Without expenses · '+estimateLabel(without):'With expenses · '+estimateLabel(o))+(change?' · '+change:'')+'</small>':'');
+  }
+  toggle.onchange=refresh;
+  refresh();
+  dialog.showModal();
+ }
+ if(typeof scope!=='undefined')$('explainFreedom').onclick=showBreakdown;
+ function assumptionsLabel(a){
+  return 'Through age '+a.endAge+' · '+a.expectedReturn+'% return · '+a.inflation+'% inflation';
  }
  function renderExpenses(o,a){
-  if(typeof scope!=='undefined')showRetirementCost(o,a);
-  const m=value=>money(value,a.currency),n=o.freedomMonth,now=n===0;
-  const headline=now?'Already financially independent':n===null?'Not reached by age '+a.endAge:ageLabel(a,n);
-  const caption=now?'Your current investments cover projected spending without another SIP.':
-   'To retire today, you need <strong>'+m(E.earlierOptions(o,0).lumpSum)+' more</strong>.'+
-   (n===null?' Compare the additional investments below.':' Estimated wait with your current plan · '+duration(n)+'.');
-  const stat=(label,value)=>'<div><span>'+label+'</span><strong>'+m(value)+'</strong></div>';
-  $('freedomOutput').innerHTML='<div class="freedom-value">'+headline+'</div><p>'+caption+'</p>'+
-   '<div class="fire-metrics">'+stat('Investments today',a.corpus)+stat('Needed to retire today',o.requiredToday)+
-   (n?stat('Investments at retirement',o.atFreedom.balance)+stat('First month’s expenses',o.monthlyNeedAtFreedom):'')+
-   '</div><p class="helper">Projected through age '+a.endAge+' at '+a.expectedReturn+'% annual return and '+a.inflation+'% inflation. Actual results can vary.</p>';
+  const n=o.freedomMonth,now=n===0;
+  $('freedomOutput').innerHTML=progressCard(o,value=>money(value,a.currency))+
+   (typeof scope==='undefined'?'<p class="helper">'+assumptionsLabel(a)+'</p>':'');
   $('earlierCard').hidden=now;
   if(now)return;
   // Keep the comparison date available even when the plan now funds it.
@@ -216,17 +254,6 @@
 
   const investmentPeriod=reached?'by freedom':'by age '+a.endAge;
 
-  if(a.incomeMode==='spending')$('freedomOutput').innerHTML='<p class="helper"><strong>Goal: ongoing income while preserving purchasing power.</strong> This target can be higher than funding expenses only until a selected age in Survival.</p><div class="freedom-value">'+(reached?ageLabel(a,o.freedomMonth):'Not reached by age '+a.endAge)+'</div><p>'+ (reached?timeLabel(o.freedomMonth)+'. At that age, the corpus could support the monthly amount below after allowing for inflation and included future expenses.':'Your corpus does not meet the ongoing monthly-income target before the search end age under these assumptions.')+'</p>'+
-
-   '<div class="summary">'+metric(reached?'Corpus at freedom':'Your current corpus',reached?o.atFreedom.balance:a.corpus,'Existing investments plus planned SIPs, after future costs')+metric(reached?'Corpus needed at that age':'Corpus needed to stop now',reached?o.atFreedom.required:o.requiredToday,'Includes an inflation allowance and future-expense reserve')+metric('Total invested '+investmentPeriod,totalInvested,'Starting savings '+m(a.corpus)+' + new monthly investments '+m(totalInvested-a.corpus)+'. Before future-expense withdrawals.')+metric('Investment growth / loss '+investmentPeriod,totalGrowth,'Projected return earned on starting savings and monthly investments. Excludes your contributions; future expenses reduce the remaining corpus.')+metric(reached?'Monthly amount needed after freedom':'Monthly amount you want today',reached?o.monthlyNeedAtFreedom:a.retirementExpense,reached?'First month after freedom, adjusted for inflation':'Your chosen spending in today’s money')+metric(reached?'Monthly amount the corpus could support':'Monthly support from your current corpus',reached?o.incomeAtFreedom:o.incomeNow,'After inflation, included future expenses and optional buffer')+'</div>'+
-
-   (!o.incomePossible?'<p class="freedom-warning">Expected return must be higher than inflation to support ongoing positive monthly spending while preserving purchasing power in this model. Change the return or inflation to explore another scenario. A finite retirement drawdown is a different calculation.</p>':'')+
-
-   (o.shortfall>1e-7?'<p class="freedom-warning">Unfunded future expenses total '+m(o.shortfall)+'. These unpaid costs disqualify later freedom dates; review the SIP, corpus or expense plan.</p>':'')+
-
-   '<p class="helper">Monthly SIP '+m(a.monthlyInvestment)+' · Yearly step-up '+a.investmentGrowth+'% · Inflation '+a.inflation+'% · Expected annual return '+a.expectedReturn+'% · Extra savings cushion '+a.buffer+'%.</p><p class="helper">Future expenses included: <strong>'+o.includedEvents+'</strong> · Total future cost '+m(o.totalFutureExpenses)+'. Freedom and Survival keep separate expense lists. This is modelled portfolio support, not guaranteed monthly interest.</p>';
-
-
   const lower={...a,expectedReturn:Math.max(-50,a.expectedReturn-2)},higher={...a,inflation:Math.min(30,a.inflation+1)};
 
   const scenarios=[['Your assumptions',o],['Lower returns',E.project(lower,events)],['Higher inflation',E.project(higher,events)]];
@@ -238,9 +265,27 @@
   const balance=reached?o.atFreedom.balance:a.corpus;
   const monthly=reached?o.monthlyNeedAtFreedom:a.retirementExpense;
   const support=reached?o.incomeAtFreedom:o.incomeNow;
+  if(a.incomeMode==='spending'){
+   const when=reached?'at retirement':'today';
+   const value=(title,amount)=>'<div><span>'+title+'</span><strong>'+m(amount)+'</strong></div>';
+   $('freedomOutput').innerHTML=
+    progressCard(o,m)+
+    (!o.incomePossible?'<p class="freedom-warning">To preserve purchasing power, returns must exceed inflation.</p>':'')+
+    (o.shortfall>1e-7?'<p class="freedom-warning">Unfunded future expenses · '+m(o.shortfall)+'</p>':'')+
+    '<details class="rate-details"><summary>Investment breakdown</summary><p class="helper">Monthly income while preserving purchasing power.</p><div class="power-grid">'+
+      value('Investments '+when,balance)+
+      value('Savings needed '+when,reached?o.atFreedom.required:o.requiredToday)+
+      value(reached?'First month’s expenses':'Monthly expenses today',monthly)+
+      value('Monthly income supported',support)+
+    '</div>'+
+    '<div class="fire-metrics">'+
+      value('Total invested '+investmentPeriod,totalInvested)+value('Investment growth / loss '+investmentPeriod,totalGrowth)+
+    '</div><p class="helper">Starting savings '+m(a.corpus)+' · SIP contributions '+m(totalInvested-a.corpus)+' · Extra savings cushion '+a.buffer+'%</p>'+
+    '<p class="helper">Future expenses included: <strong>'+o.includedEvents+'</strong> · Total future cost '+m(o.totalFutureExpenses)+'</p></details>';
+  }
   const annualPercent=balance>0?monthly*1200/balance:null;
-  $('spendingRatePreview').innerHTML='<span>'+(reached?start:'Today')+'</span><strong>'+m(monthly)+' / month</strong><p>'+
-   (annualPercent===null?'No investments available.':annualPercent.toFixed(2)+'% of your projected corpus per year')+'</p>';
+  $('spendingRatePreview').innerHTML='<span>Cover spending and keep pace with inflation.</span><p>'+
+   (annualPercent===null?'No investments available.':annualPercent.toFixed(2)+'% of your '+(reached?'projected':'current')+' corpus per year')+'</p>';
   if(fromCorpus){
    const payment=o.incomeNow,need=o.firstMonthExpense,gap=payment-need;
    const covered=gap>=-1e-7;
@@ -260,8 +305,7 @@
    const later=o.firstShortfallMonth;
    const warning=later!==null?'<div class="rate-risk"><strong>Projected shortfall at '+ageLabel(a,later)+'</strong>'+
     '<span>Total unpaid costs through age '+a.endAge+' · '+m(o.shortfall)+'</span></div>':'';
-   $('withdrawalPreview').innerHTML='<span>Monthly withdrawal if you stop today</span><strong>'+m(payment)+'</strong>'+
-    '<small>Savings needed today at '+rate+' · '+m(o.requiredToday)+'</small>';
+   $('withdrawalPreview').innerHTML='<span>Monthly withdrawal today</span><strong>'+m(payment)+'</strong>';
    const coverage=covered?100:100*payment/need;
    const percent=covered?'100%':coverage>99.9?'>99.9%':coverage>0&&coverage<0.1?'<0.1%':Number(coverage.toFixed(1))+'%';
    const ring='<div class="rate-ring" aria-hidden="true"><svg viewBox="0 0 80 80">'+
@@ -269,19 +313,17 @@
     '<circle cx="40" cy="40" r="35" stroke="#137653" pathLength="100" stroke-dasharray="'+coverage+' 100" transform="rotate(-90 40 40)"/></svg>'+
     '<b>'+percent+'<small>covered</small></b></div>';
    $('freedomOutput').innerHTML=
+    progressCard(o,m)+
     '<section class="rate-check '+(covered?'is-covered':'is-short')+'" aria-label="First month coverage '+percent+'">'+
      ring+'<div class="rate-body"><div class="rate-heading"><b>If you retire today</b><span>'+(covered?'First month covered':'First month shortfall')+'</span></div>'+
      '<div class="rate-values">'+pair('Withdrawal at '+rate,m(payment))+pair('First month’s expenses',m(need))+pair('Difference',difference)+'</div></div>'+
     '</section>'+
     '<div class="rate-dates">'+
      '<div class="rate-duration"><span>How long it lasts · retire today</span><strong>'+endLabel+'</strong><small>'+endNote+'</small></div>'+
-     '<div class="rate-age"><span>Earliest projected retirement age</span><div class="freedom-value">'+start+'</div>'+
-     '<small>'+(reached?'Meets your starting budget':'Budget or savings target unmet')+'</small></div>'+
+     '<div class="rate-age"><span>Current plan · balance at '+a.endAge+'</span><strong>'+m(o.balance)+'</strong><small>'+(reached?'Retiring at '+start.toLowerCase():'Continued contributions')+'</small></div>'+
     '</div>'+
     (a.minCorpus>0?'<p class="helper">Your minimum savings target of '+m(a.minCorpus)+' today also applies.</p>':'')+
     warning+
-    '<div class="fire-metrics">'+pair('Savings today',m(a.corpus))+pair('Needed to start today',m(o.requiredToday))+
-     pair('Current plan · balance at '+a.endAge,m(o.balance))+'</div>'+
     '<details class="rate-details"><summary>Calculation &amp; projection</summary>'+
     '<p class="helper">Retiring today assumes no further SIPs. The '+m(payment)+' withdrawal rises with inflation. Planned expenses are included, but any monthly budget gap is left unpaid.</p>'+
     '<p class="helper">'+basis+m(o.availableToday)+' × '+rate+' ÷ 12 = '+m(payment)+' per month.</p>'+
@@ -297,12 +339,22 @@
     '<p class="helper">This projection assumes constant returns. Actual returns and future costs can vary.</p></details>';
   }
   if(a.incomeMode==='expenses')renderExpenses(o,a);
-  if(o.includedEvents){
+  if(typeof scope!=='undefined'){
+   $('explainFreedom').disabled=false;
+   const label=$('earlierTabLabel'),onlyScenarios=$('earlierCard').hidden;
+   const title=onlyScenarios?'Scenarios':'Retire sooner';
+   if(label.textContent!==title){
+    label.textContent=title;
+    $('freedomScenarios').closest('details').open=onlyScenarios;
+   }
+  }
+  // The standalone calculator has no Breakdown dialog.
+  if(o.includedEvents&&typeof scope==='undefined'){
    const estimate=result=>result.freedomMonth===null?'Not reached by age '+a.endAge:ageLabel(a,result.freedomMonth);
-   const comparison='<p class="helper">Without future expenses · <strong>'+estimate(E.project(a))+'</strong> → With expenses · <strong>'+estimate(o)+'</strong>'+
-    (o.laterEvents?' · Required reserve at age '+a.endAge+' for later expenses <strong>'+m(o.laterReserve)+'</strong>'+(o.balance+.005<o.laterReserve?' · Projected balance is below this reserve.':''):'')+'</p>';
-   if(fromCorpus&&!o.laterEvents)$('freedomOutput').querySelector('.rate-details').insertAdjacentHTML('beforeend',comparison);
-   else $('freedomOutput').innerHTML+=comparison;
+   $('freedomOutput').innerHTML+='<p class="helper">Without future expenses · <strong>'+estimate(E.project(a))+'</strong> → With expenses · <strong>'+estimate(o)+'</strong></p>';
+  }
+  if(o.laterEvents){
+   $('freedomOutput').innerHTML+='<p class="helper">Required reserve at age '+a.endAge+' for later expenses <strong>'+m(o.laterReserve)+'</strong>'+(o.balance+.005<o.laterReserve?' · Projected balance is below this reserve.':'')+'</p>';
   }
   renderChart(o,a);
 
@@ -317,13 +369,13 @@
   for(const node of document.querySelectorAll('.f-code'))node.textContent=$('f-currency').value;
 
   $('earlierCard').hidden=true;
-  if(typeof scope!=='undefined')$('retirementCost').hidden=true;
+  if(typeof scope!=='undefined')$('explainFreedom').disabled=true;
   const fromCorpus=$('f-incomeMode').value==='corpus',finite=$('f-incomeMode').value==='expenses';
   if(finite)$('f-endAge').value=Math.max(100,Number($('f-age').value)+1);
   $('freedomGoalExpenses').setAttribute('aria-pressed',String(finite));
   $('earlierMonth').hidden=false;
   const method=$('freedomGoalExpenses').closest?.('details')?.querySelector('summary');
-  if(method)method.textContent='Calculation method · '+(finite?'Cover expenses':fromCorpus?'Withdrawal rate':'Preserve purchasing power');
+  if(method)method.innerHTML='Calculation method<span> · '+(finite?'Cover expenses':fromCorpus?'Withdrawal rate':'Preserve value')+'</span>';
 
   $('withdrawalGoal').hidden=!fromCorpus;$('spendingGoal').hidden=fromCorpus||finite;
   $('freedomGoalCorpus').setAttribute('aria-pressed',String(fromCorpus));$('freedomGoalSpending').setAttribute('aria-pressed',String(!fromCorpus&&!finite));

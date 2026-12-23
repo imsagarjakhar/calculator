@@ -1,3 +1,4 @@
+import { useLightTheme } from "../runtime/theme";
 import { countryByCode, widgetConfig } from "../content/markets";
 import { canonicalStockSymbol } from "../markets/symbols";
 import type { Ref } from "react";
@@ -16,8 +17,9 @@ export function MarketWidget({
   symbol?: string;
   iframeRef?: Ref<HTMLIFrameElement>;
 }) {
+  const theme = useLightTheme() ? "light" : "dark";
   const config = {
-    ...widgetConfig(kind, country, range, view),
+    ...widgetConfig(kind, country, range, view, theme),
     ...(kind === "chart" && symbol
       ? { symbol: canonicalStockSymbol(symbol) }
       : {}),

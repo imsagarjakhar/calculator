@@ -1,3 +1,4 @@
+import { RetirementArtwork, RetirementNavigation } from "./Retirement";
 import type { ReactNode } from "react";
 import {
   PlannerReportNavigation,
@@ -11,14 +12,22 @@ export function PlannerHeader({
   kind,
   controls,
   active = true,
+  options,
   children,
 }: {
   kind: PlannerKind;
   controls?: ReportControls;
   active?: boolean;
+  options?: ReactNode;
   children?: ReactNode;
 }) {
   const config = headerConfig[kind];
+  const retirement =
+    kind === "bucket"
+      ? "bucket-plan"
+      : kind === "freedom" || kind === "survival"
+        ? kind
+        : null;
   return (
     <>
       <PlannerReportNavigation
@@ -26,9 +35,12 @@ export function PlannerHeader({
         active={active}
         controls={controls}
       />
+      {options}
+      {retirement && <RetirementNavigation current={retirement} />}
       <header
         className={
           "planner-header projection-heading" +
+          (retirement ? " retirement-heading" : "") +
           (kind === "survival" ? " survival-header" : "")
         }
       >
@@ -59,11 +71,16 @@ export function PlannerHeader({
           </span>
         </div>
 
+        {retirement && <RetirementArtwork current={retirement} />}
         {children}
-        {!controls && kind !== "bucket" && (
+        {kind === "custom" && (
           <div className="planner-example">
-            <span data-example-hint role="status">Enter your amounts or try an example.</span>
-            <button type="button" data-example-load>Load example plan</button>
+            <span data-example-hint role="status">
+              Enter your amounts or try an example.
+            </span>
+            <button type="button" data-example-load>
+              Load example plan
+            </button>
           </div>
         )}
         {/* Older planner controllers read and restore this form field by ID. */}

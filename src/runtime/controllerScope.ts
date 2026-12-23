@@ -95,11 +95,17 @@ export function createControllerScope(root: HTMLElement): ControllerScope {
     setupExample(amounts, restored, refresh) {
       const button = root.querySelector<HTMLButtonElement>("[data-example-load]");
       const hint = root.querySelector<HTMLElement>("[data-example-hint]");
-      if (!button || !hint) return;
       const fields = Object.entries(amounts).map(([id, example]) => ({
         input: root.querySelector<HTMLInputElement>("#" + CSS.escape(id))!,
         example,
       }));
+      // Planners with only a Reset action open directly on a working projection.
+      if (!button || !hint) {
+        if (!restored) {
+          for (const { input, example } of fields) input.value = String(example);
+        }
+        return;
+      }
       const startEditing = () => root.classList.remove("planner-awaiting-input");
       if (!restored) {
         fields.forEach(({input}) => { input.value = ""; });

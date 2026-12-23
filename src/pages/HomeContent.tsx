@@ -1,3 +1,4 @@
+import { plannerHref } from "../runtime/routes";
 import { InvestmentHero } from "../components/InvestmentHero";
 import { JourneyHeader } from "../components/JourneyHeader";
 import { ExploreDirectory } from "../components/PlannerDirectory";
@@ -35,6 +36,7 @@ export function HomeContent({ active = true }: { active?: boolean }) {
       >
         <JourneyHeader home showCurrency account={<VlogAccountButton />} />
         <InvestmentHero />
+        <div className="mid-spot"><div><small>Retirement planner</small><h2>When could you stop working?</h2></div><a href={plannerHref("freedom")}>Estimate my age <span aria-hidden="true">↗</span></a></div>
         <ExploreDirectory />
         <FinancialPlanningGuide />
         <section className="welcome-faq" aria-labelledby="planningQuestions">

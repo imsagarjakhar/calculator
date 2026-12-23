@@ -94,10 +94,14 @@ test("clean routes support navigation, reloads, browser history and old bookmark
   expect(new URL(page.url()).pathname).toBe(appPath("/growth/"));
   await page.reload();
   await expect(page.locator("h1:visible")).toContainText("From your salary");
-  await page.locator('#plannerNav [data-screen="survival"]').click();
+  await page.getByRole("link", { name: "Retirement", exact: true }).click();
+  await page.getByRole("link", { name: "Savings lifespan", exact: true }).click();
   expect(new URL(page.url()).pathname).toBe(appPath("/survival/"));
   await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname === appPath("/freedom/"));
+  await page.goBack();
   await expect(page.locator("h1:visible")).toContainText("From your salary");
+  await page.goForward();
   await page.goForward();
   await expect(page.locator("h1:visible")).toContainText(
     "How long will your money last?",
@@ -316,12 +320,15 @@ test("search metadata follows client navigation and browser history", async ({
     "href",
     "https://intimetec.org/growth/",
   );
-  await page.locator('#plannerNav [data-screen="survival"]').click();
+  await page.getByRole("link", { name: "Retirement", exact: true }).click();
+  await page.getByRole("link", { name: "Savings lifespan", exact: true }).click();
   await expect(page).toHaveTitle(/SWP & Retirement Calculator/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     "https://intimetec.org/social/survival.png",
   );
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.pathname === appPath("/freedom/"));
   await page.goBack();
   await expect(page).toHaveTitle(/SIP Calculator with Step-Up/);
   await page.goBack();
@@ -441,7 +448,7 @@ test("all five calculators load with consistent controls, editable dates and res
       "/growth/": "#monthly", "/survival/": "#s-corpus", "/custom-plan/": "#defaultSip",
       "/freedom/": "#f-corpus", "/bucket-plan/": "#b-monthly",
     }[route]);
-    if (route !== "/bucket-plan/") {
+    if (route === "/custom-plan/") {
       await expect(firstAmount).toHaveValue("");
       await page.getByRole("button", { name: "Load example plan", exact: true }).click();
     }
@@ -512,9 +519,11 @@ test("disabled Growth assets and loans stay out of projections without deleting 
     localStorage.setItem("growth-position-v1-INR", JSON.stringify(saved));
   }, position);
   await page.goto(appPath("/growth/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await expect(page.locator("[data-example-load]")).toHaveCount(0);
   for (const name of ["Fixed Deposit", "Gold", "Equity Mutual Fund"]) {
     await page.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("#heading")).toContainText(name);
+    await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#growthHoldings")).toBeHidden();
     await expect(
       page.locator("#hold-assets-form, #hold-loans-form"),
@@ -560,6 +569,7 @@ test("disabled Growth assets and loans stay out of projections without deleting 
   expect(await page.locator("#growthScreen").innerText()).not.toMatch(
     /net wealth|existing assets|outstanding loans|remaining debt|assets not available/i,
   );
+  await page.getByRole("button", {name:"Schedule",exact:true}).click();
   const csv = (await downloadText(page, "#exportMonthly")).text;
   expect(csv).not.toMatch(
     /net wealth|existing assets|outstanding debt|EMIs|available for withdrawals|Starting assets/i,
@@ -615,15 +625,17 @@ test("Growth matches the existing engine, persists edits, survives navigation, e
     Math.round(expected.balance).toLocaleString("en-IN"),
   );
   await expect(page.locator("#tableBody tr")).toHaveCount(5);
-  await page.locator('#plannerNav [data-screen="survival"]').click();
+  await page.getByRole("link", { name: "Retirement", exact: true }).click();
+  await page.getByRole("link", { name: "Savings lifespan", exact: true }).click();
   await page.locator("#s-swp").fill("45000");
-  await page.locator('#plannerNav [data-screen="growth"]').click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Invest", exact: true }).click();
   await expect(page.locator("#monthly")).toHaveValue("10000");
   await page.reload();
   await expect(page.locator("#monthly")).toHaveValue("10000");
   const report = await downloadText(page, "#growthReport");
   const snapshot = Report.read(report.text, "growth");
   expect(snapshot.results.netWorth).toBeCloseTo(expected.netWorth, 7);
+  await page.locator('[data-growth-view="schedule"]').click();
   expect((await downloadText(page, "#exportMonthly")).filename).toMatch(
     /\.csv$/,
   );
@@ -772,8 +784,7 @@ test("Freedom responds to returns, retains values across reloads, and explains i
   page,
 }) => {
   await page.goto(appPath("/freedom/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
-  await page.locator(".freedom-method summary").click();
+  await expect(page.locator(".freedom-goal-switch")).toBeVisible();
   await page
     .getByRole("button", { name: "Preserve purchasing power", exact: true })
     .click();
@@ -944,7 +955,7 @@ test("production pages enforce CSP and SRI and retain the custom domain and old 
     "google.com, pub-7696234797118425, DIRECT, f08c47fec0942fa0",
   );
   await page.goto(appPath("/growth/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await expect(page.locator("[data-example-load]")).toHaveCount(0);
   const outgoing: string[] = [];
   page.on("request", (request) => {
     if (!request.url().startsWith(new URL(page.url()).origin))
@@ -972,4 +983,89 @@ test("calculators continue working when browser storage is unavailable", async (
   expect(
     CustomReport.read((await downloadText(page, "#exportReport")).text).monthlySip,
   ).toBe(25000);
+});
+
+test("Growth products share expenses and restore individual FDs", async ({page})=>{
+ await page.goto(appPath('/growth/'));
+ const choose=async(type:string)=>page.locator('[data-type='+type+']').click();
+ const set=async(id:string,value:number)=>page.locator('#'+id).fill(String(value));
+ const panel=async(name:string)=>page.locator('[data-growth-view='+name+']').click();
+ await choose('FD');
+ await expect(page.locator('#monthly')).toBeHidden();
+ await set('growthInitial',100000);
+ await set('years',2);await set('rate',10);await set('fdTerm',1);
+ await page.locator('#fdCompound').selectOption('1');
+ await expect(page.locator('#exactValue')).toContainText('1,21,000');
+ await panel("extras");
+ await page.locator('#extraYear').selectOption('2');
+ await set('extraAmount',10000);await set('fdExtraRate',8);await set('fdExtraTerm',1);
+ await page.locator('#addExtra').click();
+ await expect(page.locator('#exactValue')).toContainText('1,31,800');
+ await panel('expenses');
+ await set('events-growth-amount',10000);
+ await set('events-growth-year',1);await set('events-growth-month',12);
+ await page.locator('#events-growth-basis').selectOption('future');
+ await page.locator('#growthLifeEvents').getByRole('button',{name:'Add expense'}).click();
+ await expect(page.locator('#exactValue')).toContainText('1,20,800');
+ await choose('Gold');await set('years',2);await set('rate',0);
+ await set('growthInitial',100000);
+ await expect(page.locator('#exactValue')).toContainText('90,000');
+ await page.locator('#goldFrequency').selectOption('yearly');await set('growthAnnual',25000);
+ await expect(page.locator('#exactValue')).toContainText('1,15,000');
+ await choose('MF');await set('years',2);await set('rate',0);await set('monthly',0);await set('growthInitial',100000);
+ await expect(page.locator('#exactValue')).toContainText('90,000');
+ await page.reload();await choose('FD');
+ await expect(page.locator('#exactValue')).toContainText('1,20,800');
+ await panel('schedule');
+ await expect(page.locator('#tableBody tr')).toHaveCount(2);
+ await expect(page.locator('#tableBody tr').last()).toContainText('1,20,800');
+ const report=await downloadText(page,'#growthReport');
+ await set('rate',0);
+ await upload(page,'#growthImportFile',report.text);
+ await expect(page.locator('#growthImportStatus')).toContainText('Report imported');
+ await expect(page.locator('#exactValue')).toContainText('1,20,800');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test("Growth reset stays in the active investment and keeps shared expenses", async ({page}) => {
+  await page.goto(appPath("/growth/"));
+  const choose = (type:string) => page.locator(`[data-type="${type}"]`);
+  const reset = page.locator("#reset");
+  await page.getByRole("combobox", {name:"Your currency"}).selectOption("USD");
+  await page.locator("#monthly").fill("4321");
+  await choose("Gold").click();
+  await page.locator("#growthInitial").fill("27000");
+  await page.locator('[data-growth-view="expenses"]').click();
+  await page.locator("#events-growth-name").fill("College fees");
+  await page.locator("#events-growth-amount").fill("1200");
+  await page.locator("#growthLifeEvents").getByRole("button",{name:"Add expense"}).click();
+  await choose("FD").click();
+  await page.locator("#rate").fill("7");
+  await page.locator("#growthAnnual").fill("9000");
+  await page.locator('[data-growth-view="extras"]').click();
+  await page.locator("#extraAmount").fill("5000");
+  await page.locator("#addExtra").click();
+  await expect(page.locator("#extrasList .extra-entry")).toHaveCount(1);
+  await reset.click();
+  await expect(choose("FD")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#extrasPanel")).toBeVisible();
+  await expect(page.locator("#extrasList .extra-entry")).toHaveCount(0);
+  await expect(page.locator("#rate")).toHaveValue("6.05");
+  await expect(page.locator("#growthAnnual")).toHaveValue("0");
+  await expect(page.getByRole("combobox",{name:"Your currency"})).toHaveValue("USD");
+  await page.reload();
+  await expect(choose("FD")).toHaveAttribute("aria-pressed","true");
+  await choose("Gold").click();
+  await expect(page.locator("#growthInitial")).toHaveValue("27000");
+  await reset.click();
+  await expect(choose("Gold")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#rate")).toHaveValue("10.41");
+  await expect(page.locator("#growthInitial")).toHaveValue("100000");
+  await choose("MF").click();
+  await expect(page.locator("#monthly")).toHaveValue("4321");
+  await reset.click();
+  await expect(page.locator("#monthly")).toHaveValue("2000");
+  await expect(page.locator("#years")).toHaveValue("30");
+  await page.locator('[data-growth-view="expenses"]').click();
+  await expect(page.locator("#growthLifeEvents")).toContainText("College fees");
 });

@@ -40,19 +40,80 @@ function validatePosition(position={}){
  });
  return {assets:assets.map(e=>({...e})),loans:cleanLoans};
 }
+// FD values include accrued interest. The monthly equivalent agrees with the
+// selected nominal compounding frequency at every complete interest period.
+function validateDeposit(rate,term){
+ if(!Number.isFinite(rate)||rate<0||rate>40||!Number.isInteger(term)||term<1||term>60)
+  throw new Error('Enter an FD rate of 0–40% and a term of 1–60 whole years.');
+}
+function openDeposit(s,amount,rate,term,start,compound){
+ if(!amount)return;
+ const monthly=Math.expm1(Math.log1p(rate/(100*compound))*compound/12);
+ s.deposits.push({start,principal:amount,value:amount,rate,term,monthly,maturity:start+12*term-1});
+ s.sip+=amount;
+}
+function accrueDeposits(s,m,action){
+ let earned=0;
+ for(const d of s.deposits){
+  if(!d.value)continue;
+  const interest=d.value*d.monthly;
+  d.value+=interest;
+  earned+=interest;
+  if(m!==d.maturity)continue;
+  if(action==='cash'){
+   s.cash+=d.value;
+   d.value=d.principal=0;
+  }else{
+   if(action==='principal'){s.cash+=d.value-d.principal;d.value=d.principal;}
+   else d.principal=d.value;
+   d.maturity+=12*d.term;
+  }
+ }
+ s.sip+=earned;
+ return earned;
+}
+function spendDeposits(s,amount){
+ const cash=Math.min(amount,s.cash);
+ s.cash-=cash;
+ let left=amount-cash;
+ for(const d of s.deposits){
+  if(left<=0)break;
+  if(!d.value)continue;
+  const part=Math.min(d.value,left);
+  d.principal*=1-part/d.value;
+  d.value-=part;
+  left-=part;
+ }
+}
 function projectPlan(settings,entries=[],events=[],position={}){
  const {assets,loans}=validatePosition(position),horizon=settings.years*12,monthlyRate=settings.rate/1200;
+ const fd=settings.product==='FD',initial=settings.initial??0,annualDeposit=settings.annual??0;
+ for(const amount of [initial,annualDeposit])if(!Number.isFinite(amount)||amount<0||amount>1e11)throw new Error('Enter a deposit between 0 and 100 billion.');
+ if(fd){
+  validateDeposit(settings.rate,settings.term);
+  if(![1,2,4,12].includes(settings.compound)||!['renew','principal','cash'].includes(settings.maturity))throw new Error('Choose compounding and a maturity option.');
+  for(const e of entries)validateDeposit(e.rate,e.term);
+ }
  const planned=LifeEvents.scheduled(events,horizon,settings.inflation,'end'),expensesByMonth=new Map(),byMonth=new Map();
  for(const e of planned)expensesByMonth.set(e.index,(expensesByMonth.get(e.index)||0)+e.cost);
  const active=entries.filter(e=>e.year<=settings.years);
- for(const e of active){const m=(e.year-1)*12+e.month,item=byMonth.get(m)||{amount:0,notes:[]};item.amount+=e.amount;if(e.note)item.notes.push(e.note);byMonth.set(m,item);}
+ for(const e of active){const m=(e.year-1)*12+e.month,item=byMonth.get(m)||{amount:0,notes:[],entries:[]};item.entries.push(e);item.amount+=e.amount;if(e.note)item.notes.push(e.note);byMonth.set(m,item);}
  const startingAssets=assets.reduce((sum,e)=>sum+e.amount,0),initialDebt=loans.reduce((sum,e)=>sum+e.balance,0);
- function state(){return {sip:0,assets:assets.map(e=>({...e,value:e.amount,growth:0,withdrawn:0,monthlyRate:Math.expm1(Math.log1p(e.rate/100)/12)})),loans:loans.map(e=>({...e,paid:0,interest:0,shortfall:0,payoffMonth:e.balance===0?0:null}))};}
+ function state(){return {sip:fd?0:initial,cash:0,deposits:[],assets:assets.map(e=>({...e,value:e.amount,growth:0,withdrawn:0,monthlyRate:Math.expm1(Math.log1p(e.rate/100)/12)})),loans:loans.map(e=>({...e,paid:0,interest:0,shortfall:0,payoffMonth:e.balance===0?0:null}))};}
  function snapshot(s){const assetValue=s.assets.reduce((sum,e)=>sum+e.value,0),debt=s.loans.reduce((sum,e)=>sum+e.balance,0),balance=s.sip+assetValue;return {balance,assetValue,sipBalance:s.sip,debt,netWorth:balance-debt,available:s.sip+s.assets.filter(e=>e.liquid).reduce((sum,e)=>sum+e.value,0)};}
- function withdraw(s,amount){let needed=amount,take=Math.min(s.sip,needed);s.sip-=take;needed-=take;for(const e of s.assets){if(!e.liquid||needed<=0)continue;take=Math.min(e.value,needed);e.value-=take;e.withdrawn+=take;needed-=take;}return amount-needed;}
+ function withdraw(s,amount){let needed=amount,take=Math.min(s.sip,needed);if(fd)spendDeposits(s,take);s.sip-=take;needed-=take;for(const e of s.assets){if(!e.liquid||needed<=0)continue;take=Math.min(e.value,needed);e.value-=take;e.withdrawn+=take;needed-=take;}return amount-needed;}
  function advance(s,m,regular,extra,expenseDue){
   let growth=s.sip*monthlyRate,emiPaid=0,incomeEmi=0,portfolioEmi=0,loanInterest=0,loanShortfall=0;
-  s.sip+=growth+regular+extra;
+  if(fd){
+   openDeposit(s,regular,settings.rate,settings.term,m,settings.compound);
+   if(extra)for(const e of byMonth.get(m).entries)openDeposit(s,e.amount,e.rate,e.term,m,settings.compound);
+   growth=accrueDeposits(s,m,settings.maturity);
+  }else{
+   // The initial amount is already in the opening balance. Subsequent
+   // anniversary purchases earn a full year. Monthly purchases enter at close.
+   if(m>1&&m%12===1)growth+=annualDeposit*monthlyRate;
+   s.sip+=growth+regular+extra-(m===1?initial:0);
+  }
   for(const e of s.assets){const earned=e.value*e.monthlyRate;e.value+=earned;e.growth+=earned;growth+=earned;}
   for(const loan of s.loans){if(loan.balance<=0)continue;const interest=loan.balance*loan.rate/1200;loan.balance+=interest;loan.interest+=interest;loanInterest+=interest;
    const due=loan.balance<=loan.emi*(1+1e-10)+1e-8?loan.balance:loan.emi,paid=loan.source==='income'?due:withdraw(s,due);loan.balance=Math.max(0,loan.balance-paid);loan.paid+=paid;emiPaid+=paid;
@@ -65,24 +126,25 @@ function projectPlan(settings,entries=[],events=[],position={}){
   const expense=withdraw(s,expenseDue);
   return {...snapshot(s),growth,emiPaid,incomeEmi,portfolioEmi,loanInterest,loanShortfall,expenseDue,expense,shortfall:expenseDue-expense};
  }
- const main=state(),base=state();let regularTotal=0,extraTotal=0,hit=startingAssets-initialDebt>=settings.goal?0:null,annual=null;
- const months=[],years=[],path=[{year:0,balance:startingAssets,baseline:startingAssets,total:startingAssets,netWorth:startingAssets-initialDebt,debt:initialDebt}];
+ const main=state(),base=state();let regularTotal=0,extraTotal=0,hit=startingAssets+initial-initialDebt>=settings.goal?0:null,annual=null;
+ const months=[],years=[],path=[{year:0,balance:startingAssets+initial,baseline:startingAssets+initial,total:startingAssets+initial,netWorth:startingAssets+initial-initialDebt,debt:initialDebt}];
  const sums={growth:0,expenseDue:0,expense:0,shortfall:0,emiPaid:0,incomeEmi:0,portfolioEmi:0,loanInterest:0,loanShortfall:0};
  for(let m=1;m<=horizon;m++){
-  const year=Math.floor((m-1)/12)+1,month=(m-1)%12+1,regular=settings.monthly*(1+settings.stepup/100)**(year-1),entry=byMonth.get(m),extra=entry?entry.amount:0,due=expensesByMonth.get(m)||0;
+  const year=Math.floor((m-1)/12)+1,month=(m-1)%12+1,regular=(m===1?initial:month===1?annualDeposit:0)+settings.monthly*(1+settings.stepup/100)**(year-1),entry=byMonth.get(m),extra=entry?entry.amount:0,due=expensesByMonth.get(m)||0;
   const result=advance(main,m,regular,extra,due),baseline=advance(base,m,regular,0,due);
   regularTotal+=regular;extraTotal+=extra;
   if(hit===null&&result.netWorth>=settings.goal)hit=m;
   const row={...result,baseline:baseline.balance,baselineNetWorth:baseline.netWorth,index:m,year,month,regular,extra,deposit:regular+extra,total:startingAssets+regularTotal+extraTotal,stepup:month===1&&year>1?settings.stepup:null,notes:entry?entry.notes.join('; '):''};months.push(row);
-  if(month===1)annual={year,regularMonthly:regular,regular:0,extra:0,deposit:0,...Object.fromEntries(Object.keys(sums).map(k=>[k,0]))};
+  if(month===1)annual={year,regularMonthly:settings.monthly*(1+settings.stepup/100)**(year-1),regular:0,extra:0,deposit:0,...Object.fromEntries(Object.keys(sums).map(k=>[k,0]))};
   for(const k of Object.keys(sums)){sums[k]+=row[k];annual[k]+=row[k];}
   annual.regular+=regular;annual.extra+=extra;annual.deposit+=row.deposit;
   for(const k of ['total','balance','baseline','baselineNetWorth','netWorth','debt','available','assetValue','sipBalance'])annual[k]=row[k];
   if(month===12){years.push(annual);path.push({year,balance:row.balance,baseline:row.baseline,total:row.total,netWorth:row.netWorth,debt:row.debt});}
  }
  const final=snapshot(main),baseline=snapshot(base),assetResults=main.assets.map(e=>({...e})),loanResults=main.loans.map(e=>({...e,remainingMonthsAtEnd:e.remainingMonths!==undefined&&e.shortfall===0?Math.max(0,e.remainingMonths-horizon):monthsToRepay(e.balance,e.rate,e.emi),scheduledMonthsAtEnd:e.remainingMonths===undefined?null:Math.max(0,e.remainingMonths-horizon)}));
- if(hit===null){for(let m=horizon+1;m<=1200;m++){const regular=settings.monthly*(1+settings.stepup/100)**Math.floor((m-1)/12),row=advance(main,m,regular,0,0);if(row.netWorth>=settings.goal){hit=m;break;}}}
- return {...final,...sums,startingAssets,initialDebt,baseline:baseline.balance,baselineNetWorth:baseline.netWorth,expensePaid:sums.expense,expenseShortfall:sums.shortfall,regularTotal,extraTotal,total:startingAssets+regularTotal+extraTotal,last:months[months.length-1].regular,hit,months,years,path,activeCount:active.length,inactiveCount:entries.length-active.length,extraFuture:final.netWorth-baseline.netWorth,extraGrowth:final.netWorth-baseline.netWorth-extraTotal,assetResults,loanResults};
+ const deposits=main.deposits.map(d=>({...d})),cash=main.cash;
+ if(hit===null){for(let m=horizon+1;m<=1200;m++){const regular=(m%12===1?annualDeposit:0)+settings.monthly*(1+settings.stepup/100)**Math.floor((m-1)/12),row=advance(main,m,regular,0,0);if(row.netWorth>=settings.goal){hit=m;break;}}}
+ return {...final,...sums,...(fd?{deposits,cash}:{}),startingAssets,initialDebt,baseline:baseline.balance,baselineNetWorth:baseline.netWorth,expensePaid:sums.expense,expenseShortfall:sums.shortfall,regularTotal,extraTotal,total:startingAssets+regularTotal+extraTotal,last:months[months.length-1].regular,hit,months,years,path,activeCount:active.length,inactiveCount:entries.length-active.length,extraFuture:final.netWorth-baseline.netWorth,extraGrowth:final.netWorth-baseline.netWorth-extraTotal,assetResults,loanResults};
 }
 const api={projectPlan,validatePosition,calculateEmi,calculateLoanFromOriginal,monthsToRepay};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GrowthEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

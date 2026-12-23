@@ -58,7 +58,11 @@ function PlanTabs({ children }: { children: ReactNode[] }) {
             }}
           >
             {id === "expenses" && <span aria-hidden="true">+ </span>}
-            {title}
+            {id === "earlier" ? (
+              <span id="earlierTabLabel">{title}</span>
+            ) : (
+              title
+            )}
             {id === "expenses" && <span id="expenseCount" />}
           </button>
         ))}
@@ -192,7 +196,7 @@ export const FreedomPage = memo(function FreedomPage() {
                   </label>
                 </div>
                 <label htmlFor="returnSlider">
-                  Try a different return
+                  Adjust return
                   <input
                     id="returnSlider"
                     className="return-slider"
@@ -210,8 +214,8 @@ export const FreedomPage = memo(function FreedomPage() {
                 </FieldInfo>
               </section>
 
-              <details className="freedom-method">
-                <summary>Calculation method</summary>
+              <section className="freedom-method" aria-labelledby="methodTitle">
+                <h3 id="methodTitle">Calculation method</h3>
                 <input
                   id="f-incomeMode"
                   type="hidden"
@@ -224,26 +228,35 @@ export const FreedomPage = memo(function FreedomPage() {
                 >
                   <button
                     id="freedomGoalExpenses"
+                    aria-label="Cover expenses"
                     type="button"
                     aria-pressed="true"
                   >
-                    Cover expenses
+                    Cover
+                    <br />
+                    expenses
                   </button>
                   <button
                     id="freedomGoalSpending"
+                    aria-label="Preserve purchasing power"
                     type="button"
                     aria-pressed="false"
                     aria-controls="spendingGoal"
                   >
-                    Preserve purchasing power
+                    Preserve
+                    <br />
+                    value
                   </button>
                   <button
                     id="freedomGoalCorpus"
+                    aria-label="Use withdrawal rate"
                     type="button"
                     aria-pressed="false"
                     aria-controls="withdrawalGoal"
                   >
-                    Use withdrawal rate
+                    Withdrawal
+                    <br />
+                    rate
                   </button>
                 </div>
 
@@ -260,7 +273,10 @@ export const FreedomPage = memo(function FreedomPage() {
                       3%
                     </output>
                   </div>
-                  <label htmlFor="f-withdrawalRate">
+                  <label
+                    className="rate-input-label"
+                    htmlFor="f-withdrawalRate"
+                  >
                     Annual withdrawal rate (%)
                   </label>
                   <input
@@ -277,9 +293,7 @@ export const FreedomPage = memo(function FreedomPage() {
                     <span>6% · Take more</span>
                   </div>
                   <p id="withdrawalHelp" className="helper">
-                    Your expenses set the minimum you need. Raising the rate
-                    lets you take more each month but can use up your savings
-                    sooner.
+                    Higher rates pay more now but can exhaust savings sooner.
                   </p>
                   <div
                     id="withdrawalPreview"
@@ -303,9 +317,9 @@ export const FreedomPage = memo(function FreedomPage() {
                     aria-live="polite"
                   />
                 </div>
-              </details>
+              </section>
               <details className="freedom-assumptions">
-                <summary>Budget &amp; extra settings</summary>
+                <summary>Budget &amp; cushion</summary>
                 <p className="helper">
                   Check whether today’s income covers your investment. Future
                   salary is not forecast; you must fund the planned step-ups.
@@ -369,16 +383,41 @@ export const FreedomPage = memo(function FreedomPage() {
               className="card freedom-result"
               aria-labelledby="freedomResultTitle"
             >
-              <h2 id="freedomResultTitle">Your financial freedom estimate</h2>
+              <div className="fund-top">
+                <h2 id="freedomResultTitle">Financial freedom estimate</h2>
+                <button
+                  type="button"
+                  id="explainFreedom"
+                  aria-haspopup="dialog"
+                  aria-controls="retirementCost"
+                >
+                  Breakdown ↗
+                </button>
+              </div>
               <div id="freedomOutput" aria-live="polite"></div>
-              <details id="retirementCost" hidden>
-                <summary>How much do I need today?</summary>
+              <dialog id="retirementCost" aria-labelledby="breakdownHeading">
+                <div className="fund-top">
+                  <h2 id="breakdownHeading">Retirement breakdown</h2>
+                  <form method="dialog">
+                    <button aria-label="Close breakdown">×</button>
+                  </form>
+                </div>
+                <p id="breakdownAssumptions" className="helper" />
+                <div id="popupTarget" className="fund-target" />
                 <dl id="retirementCostRows" />
+                <label className="impact-switch">
+                  <span>
+                    Include future expenses
+                    <small id="impactHint" />
+                  </span>
+                  <input id="includeFuture" type="checkbox" role="switch" />
+                </label>
+                <div id="impactAge" aria-live="polite" />
                 <p className="helper">
-                  Each future payment is discounted to today using your expected
-                  return. The savings gap rounds up to the next whole unit.
+                  Amounts are in today’s money. Changing this preview leaves
+                  your saved plan unchanged.
                 </p>
-              </details>
+              </dialog>
             </section>
             <PlanTabs>
               <section className="card">
@@ -401,8 +440,7 @@ export const FreedomPage = memo(function FreedomPage() {
                     className="freedom-scenarios"
                   ></div>
                   <p className="helper">
-                    Each comparison changes one assumption. These are scenarios,
-                    not probabilities.
+                    Each scenario changes one assumption.
                   </p>
                 </details>
               </section>

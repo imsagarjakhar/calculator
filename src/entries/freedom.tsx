@@ -11,6 +11,7 @@ import "../../bkp/planner-header.css";
 import "../styles/design-system.css";
 import "../styles/money-studio.css";
 import "../styles/freedom-tabs.css";
+import "../styles/midnight.css";
 normalizePlannerUrl();
 createRoot(document.getElementById("root")!).render(
   <AppBoundary>

@@ -120,7 +120,7 @@ export const headerConfig = {
         text: "Reset",
 
         title:
-          "Restore Growth defaults and clear Growth assets, loans, extras and life expenses",
+          "Reset this investment and remove its extra deposits. Keep other investments and expenses.",
 
         description: null,
       },
@@ -221,7 +221,7 @@ export const headerConfig = {
 
     title: "When could you be financially independent?",
 
-    description: "Explore when your savings could support the life you want.",
+    description: "Estimate your retirement age from your savings, investments and expenses.",
 
     currencyId: "f-currency",
 
@@ -367,7 +367,7 @@ export const headerConfig = {
 
     title: "How long will your money last?",
 
-    description: "Explore how long your savings could cover your spending.",
+    description: "Check how long your savings could cover spending after retirement.",
 
     currencyId: "s-currency",
 

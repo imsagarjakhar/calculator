@@ -16,7 +16,7 @@ export type ReportControls = {
 
 const names: Record<PlannerKind, string> = {
   growth: "Investment growth",
-  survival: "Retirement withdrawals",
+  survival: "Savings lifespan",
   bucket: "Retirement buckets",
   custom: "Custom plan",
   freedom: "Financial freedom",
@@ -69,24 +69,6 @@ export function PlannerReportNavigation({
       showCurrency={active}
     >
       <div className="projection-tools">
-        {projection && (
-          <div className="view-switch" role="group" aria-label="Planner view">
-            <button
-              type="button"
-              data-screen="growth"
-              aria-pressed={kind === "growth"}
-            >
-              Growth
-            </button>
-            <button
-              type="button"
-              data-screen="survival"
-              aria-pressed={kind === "survival"}
-            >
-              Survival
-            </button>
-          </div>
-        )}
         <div
           className="projection-files"
           role="group"

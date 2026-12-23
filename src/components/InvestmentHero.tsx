@@ -46,6 +46,7 @@ function Control({
 
 export function InvestmentHero() {
   const currency = useCurrency();
+  const gradientId = useId();
   const [mode, setMode] = useState<"sip" | "swp">("sip");
   const [deposit, setDeposit] = useState(1000),
     [capital, setCapital] = useState(100000),
@@ -72,29 +73,28 @@ export function InvestmentHero() {
   const depleted = sip ? undefined : rows.find((row) => row.balance === 0);
   return (
     <section className="investment-hero" aria-label="SIP and SWP calculator">
-      <div className="inv-inputs">
-        <div className="inv-mode" role="group" aria-label="Calculation type">
-          {(["sip", "swp"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-            >
-              {m.toUpperCase()}
-            </button>
-          ))}
-        </div>
+      <div className="inv-heading">
+        <span>Overview</span>
         <h1 id="welcomeTitle" tabIndex={-1}>
           {sip ? "Invest monthly." : "Withdraw monthly."}
-          <br />
-          <span>{sip ? "See it grow." : "Plan ahead."}</span>
         </h1>
-        <p className="inv-deck">
-          {sip
-            ? "See what regular monthly investments could grow into with a systematic investment plan."
-            : "See how long your savings could support a monthly income with a systematic withdrawal plan."}
-        </p>
+      </div>
+      <div className="inv-inputs">
+        <div className="mid-settings">
+          <h2>Assumptions</h2>
+          <div className="inv-mode" role="group" aria-label="Calculation type">
+            {(["sip", "swp"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => setMode(m)}
+              >
+                {m.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="inv-controls">
           {!sip && (
             <Control
@@ -137,47 +137,61 @@ export function InvestmentHero() {
       </div>
       <div className="inv-results">
         <div className="inv-balance">
-          <div className="inv-balance-top">
-            <span>Portfolio projection</span>
-            <span>
-              {mode.toUpperCase()} · {currency}
-            </span>
+          <div className="mid-period">
+            {[5, 10, 20, 30].map((y) => (
+              <button
+                key={y}
+                type="button"
+                aria-label={y + " years"}
+                aria-pressed={years === y}
+                onClick={() => setYears(y)}
+              >
+                {y}Y
+              </button>
+            ))}
           </div>
           <p>
             {sip ? "Estimated future value" : "Estimated remaining balance"}
           </p>
           <strong>{money(end.balance)}</strong>
-          <div className="inv-card-foot">
-            After {years} {years === 1 ? "year" : "years"}
-            <span aria-hidden="true">✳</span>
-          </div>
+          <small>
+            After {years} {years === 1 ? "year" : "years"} · {currency}
+          </small>
         </div>
         <div className="inv-chart">
-          <div className="inv-chart-title">
-            <h2>Balance over time</h2>
-            <span>{years}Y</span>
-          </div>
           <svg
             viewBox="0 0 400 100"
             preserveAspectRatio="none"
             role="img"
             aria-label={`Projected balance from ${money(rows[0].balance)} to ${money(end.balance)} over ${years} years`}
           >
-            {[10, 52, 94].map((y) => (
+            <defs>
+              <linearGradient id={gradientId} x2="0" y2="1">
+                <stop stopColor="currentColor" stopOpacity=".3" />
+                <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
+              </linearGradient>
+            </defs>
+            {[10, 38, 66, 94].map((y) => (
               <path
                 key={y}
                 d={`M4 ${y}H396`}
-                stroke="#d9dfd8"
+                stroke="var(--studio-rule)"
                 strokeDasharray="3 4"
               />
             ))}
-            <path d={path + " L396 94 H4Z"} fill="#dff2dc" opacity=".8" />
+            <path d={path + " L396 94 H4Z"} fill={"url(#" + gradientId + ")"} />
             <path
               d={path}
               fill="none"
-              stroke="#11794c"
+              stroke="currentColor"
               strokeWidth="3"
               vectorEffect="non-scaling-stroke"
+            />
+            <circle
+              cx="396"
+              cy={points[points.length - 1][1]}
+              r="2.7"
+              fill="currentColor"
             />
           </svg>
           <div className="inv-axis">

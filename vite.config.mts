@@ -1,3 +1,4 @@
+import { plannerPalette } from "./scripts/planner-palette";
 import { defineConfig, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -59,6 +60,11 @@ function searchMetadata(): Plugin {
         html,
         tags: [
           {
+            tag: "script",
+            injectTo: "head",
+            children: `try { if(localStorage.getItem("planner-theme")==="light") document.documentElement.dataset.theme="light" } catch {}`,
+          },
+          {
             tag: "meta",
             attrs: {
               name: "google-adsense-account",
@@ -99,7 +105,10 @@ const engines: Record<string, { name: string; deps?: Record<string, string> }> =
     "cash-flow-returns": { name: "CashFlowRates" },
     "custom-engine": {
       name: "CustomPlan",
-      deps: { GrowthEngine: "growth-engine", CashFlowRates: "cash-flow-returns" },
+      deps: {
+        GrowthEngine: "growth-engine",
+        CashFlowRates: "cash-flow-returns",
+      },
     },
     "custom-report": {
       name: "CustomReport",
@@ -177,7 +186,8 @@ function compatibilityModules(): Plugin {
       });
     },
     resolveId(id) {
-      if (id.endsWith("/bkp/cash-flow-returns.js")) return "\0planner:engine:cash-flow-returns";
+      if (id.endsWith("/bkp/cash-flow-returns.js"))
+        return "\0planner:engine:cash-flow-returns";
       if (id.startsWith("planner:")) return "\0" + id;
     },
     load(id) {
@@ -247,7 +257,7 @@ function compatibilityModules(): Plugin {
         .join("\n");
       const featureImport =
         key === "growth"
-          ? `import { enableGrowthAssetsAndLoans } from '/src/runtime/features';\n`
+          ? `import { growthProducts } from '/src/runtime/growthProducts.js'; import { enableGrowthAssetsAndLoans } from '/src/runtime/features';\n`
           : "";
       return `${imports}\n${featureImport}export default function mount(scope){const {document,window,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame}=scope;\n${source}\n}`;
     },
@@ -261,6 +271,7 @@ export default defineConfig({
   resolve: { alias: { "/src": resolve("src") } },
   base: buildBase(),
   publicDir: "../public",
+  css: { postcss: { plugins: [plannerPalette] } },
   plugins: [compatibilityModules(), searchMetadata()],
   build: {
     outDir: "../dist",

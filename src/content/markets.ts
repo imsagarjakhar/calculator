@@ -409,6 +409,7 @@ export function widgetConfig(
   country: MarketCountry,
   range = "1D",
   view = "overview",
+  theme: "dark" | "light" = "light",
 ) {
   if (kind === "stocks")
     return {
@@ -419,7 +420,7 @@ export function widgetConfig(
       showToolbar: true,
       locale: "en",
       market: country.market,
-      colorTheme: "light",
+      colorTheme: theme,
     };
   if (kind === "indices")
     return {
@@ -428,7 +429,7 @@ export function widgetConfig(
       width: "100%",
       height: "100%",
       locale: "en",
-      colorTheme: "light",
+      colorTheme: theme,
       autosize: true,
       showVolume: false,
       hideDateRanges: false,
@@ -456,7 +457,7 @@ export function widgetConfig(
     // Default to 1-day candles instead so EOD-only exchanges have prices.
     ...(chartRange === "1D" ? {} : { range: chartRange }),
     timezone: "Etc/UTC",
-    theme: "light",
+    theme,
     style: "1",
     locale: "en",
     allow_symbol_change: true,
