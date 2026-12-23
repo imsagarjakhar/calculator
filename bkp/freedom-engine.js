@@ -44,7 +44,8 @@
     a.retirementExpense===0?0:incomePossible?expense[m+1]/(rate-inflationRate):Infinity;
    required[m]=Math.max((incomeNeed+eventReserve[m])*(1+a.buffer/100),a.minCorpus*Math.pow(inflation,m/12));
   }
-  function incomeAt(funds,m){return Math.max(0,funds/(1+a.buffer/100)-eventReserve[m])*(finite?1/annuity[m]:fromCorpus?a.withdrawalRate/1200:Math.max(0,rate-inflationRate));}
+  function availableForIncome(funds,m){return Math.max(0,funds/(1+a.buffer/100)-eventReserve[m]);}
+  function incomeAt(funds,m){return availableForIncome(funds,m)*(finite?1/annuity[m]:fromCorpus?a.withdrawalRate/1200:Math.max(0,rate-inflationRate));}
   let balance=a.corpus,shortfall=0,freedomMonth=null;
   const working=[{index:0,age:a.age,balance,required:required[0],shortfall:0}],workingRows=[];
   const covers=(funds,need)=>Number.isFinite(need)&&funds>=need-Math.max(1e-7,Math.abs(need)*1e-12);
@@ -66,7 +67,8 @@
    const year=Math.floor((m-1)/12);if(!years[year])years[year]={year:year+1,age:a.age+year,living:0,event:0,growth:0,investment:0,shortfall:0,retiredMonths:0,balance:0};
    for(const key of ['living','event','growth','investment','shortfall'])years[year][key]+=row[key];years[year].retiredMonths+=Number(retired);years[year].balance=actual;
   }
-  return {settings:a,months,incomePossible,freedomMonth,freedomAge:freedomMonth===null?null:a.age+freedomMonth/12,atFreedom,startingSurplus:a.salary-a.expenses,unallocatedMonthly:Math.max(0,a.salary-a.expenses-a.monthlyInvestment),budgetGap:Math.max(0,a.monthlyInvestment-Math.max(0,a.salary-a.expenses)),incomeNow:incomeAt(a.corpus,0),incomeAtFreedom:atFreedom?incomeAt(atFreedom.balance,freedomMonth):null,monthlyNeedAtFreedom:atFreedom?expense[freedomMonth+1]:null,withdrawalIncome,withdrawalIncomeToday:atFreedom?withdrawalIncome/Math.pow(inflation,(freedomMonth+1)/12):null,firstShortfallMonth:rows.find(r=>r.shortfall>1e-7)?.index??null,includedEvents:active.length,totalFutureExpenses:active.reduce((sum,e)=>sum+e.cost,0),laterEvents,laterReserve,eventReserveToday:eventReserve[0],workingShortfall:shortfall,shortfall:rows.reduce((sum,r)=>sum+r.shortfall,0),balance:actual,requiredToday:required[0],working,rows,years,path};
+  const livingReserveToday=finite?expense[1]*annuity[0]:null;
+  return {settings:a,firstMonthExpense:expense[1],availableToday:availableForIncome(a.corpus,0),livingReserveToday,months,incomePossible,freedomMonth,freedomAge:freedomMonth===null?null:a.age+freedomMonth/12,atFreedom,startingSurplus:a.salary-a.expenses,unallocatedMonthly:Math.max(0,a.salary-a.expenses-a.monthlyInvestment),budgetGap:Math.max(0,a.monthlyInvestment-Math.max(0,a.salary-a.expenses)),incomeNow:incomeAt(a.corpus,0),incomeAtFreedom:atFreedom?incomeAt(atFreedom.balance,freedomMonth):null,monthlyNeedAtFreedom:atFreedom?expense[freedomMonth+1]:null,withdrawalIncome,withdrawalIncomeToday:atFreedom?withdrawalIncome/Math.pow(inflation,(freedomMonth+1)/12):null,firstShortfallMonth:rows.find(r=>r.shortfall>1e-7)?.index??null,includedEvents:active.length,totalFutureExpenses:active.reduce((sum,e)=>sum+e.cost,0),laterEvents,laterReserve,eventReserveToday:eventReserve[0],workingShortfall:shortfall,shortfall:rows.reduce((sum,r)=>sum+r.shortfall,0),balance:actual,requiredToday:required[0],working,rows,years,path};
  }
  // Solve each alternative separately in today's money. Every earlier event must
  // be affordable when due, even if future SIPs could cover a later deficit.
@@ -87,5 +89,22 @@
   const roundUp=n=>Math.ceil(Math.max(0,n-1e-7));
   return {month,lumpSum:roundUp(Math.max(lumpSum,gap)),extraSip:month?roundUp(Math.max(extraSip,gap/unit)):null};
  }
- const api={defaults,ranges,validate,migrate,project,earlierOptions};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FinancialFreedom=api;
+ // Stop today, even when the selected withdrawal covers only part of the budget.
+ // Use the same month-end costs as the schedule, with no further contributions.
+ function withdrawalDuration(plan){
+  const a=plan.settings;
+  if(a.incomeMode!=='corpus')throw Error('Select withdrawal rate first.');
+  if(plan.incomeNow<=0)return 0;
+  if(plan.freedomMonth===0)return plan.firstShortfallMonth===null?plan.months:plan.firstShortfallMonth-1;
+  const rate=Math.pow(1+a.expectedReturn/100,1/12);
+  let balance=a.corpus;
+  for(const row of plan.rows){
+   const payment=plan.incomeNow*Math.pow(1+a.inflation/100,(row.index-1)/12);
+   balance+=balance*(rate-1)-(payment+row.event);
+   if(balance < -1e-7)return row.index-1;
+   balance=Math.max(0,balance);
+  }
+  return plan.months;
+ }
+ const api={defaults,ranges,validate,migrate,project,earlierOptions,withdrawalDuration};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.FinancialFreedom=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

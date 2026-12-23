@@ -32,7 +32,9 @@
   field.addEventListener('focus',()=>{if(amountValue(field.value)!=='NaN')field.value=amountValue(field.value);field.select();});
   field.addEventListener('blur',()=>groupAmount(field));
  }
- function restore(a){for(const key of Object.keys(E.defaults))$('f-'+key).value=a[key];$('returnSlider').value=a.expectedReturn;}
+ let comparisonMonth=null,chosenByUser=false;
+ function resetComparison(){comparisonMonth=null;chosenByUser=false;}
+ function restore(a){resetComparison();for(const key of Object.keys(E.defaults))$('f-'+key).value=a[key];$('returnSlider').value=a.expectedReturn;}
 
  function read(){
 
@@ -141,15 +143,42 @@
   const label=n===0?'Today':ageLabel(a,n);
   $('earlierAge').textContent=label;
   slider.setAttribute('aria-valuetext',label);
+  if(lumpSum===0){
+   const timing=n===o.freedomMonth?'This is your earliest projected retirement age.':
+    'Your plan already reaches its target '+duration(n-o.freedomMonth)+' earlier, at '+ageLabel(a,o.freedomMonth)+'.';
+   $('earlierAmounts').innerHTML='<div><span>Extra investment needed for '+label+'</span><strong>'+m(0)+'</strong><small>'+timing+'</small></div>';
+   return;
+  }
   $('earlierAmounts').innerHTML=(n?'<div><span>Extra fixed monthly SIP</span><strong>'+m(extraSip)+'</strong><small>For '+duration(n)+'</small></div><b>or</b>':'')+
    '<div><span>Extra lump sum today</span><strong>'+m(lumpSum)+'</strong><small>One-time investment</small></div>';
  }
- $('earlierMonth').addEventListener('input',compareEarlier);
+ $('earlierMonth').addEventListener('input',()=>{
+  chosenByUser=true;
+  comparisonMonth=Number($('earlierMonth').value);
+  compareEarlier();
+ });
+ function showRetirementCost(o,a){
+  const living=o.livingReserveToday,events=o.eventReserveToday;
+  const cushion=(living+events)*a.buffer/100;
+  const floorIncrease=Math.max(0,a.minCorpus-(living+events+cushion));
+  const line=(label,value)=>'<dt>'+label+'</dt><dd>'+money(value,a.currency)+'</dd>';
+  $('retirementCostRows').innerHTML=
+   line('Living expenses through age '+a.endAge,living)+
+   line('Future expenses in today’s money',events)+
+   (a.buffer?line('Extra cushion ('+a.buffer+'%)',cushion):'')+
+   (floorIncrease?line('Increase to meet minimum savings',floorIncrease):'')+
+   line('Needed to retire today',o.requiredToday)+
+   line('Investments today',a.corpus)+
+   line('Extra needed to retire today',E.earlierOptions(o,0).lumpSum);
+  $('retirementCost').hidden=false;
+ }
  function renderExpenses(o,a){
+  if(typeof scope!=='undefined')showRetirementCost(o,a);
   const m=value=>money(value,a.currency),n=o.freedomMonth,now=n===0;
   const headline=now?'Already financially independent':n===null?'Not reached by age '+a.endAge:ageLabel(a,n);
-  const caption=now?'Your current investments cover projected spending without another SIP.':n===null?'Your plan falls short. Compare the additional investments below.':
-   (a.monthlyInvestment?'Keep working and investing for another ':'Time until you can stop working · ')+duration(n)+'.';
+  const caption=now?'Your current investments cover projected spending without another SIP.':
+   'To retire today, you need <strong>'+m(E.earlierOptions(o,0).lumpSum)+' more</strong>.'+
+   (n===null?' Compare the additional investments below.':' Estimated wait with your current plan · '+duration(n)+'.');
   const stat=(label,value)=>'<div><span>'+label+'</span><strong>'+m(value)+'</strong></div>';
   $('freedomOutput').innerHTML='<div class="freedom-value">'+headline+'</div><p>'+caption+'</p>'+
    '<div class="fire-metrics">'+stat('Investments today',a.corpus)+stat('Needed to retire today',o.requiredToday)+
@@ -157,11 +186,15 @@
    '</div><p class="helper">Projected through age '+a.endAge+' at '+a.expectedReturn+'% annual return and '+a.inflation+'% inflation. Actual results can vary.</p>';
   $('earlierCard').hidden=now;
   if(now)return;
-  const slider=$('earlierMonth'),limit=(n??o.months)-1;
+  // Keep the comparison date available even when the plan now funds it.
+  const slider=$('earlierMonth'),lastEarlier=(n??o.months)-1;
+  const suggested=n===null?60:n>72?n-60:Math.floor(n/2);
+  const target=Math.min(comparisonMonth??Math.min(lastEarlier,suggested),o.months-1);
+  const limit=Math.max(lastEarlier,target);
   slider.max=limit;
-  slider.value=Math.max(0,Math.min(limit,n===null?60:n>72?n-60:Math.floor(n/2)));
+  slider.value=target;
   slider.hidden=!limit;
-  $('earlierTitle').textContent=n===null?'Choose a retirement date':limit?'Retire sooner':'Retire today';
+  $('earlierTitle').textContent=n===null?'Choose a retirement date':limit?'Compare retirement dates':'Retire today';
   compareEarlier();
  }
  function render(o,a,events){
@@ -208,26 +241,68 @@
   const annualPercent=balance>0?monthly*1200/balance:null;
   $('spendingRatePreview').innerHTML='<span>'+(reached?start:'Today')+'</span><strong>'+m(monthly)+' / month</strong><p>'+
    (annualPercent===null?'No investments available.':annualPercent.toFixed(2)+'% of your projected corpus per year')+'</p>';
-  $('withdrawalPreview').innerHTML='<span>'+(reached?'Monthly withdrawal after '+start:'Monthly withdrawal available now')+'</span><strong>'+m(support)+'</strong><small>'+
-   (reached?'Monthly expenses '+m(monthly)+' · '+m(o.withdrawalIncomeToday)+' withdrawal in today’s money.':'Monthly expenses today '+m(monthly))+'</small>';
   if(fromCorpus){
-   $('freedomOutput').innerHTML='<p class="helper">First age when a '+a.withdrawalRate+'% annual withdrawal covers monthly expenses</p>'+
-    '<div class="freedom-value">'+start+'</div><p>'+
-    (reached?'SIP contributions stop at this point. Withdrawals start the following month and rise with inflation.':'The projected investments fall short of the spending target or a planned expense goes unpaid. Contributions continue through age '+a.endAge+'.')+'</p>'+
+   const payment=o.incomeNow,need=o.firstMonthExpense,gap=payment-need;
+   const covered=gap>=-1e-7;
+   const difference=Math.abs(gap)<1e-7?'Exact match':
+    (Math.abs(gap)<1?'Less than '+m(1):m(Math.abs(gap)))+(covered?' extra':' short');
+   const rate=a.withdrawalRate+'%';
+   const reserved=a.corpus-o.availableToday;
+   const basis=reserved>0?m(a.corpus)+' savings − '+m(reserved)+' set aside = '+m(o.availableToday)+' available. ':'';
+
+   const pair=(label,value)=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>';
+   const funded=E.withdrawalDuration(o);
+   const lasts=funded===o.months;
+   const endLabel=payment<=0?'No withdrawal available':lasts?'Through age '+a.endAge:
+    funded===0?'Under 1 month':duration(funded);
+   const endNote=payment<=0?'Check savings and reserves':lasts?duration(funded)+' · starting at '+m(payment)+'/month':
+    'First shortfall · '+ageLabel(a,funded+1);
+   const later=o.firstShortfallMonth;
+   const warning=later!==null?'<div class="rate-risk"><strong>Projected shortfall at '+ageLabel(a,later)+'</strong>'+
+    '<span>Total unpaid costs through age '+a.endAge+' · '+m(o.shortfall)+'</span></div>':'';
+   $('withdrawalPreview').innerHTML='<span>Monthly withdrawal if you stop today</span><strong>'+m(payment)+'</strong>'+
+    '<small>Savings needed today at '+rate+' · '+m(o.requiredToday)+'</small>';
+   const coverage=covered?100:100*payment/need;
+   const percent=covered?'100%':coverage>99.9?'>99.9%':coverage>0&&coverage<0.1?'<0.1%':Number(coverage.toFixed(1))+'%';
+   const ring='<div class="rate-ring" aria-hidden="true"><svg viewBox="0 0 80 80">'+
+    '<circle cx="40" cy="40" r="35" stroke="'+(covered?'#c5e4d0':'#da6255')+'"/>'+
+    '<circle cx="40" cy="40" r="35" stroke="#137653" pathLength="100" stroke-dasharray="'+coverage+' 100" transform="rotate(-90 40 40)"/></svg>'+
+    '<b>'+percent+'<small>covered</small></b></div>';
+   $('freedomOutput').innerHTML=
+    '<section class="rate-check '+(covered?'is-covered':'is-short')+'" aria-label="First month coverage '+percent+'">'+
+     ring+'<div class="rate-body"><div class="rate-heading"><b>If you retire today</b><span>'+(covered?'First month covered':'First month shortfall')+'</span></div>'+
+     '<div class="rate-values">'+pair('Withdrawal at '+rate,m(payment))+pair('First month’s expenses',m(need))+pair('Difference',difference)+'</div></div>'+
+    '</section>'+
+    '<div class="rate-dates">'+
+     '<div class="rate-duration"><span>How long it lasts · retire today</span><strong>'+endLabel+'</strong><small>'+endNote+'</small></div>'+
+     '<div class="rate-age"><span>Earliest projected retirement age</span><div class="freedom-value">'+start+'</div>'+
+     '<small>'+(reached?'Meets your starting budget':'Budget or savings target unmet')+'</small></div>'+
+    '</div>'+
+    (a.minCorpus>0?'<p class="helper">Your minimum savings target of '+m(a.minCorpus)+' today also applies.</p>':'')+
+    warning+
+    '<div class="fire-metrics">'+pair('Savings today',m(a.corpus))+pair('Needed to start today',m(o.requiredToday))+
+     pair('Current plan · balance at '+a.endAge,m(o.balance))+'</div>'+
+    '<details class="rate-details"><summary>Calculation &amp; projection</summary>'+
+    '<p class="helper">Retiring today assumes no further SIPs. The '+m(payment)+' withdrawal rises with inflation. Planned expenses are included, but any monthly budget gap is left unpaid.</p>'+
+    '<p class="helper">'+basis+m(o.availableToday)+' × '+rate+' ÷ 12 = '+m(payment)+' per month.</p>'+
+    '<p class="helper">Monthly budget today · '+m(a.retirementExpense)+' · First month adjusted for '+a.inflation+'% annual inflation.</p>'+
+    '<h3>'+(reached?'Projection at '+start.toLowerCase():'Projection details')+'</h3>'+
+    (reached?'<p class="helper">SIPs stop at this age. The plan withdraws the full amount from the next month and increases it with inflation.</p>':
+     '<p class="helper">The plan falls short of the target or misses a planned expense. Contributions continue through age '+a.endAge+'.</p>')+
     '<div class="summary">'+metric(reached?'Investments at freedom':'Current investments',balance,'After costs paid to date')+
     metric(reached?'Required investments':'Required to stop now',reached?o.atFreedom.required:o.requiredToday,'Includes planned expenses and your savings cushion')+
-    metric(reached?'First monthly withdrawal':'Monthly withdrawal available now',support,a.withdrawalRate+'% per year after reserves')+
-    metric(reached?'First month’s expenses':'Monthly expenses today',monthly,reached?'Adjusted for inflation':'At today’s prices')+
-    metric('Total invested '+investmentPeriod,totalInvested,'Initial investments and SIP contributions')+
-    metric('Balance at age '+a.endAge,o.balance,reached?'After withdrawals and planned costs':'With continued contributions')+'</div>'+
-    (o.firstShortfallMonth!==null?'<p class="freedom-warning">Projected shortfall at '+ageLabel(a,o.firstShortfallMonth)+'. Total unpaid costs '+m(o.shortfall)+'.</p>':
-     '<p class="helper">This projection uses constant returns. Actual returns and future costs can vary.</p>');
+    (reached?metric('First monthly withdrawal',support,rate+' per year after reserves')+
+    metric('First month’s expenses',monthly,'Adjusted for inflation'):'')+
+    metric('Total invested '+investmentPeriod,totalInvested,'Initial investments and SIP contributions')+'</div>'+
+    '<p class="helper">This projection assumes constant returns. Actual returns and future costs can vary.</p></details>';
   }
   if(a.incomeMode==='expenses')renderExpenses(o,a);
   if(o.includedEvents){
    const estimate=result=>result.freedomMonth===null?'Not reached by age '+a.endAge:ageLabel(a,result.freedomMonth);
-   $('freedomOutput').innerHTML+='<p class="helper">Without future expenses · <strong>'+estimate(E.project(a))+'</strong> → With expenses · <strong>'+estimate(o)+'</strong>'+
+   const comparison='<p class="helper">Without future expenses · <strong>'+estimate(E.project(a))+'</strong> → With expenses · <strong>'+estimate(o)+'</strong>'+
     (o.laterEvents?' · Required reserve at age '+a.endAge+' for later expenses <strong>'+m(o.laterReserve)+'</strong>'+(o.balance+.005<o.laterReserve?' · Projected balance is below this reserve.':''):'')+'</p>';
+   if(fromCorpus&&!o.laterEvents)$('freedomOutput').querySelector('.rate-details').insertAdjacentHTML('beforeend',comparison);
+   else $('freedomOutput').innerHTML+=comparison;
   }
   renderChart(o,a);
 
@@ -242,6 +317,7 @@
   for(const node of document.querySelectorAll('.f-code'))node.textContent=$('f-currency').value;
 
   $('earlierCard').hidden=true;
+  if(typeof scope!=='undefined')$('retirementCost').hidden=true;
   const fromCorpus=$('f-incomeMode').value==='corpus',finite=$('f-incomeMode').value==='expenses';
   if(finite)$('f-endAge').value=Math.max(100,Number($('f-age').value)+1);
   $('freedomGoalExpenses').setAttribute('aria-pressed',String(finite));
@@ -288,6 +364,13 @@
 
  $('freedomForm').addEventListener('submit',event=>{event.preventDefault();update();});$('freedomForm').addEventListener('input',event=>{
 
+  const fieldId=event?.target?.id;
+  if(fieldId==='f-age')resetComparison();
+  else if(!chosenByUser){
+   // Capture the displayed suggestion before the first keystroke, including a clear.
+   if(fieldId!=='f-corpus')comparisonMonth=null;
+   else if(!$('earlierCard').hidden)comparisonMonth??=Number($('earlierMonth').value);
+  }
   if(event?.target?.id==='returnSlider')$('f-expectedReturn').value=$('returnSlider').value;
 
   if(event?.target?.id==='f-age'){
@@ -330,7 +413,7 @@
  }});
 
  if(typeof scope!=='undefined'){
-  scope.setupExample({'f-monthlyInvestment':fresh.monthlyInvestment,'f-corpus':fresh.corpus,'f-salary':fresh.salary,'f-expenses':fresh.expenses,'f-retirementExpense':fresh.retirementExpense,'f-age':fresh.age},restoredPlan,update);
+  scope.setupExample({'f-monthlyInvestment':fresh.monthlyInvestment,'f-corpus':fresh.corpus,'f-salary':fresh.salary,'f-expenses':fresh.expenses,'f-retirementExpense':fresh.retirementExpense,'f-age':fresh.age},restoredPlan,()=>{resetComparison();update();});
  }
  update();
 

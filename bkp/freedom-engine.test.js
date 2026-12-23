@@ -107,3 +107,54 @@ for(const rate of [-2,0,5,9]){
  }
  assert.ok(value>=p.working[20].required-1e-6);
 }
+
+// Independently discount each payment and run the retirement cash flows forward.
+{
+ const settings=basic({incomeMode:'expenses',endAge:100,retirementExpense:30000,corpus:5800000,
+  monthlyInvestment:0,expectedReturn:12,inflation:5});
+ // Synthetic expense matching the displayed total, due at month 49.
+ const costs=[event({year:5,month:1,amount:927091})];
+ const plan=E.project(settings,costs);
+ let living=0;
+ for(let month=1;month<=840;month++)living+=30000*(1.05/1.12)**(month/12);
+ const reserve=927091/1.12**(49/12);
+ near(plan.livingReserveToday,living);
+ near(plan.eventReserveToday,reserve);
+ near(plan.requiredToday,living+reserve);
+ assert.equal(Math.round(plan.requiredToday),6086006);
+ assert.equal(plan.freedomMonth,10);
+ assert.equal(Math.round(plan.atFreedom.balance),6374454);
+ assert.equal(Math.round(plan.monthlyNeedAtFreedom),31372);
+ function remaining(start,workMonths){
+  let balance=start;
+  for(let m=1;m<=840;m++){
+   balance*=1.12**(1/12);
+   if(m===49)balance-=927091;
+   if(m>workMonths)balance-=30000*1.05**(m/12);
+   if(balance<0)return balance;
+  }
+  return balance;
+ }
+ assert.ok(remaining(5800000,9)<0);
+ assert.ok(remaining(5800000,10)>0);
+ assert.ok(remaining(Math.floor(plan.requiredToday),0)<0);
+ assert.ok(remaining(Math.ceil(plan.requiredToday),0)>0);
+ const padded=E.project({...settings,buffer:10,minCorpus:7000000},costs);
+ near(padded.requiredToday,7000000);
+ near(E.project({...settings,buffer:10},costs).requiredToday,(living+reserve)*1.1);
+}
+
+// No growth and 6% annual withdrawals fund exactly 200 monthly payments.
+{
+ const settings=basic({incomeMode:'corpus',corpus:1200000,expectedReturn:0,inflation:0,
+   withdrawalRate:6,retirementExpense:10000,endAge:100,monthlyInvestment:100000});
+ const p=E.project(settings);
+ assert.ok(p.freedomMonth>0);
+ assert.equal(E.withdrawalDuration(p),200);
+ assert.equal(E.withdrawalDuration(E.project({...settings,monthlyInvestment:0})),200);
+ assert.equal(E.withdrawalDuration(E.project({...settings,corpus:0})),0);
+ assert.equal(E.withdrawalDuration(E.project({...settings,endAge:40})),120);
+ const earlyCost=E.project(settings,[event({amount:600000,year:2})]);
+ assert.equal(earlyCost.incomeNow,3000);
+ assert.equal(E.withdrawalDuration(earlyCost),200);
+}

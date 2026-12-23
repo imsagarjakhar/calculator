@@ -203,3 +203,159 @@ test("Future expenses update every tab and persist on reload", async ({
   await page.getByRole("button", { name: /^Pause/ }).click();
   await expect(result).toHaveText(original);
 });
+
+test("Increasing savings keeps the retirement target and clears the funded gap", async ({
+  page,
+}) => {
+  await page.goto(base + "freedom/");
+  await page.getByRole("button", { name: "Load example plan" }).click();
+  for (const [key, value] of Object.entries({
+    age: 30,
+    retirementExpense: 30000,
+    monthlyInvestment: 0,
+    investmentGrowth: 7,
+    inflation: 5,
+    expectedReturn: 12,
+    corpus: 5500000,
+  }))
+    await page.locator("#f-" + key).fill(String(value));
+  await page.locator("#tab-expenses").click();
+  // Match the screenshot's total required today using a synthetic future expense.
+  await page.locator("#events-freedom-basis").selectOption("future");
+  await page.locator("#events-freedom-amount").fill("927091");
+  await page.locator("#freedomEvents [type=submit]").click();
+  await page.locator("#tab-earlier").click();
+  const target = page.locator("#earlierMonth"),
+    amounts = page.locator("#earlierAmounts"),
+    savings = page.locator("#f-corpus");
+  await target.fill("10");
+  await expect(amounts).toContainText("₹2,94,716");
+  await page.reload();
+  await expect(target).toHaveValue("10");
+  await savings.clear();
+  await savings.pressSequentially("5800000");
+  await expect(target).toHaveValue("10");
+  await expect(amounts).toContainText("₹0");
+  await expect(amounts).toContainText("earliest projected retirement age");
+  await page.locator("#retirementCost summary").click();
+  await expect(page.locator("#retirementCostRows dd")).toHaveText([
+    "₹55,02,361",
+    "₹5,83,645",
+    "₹60,86,006",
+    "₹58,00,000",
+    "₹2,86,007",
+  ]);
+  await target.fill("5");
+  await expect(amounts).toContainText("₹1,38,403");
+  await savings.fill("5900000");
+  await expect(target).toHaveValue("5");
+  await expect(amounts).toContainText("₹38,403");
+});
+
+test("A funded later date does not hide today's retirement gap", async ({
+  page,
+}) => {
+  await page.goto(base + "freedom/");
+  await page.getByRole("button", { name: "Load example plan" }).click();
+  for (const [key, value] of Object.entries({
+    age: 30,
+    retirementExpense: 30000,
+    monthlyInvestment: 0,
+    investmentGrowth: 7,
+    inflation: 5,
+    expectedReturn: 10,
+    corpus: 7000000,
+  }))
+    await page.locator("#f-" + key).fill(String(value));
+  await page.locator("#tab-expenses").click();
+  await page.locator("#events-freedom-year").fill("20");
+  await page.locator("#events-freedom-amount").fill("2000000");
+  await page.locator("#freedomEvents [type=submit]").click();
+  await page.locator("#tab-earlier").click();
+  const slider = page.locator("#earlierMonth"),
+    amounts = page.locator("#earlierAmounts");
+  await slider.fill("39");
+  await page.locator("#f-corpus").fill("7400000");
+  await expect(page.locator(".freedom-value")).toHaveText("Age 32 + 7 mo");
+  await expect(page.locator("#freedomOutput")).toContainText("₹8,49,204 more");
+  await expect(page.locator(".fire-metrics strong")).toHaveText([
+    "₹74,00,000",
+    "₹82,49,204",
+    "₹94,65,920",
+    "₹34,169",
+  ]);
+  await expect(amounts).toContainText("Age 33 + 3 mo");
+  await expect(amounts).toContainText("₹0");
+  await expect(amounts).toContainText("8 months earlier");
+  await slider.press("Home");
+  await expect(amounts).toContainText("₹8,49,204");
+});
+
+test("Withdrawal card compares current savings against the first month, separately from later shortfalls", async ({
+  page,
+}) => {
+  await page.goto(base + "freedom/");
+  await page.getByRole("button", { name: "Load example plan" }).click();
+  for (const [k, v] of Object.entries({
+    corpus: 7400000,
+    retirementExpense: 30000,
+    monthlyInvestment: 0,
+    expectedReturn: 10,
+    inflation: 5,
+  }))
+    await page.fill("#f-" + k, String(v));
+  await page.click("#tab-expenses");
+  await page.fill("#events-freedom-year", "20");
+  await page.fill("#events-freedom-amount", "2000000");
+  await page.click("#freedomEvents [type=submit]");
+  await page.click("#tab-earlier");
+  await page.click(".freedom-method summary");
+  await page.click("#freedomGoalCorpus");
+  await page.fill("#f-withdrawalRate", "6");
+  await page.locator(".freedom-layout").evaluate((x) => x.scrollIntoView());
+  const card = page.locator(".rate-check");
+  await expect(card).toHaveCSS("background-color", "rgb(233, 247, 238)");
+  await expect(card.locator("strong")).toHaveText([
+    "₹32,884",
+    "₹30,122",
+    "₹2,762 extra",
+  ]);
+  await expect(page.locator(".rate-risk")).toContainText("Age 62 + 7 mo");
+  await expect(card.locator(".rate-ring")).toContainText("100%");
+  const longevity = page.locator(".rate-duration");
+  await expect(longevity).toContainText("32 years 6 months");
+  await expect(longevity).toContainText("Age 62 + 7 mo");
+  await page.fill("#f-withdrawalRate", "4.5");
+  await expect(longevity).toContainText("Through age 100");
+  await expect(card).toContainText("₹5,459 short");
+  await expect(page.locator(".rate-age")).toContainText("Age 34 + 4 mo");
+  await page.fill("#f-withdrawalRate", "5");
+  await expect(longevity).toContainText("59 years 1 month");
+  await page.fill("#f-monthlyInvestment", "100000");
+  await expect(longevity).toContainText("59 years 1 month");
+  await page.fill("#f-monthlyInvestment", "0");
+  await page.fill("#f-withdrawalRate", "4.75");
+  await expect(card.locator(".rate-ring")).toContainText("86.4%");
+  await expect(card).toContainText("₹4,089 short");
+  const calculation = page.locator(".rate-details");
+  await expect(calculation.locator("p").first()).toBeHidden();
+  await calculation.locator("summary").click();
+  await expect(calculation).toContainText("₹65,76,844 × 4.75% ÷ 12");
+  await expect(calculation).toContainText("Without future expenses");
+  await page.fill("#f-withdrawalRate", "4");
+  await expect(card).toHaveCSS("background-color", "rgb(255, 240, 238)");
+  await expect(card.locator("strong")).toHaveText([
+    "₹21,923",
+    "₹30,122",
+    "₹8,199 short",
+  ]);
+  await expect(page.locator(".freedom-value")).toHaveText("Age 36 + 10 mo");
+  await page.fill("#f-retirementExpense", "20000");
+  await expect(card).toContainText("First month covered");
+  await expect(card.locator("strong").first()).toHaveText("₹21,923");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

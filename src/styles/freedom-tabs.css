@@ -252,3 +252,266 @@
     display: block !important;
   }
 }
+
+#retirementCost {
+  margin-top: 8px;
+  font-size: 13px;
+}
+#retirementCostRows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  gap: 6px 12px;
+  margin: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+#retirementCostRows dd {
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+#retirementCostRows :nth-last-child(-n + 2) {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.freedom-workspace #earlierMonth {
+  accent-color: #325f84;
+}
+
+.freedom-page .freedom-result:has(.rate-check) {
+  background: var(--card, #fffefa);
+}
+.freedom-result:has(.rate-check) {
+  container-type: inline-size;
+}
+.rate-ring {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  color: #184b3b;
+  font-variant-numeric: tabular-nums;
+}
+.rate-ring > * {
+  grid-area: 1/1;
+}
+.rate-ring svg {
+  width: 100%;
+  fill: none;
+  stroke-width: 7;
+}
+.rate-ring small {
+  display: block;
+  font-size: 0.68em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.rate-ring b {
+  text-align: center;
+  line-height: 1.2;
+  font-size: 15px;
+  letter-spacing: -0.04em;
+}
+.rate-body {
+  min-width: 0;
+}
+.freedom-workspace #earlierCard[hidden] + .freedom-extra {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rate-details h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+#freedomOutput .rate-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+#freedomOutput .is-covered {
+  background: #e9f7ee;
+  color: #105c3c;
+  border-color: #acd6bd;
+}
+#freedomOutput .is-short {
+  background: #fff0ee;
+  color: #92342c;
+  border-color: #ecb7b0;
+}
+.rate-heading,
+.rate-risk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+}
+.rate-heading span {
+  font-size: 12px;
+  font-weight: 700;
+  background: #ffffffba;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.rate-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 8px;
+}
+.rate-values span,
+.rate-risk span {
+  font-size: 12px;
+}
+.rate-values strong {
+  display: block;
+  font-size: clamp(18px, 1.6vw, 25px);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.rate-dates > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.rate-dates .rate-duration {
+  background: #f0f6fb;
+  border-color: #c6dbe9;
+  color: #194d6c;
+}
+.rate-dates span,
+.rate-dates small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+#freedomOutput .rate-age .freedom-value,
+.rate-duration strong {
+  margin: 0;
+  font-size: clamp(18px, 1.6vw, 23px);
+  font-weight: 750;
+  color: inherit;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+@container (max-width: 480px) {
+  .rate-dates {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .rate-dates > div {
+    padding: 10px 12px;
+    gap: 3px;
+  }
+}
+#freedomOutput .rate-risk {
+  padding: 10px 12px;
+  margin-top: 10px;
+  border-radius: 8px;
+  border-left: 3px solid #bf6031;
+  color: #843a18;
+  background: #fff3df;
+  font-size: 14px;
+}
+.rate-details summary {
+  font-size: 13px;
+}
+#freedomForm .freedom-withdrawal {
+  margin: 10px 0 0;
+  padding: 12px;
+  background: #f5f7f4;
+}
+#freedomForm .freedom-withdrawal-heading {
+  margin-bottom: 6px;
+}
+#freedomForm .freedom-withdrawal-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+#freedomForm .freedom-withdrawal-heading output {
+  font-size: 24px;
+}
+#freedomForm .freedom-withdrawal-preview {
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+}
+#freedomForm .freedom-withdrawal-preview strong {
+  font-size: 22px;
+  margin: 0;
+}
+#freedomForm .freedom-withdrawal input[type="range"] {
+  min-height: 28px;
+}
+
+@container (max-width: 640px) {
+  #freedomOutput .rate-check {
+    gap: 12px;
+    padding: 12px;
+  }
+  .rate-values {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .rate-values > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .rate-values strong {
+    font-size: 16px;
+  }
+}
+@container (max-width: 450px) {
+  #freedomOutput .rate-check {
+    position: relative;
+    display: block;
+  }
+  .rate-ring {
+    width: 58px;
+    position: absolute;
+    right: 12px;
+    top: 10px;
+  }
+  .rate-ring b {
+    font-size: 11px;
+  }
+  .rate-heading {
+    margin-right: 64px;
+    align-items: start;
+    flex-direction: column;
+    min-height: 56px;
+    justify-content: center;
+  }
+  .rate-heading span {
+    padding: 0;
+    background: none;
+    font-weight: 500;
+  }
+  .rate-values {
+    border-top: 1px solid #26383124;
+    margin-top: 8px;
+  }
+}

@@ -254,9 +254,7 @@ export const FreedomPage = memo(function FreedomPage() {
                 >
                   <div className="freedom-withdrawal-heading">
                     <div>
-                      <h3 id="withdrawalTitle">
-                        Choose your annual withdrawal
-                      </h3>
+                      <h3 id="withdrawalTitle">Annual withdrawal</h3>
                     </div>
                     <output id="withdrawalRateValue" htmlFor="f-withdrawalRate">
                       3%
@@ -275,12 +273,13 @@ export const FreedomPage = memo(function FreedomPage() {
                     aria-describedby="withdrawalHelp"
                   />
                   <div className="freedom-withdrawal-scale" aria-hidden="true">
-                    <span>2% · Lower income</span>
-                    <span>6% · Higher withdrawals</span>
+                    <span>2% · Take less</span>
+                    <span>6% · Take more</span>
                   </div>
                   <p id="withdrawalHelp" className="helper">
-                    We compare this withdrawal with your inflation-adjusted
-                    expenses.
+                    Your expenses set the minimum you need. Raising the rate
+                    lets you take more each month but can use up your savings
+                    sooner.
                   </p>
                   <div
                     id="withdrawalPreview"
@@ -372,13 +371,23 @@ export const FreedomPage = memo(function FreedomPage() {
             >
               <h2 id="freedomResultTitle">Your financial freedom estimate</h2>
               <div id="freedomOutput" aria-live="polite"></div>
+              <details id="retirementCost" hidden>
+                <summary>How much do I need today?</summary>
+                <dl id="retirementCostRows" />
+                <p className="helper">
+                  Each future payment is discounted to today using your expected
+                  return. The savings gap rounds up to the next whole unit.
+                </p>
+              </details>
             </section>
             <PlanTabs>
               <section className="card">
                 <section id="earlierCard" hidden aria-labelledby="earlierTitle">
                   <h3 id="earlierTitle">Retire sooner</h3>
                   <div className="earlier-row">
-                    <label htmlFor="earlierMonth">Retirement age</label>
+                    <label htmlFor="earlierMonth">
+                      Selected retirement age
+                    </label>
                     <strong id="earlierAge"></strong>
                   </div>
                   <input id="earlierMonth" type="range" min="0" step="1" />
