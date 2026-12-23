@@ -97,7 +97,7 @@
 }
 .inv-control {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(49%, 175px));
   align-items: center;
   gap: 7px;
 }
@@ -106,7 +106,6 @@
   color: inherit;
   font: 500 14px var(--font-ui);
 }
-.inv-control output,
 .inv-summary b,
 .inv-balance strong {
   font:
@@ -114,11 +113,55 @@
     monospace;
   overflow-wrap: anywhere;
 }
-.inv-control output,
 .inv-summary div + div b {
   color: var(--lime);
 }
-#homeScreen .inv-control input {
+.inv-entry {
+  position: relative;
+  min-width: 0;
+}
+.inv-entry span {
+  position: absolute;
+  inset: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  padding: 0 10px;
+  background: var(--studio-paper);
+  color: var(--lime);
+  border-radius: 7px;
+  font: 650 16px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.inv-entry:focus-within span {
+  display: none;
+}
+#homeScreen .inv-control input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  padding: 6px 10px;
+  text-align: right;
+  border: 1px solid var(--studio-rule);
+  border-radius: 8px;
+  background: var(--studio-paper);
+  color: var(--lime);
+  font: 650 16px/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+#homeScreen .inv-control input[type="text"]:focus {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+.inv-control small {
+  grid-column: 1/-1;
+  color: light-dark(#962b27, #ffb4ab);
+  font-size: 12px;
+}
+#homeScreen .inv-control input[type="range"] {
   grid-column: 1/-1;
   width: 100%;
   margin: 0;

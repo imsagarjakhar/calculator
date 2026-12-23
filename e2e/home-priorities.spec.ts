@@ -1,24 +1,25 @@
+import { mainMenu } from "./main-menu";
 import { test, expect } from "./test";
 const base = process.env.VITE_BASE_PATH || "/";
-test("homepage groups planner and resource links into six topics below the investment hero", async ({
+test("compact homepage keeps all fourteen destinations in the menu", async ({
   page,
 }) => {
   await page.goto(base);
-  const grid = page.getByRole("region", { name: "Explore money" });
-  await expect(grid.getByRole("heading", { level: 3 })).toHaveText([
-    "Investment",
-    "Retirement",
-    "Learning & Blog",
-    "Calculators & Currency Converter",
-    "Loan Repayment",
-    "Salary Planning",
-  ]);
-  const links = grid.getByRole("link");
+  await expect(page.locator("#planners a")).toHaveCount(4);
+  await expect(page.locator(".tools-heading .home-guide-link")).toHaveAttribute(
+    "href",
+    base + "learn/#financial-planning",
+  );
+  await expect(page.locator(".topic-tile")).toHaveCount(0);
+  const grid = await mainMenu(page);
+  const links = grid.locator("a");
   await expect(links).toHaveCount(14);
   expect(
-    await links.evaluateAll((nodes) =>
-      nodes.map((node) => node.getAttribute("href")),
-    ),
+    (
+      await links.evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("href")),
+      )
+    ).sort(),
   ).toEqual(
     [
       "growth/",
@@ -35,9 +36,22 @@ test("homepage groups planner and resource links into six topics below the inves
       "all-calculators/#home-loan-emi",
       "salary-budget/",
       "custom-plan/",
-    ].map((route) => base + route),
+    ]
+      .map((route) => base + route)
+      .sort(),
   );
-  await expect(page.locator(".investment-hero + #explore")).toBeVisible();
+
+  const groups = grid.locator("details");
+  await groups.first().locator("summary").click();
+  await expect(grid.getByRole("link", { name: "FIRE" })).toBeVisible();
+  await groups.last().locator("summary").click();
+  await expect(grid.getByRole("link", { name: "Home loan EMI" })).toBeVisible();
+  await expect(groups.first()).not.toHaveAttribute("open", "");
+  if (await page.locator(".menu-drawer:visible").count()) {
+    await page.keyboard.press("Escape");
+    await expect(grid).toBeHidden();
+    await mainMenu(page);
+  }
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

@@ -1,3 +1,4 @@
+import { mainMenu } from "./main-menu";
 import { test, expect } from "./test";
 const base = process.env.VITE_BASE_PATH || "/";
 test("finance guide teaches with currency-aware visuals, search, quizzes and keyboard controls", async ({
@@ -6,9 +7,8 @@ test("finance guide teaches with currency-aware visuals, search, quizzes and key
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
-  await page
-    .locator("#explore")
-    .getByRole("link", { name: /Learn finance/ })
+  await (await mainMenu(page))
+    .getByRole("link", { name: /Learn Finance/ })
     .click();
   await expect(page).toHaveURL(/\/learn\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
@@ -114,4 +114,22 @@ test("finance glossary remains readable without JavaScript", async ({
       .getAttribute("content"),
   ).toContain("default-src 'none'");
   await context.close();
+});
+
+test("homepage and old bookmarks lead straight to the six-step guide", async ({
+  page,
+}) => {
+  await page.goto(base);
+  await expect(page.locator(".planning-guide")).toHaveCount(0);
+  await page.locator(".home-guide-link").click();
+  await expect(page.locator("#financialPlanningTitle")).toBeInViewport();
+  await expect(page.locator(".planning-steps > li")).toHaveCount(6);
+  await page.locator(".planning-steps summary").first().click();
+  await expect(page.locator(".planning-step-detail").first()).toBeVisible();
+  await expect(page.locator(".planning-example")).toContainText("50/30/20");
+  await page.goto(base + "#financial-planning");
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.hash === base + "learn/#financial-planning",
+  );
+  await expect(page.locator("#financialPlanningTitle")).toBeInViewport();
 });

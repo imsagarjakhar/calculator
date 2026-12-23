@@ -1,3 +1,4 @@
+import { BannerArt } from "./BannerArt";
 import { useEffect, useRef, useState } from "react";
 import { loadVlog, type Vlog } from "../vlogs/client";
 import type { Hub } from "./Vlogs";
@@ -86,19 +87,20 @@ export function VlogMailbox({ hub }: { hub: Hub }) {
   const count = hub.posts.length;
   return (
     <section className="vlog-section" aria-labelledby="vlogsTitle" id="vlogs">
-      <div className="vlog-section-heading">
+      <div className="vlog-section-heading page-banner">
         <div>
           <p className="eyebrow">THE READING ROOM</p>
           <h2 id="vlogsTitle" tabIndex={-1}>
             The Financial AI Planner Blog
           </h2>
-          <p>
-            Ideas for your money. A little space to think.{" "}
-            <a href={plannerHref("guides")}>
-              Read our worked financial planning examples →
-            </a>
-          </p>
+          <p>Ideas for your money. A little space to think.</p>
         </div>
+        <BannerArt kind="notes" />
+      </div>
+      <div className="blog-actions">
+        <a href={plannerHref("guides")}>
+          Read our worked financial planning examples →
+        </a>
         <button
           className="ghost vlog-refresh"
           onClick={hub.refresh}

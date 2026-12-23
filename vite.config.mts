@@ -16,7 +16,33 @@ function searchMetadata(): Plugin {
   return {
     name: "search-metadata-and-crawlable-directory",
     transformIndexHtml(html, context) {
+      // The dev root is empty. In production, planners restore private values
+      // over static defaults. Let their entry module commit before first paint.
+      // Keep static content pages immediately paintable in production.
       const segment = context.path.split("/").filter(Boolean)[0];
+      const planner = [
+        "growth",
+        "survival",
+        "custom-plan",
+        "freedom",
+        "bucket-plan",
+        "salary-budget",
+        "loan-payoff",
+      ].includes(segment);
+      if (context.server || planner) {
+        const entry = html.match(
+          /<script type="module"[^>]*src="[^"]*\/(?:src\/entries|assets)\/[^"]+"><\/script>/,
+        );
+        if (entry) {
+          const script = entry[0].replace(
+            "<script ",
+            '<script blocking="render" ',
+          );
+          html = html
+            .replace(entry[0], "")
+            .replace("</head>", script + "</head>");
+        }
+      }
       const page: SearchPage =
         segment && segment in searchPages ? (segment as SearchPage) : "home";
       const info = searchPages[page];
@@ -59,6 +85,19 @@ function searchMetadata(): Plugin {
       return {
         html,
         tags: [
+          {
+            tag: "style",
+            injectTo: "head-prepend",
+            children: `html {color-scheme:dark;background:#0c101b}
+              html[data-theme="light"] {color-scheme:light;background:#f2f5fa}
+              #root:empty {min-height:100vh}
+              @view-transition {navigation:auto}
+              ::view-transition-group(root) {animation-duration:140ms}
+              @media (prefers-reduced-motion: reduce) {
+                ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {animation:none}
+                ::view-transition-old(root) {display:none}
+              }`,
+          },
           {
             tag: "script",
             injectTo: "head",

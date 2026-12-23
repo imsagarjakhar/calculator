@@ -1,3 +1,4 @@
+import { BannerArt } from "../components/BannerArt";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import { plannerHref } from "../runtime/routes";
 import { publisher } from "../content/publisher";
@@ -38,46 +39,58 @@ function Contact() {
 export function TrustPage({ page }: { page: TrustRoute }) {
   return (
     <main className="planner-page trust-page">
-      <PlannerNavigation current={{about:"About",contact:"Contact",methodology:"Methodology",privacy:"Privacy"}[page]} />
-      <header className="trust-header">
-        <p className="trust-kicker">
-          {page === "about"
-            ? "About this website"
-            : page === "privacy"
-              ? "Privacy policy"
-              : page === "contact"
-                ? "Contact"
-                : "Methods & limitations"}
-        </p>
-        <h1>{titles[page]}</h1>
-        <p>{intros[page]}</p>
-        <nav aria-label="About this website">
-          <a
-            href={plannerHref("contact")}
-            aria-current={page === "contact" ? "page" : undefined}
-          >
-            Contact
-          </a>
-          <a
-            href={plannerHref("about")}
-            aria-current={page === "about" ? "page" : undefined}
-          >
-            About
-          </a>
-          <a
-            href={plannerHref("methodology")}
-            aria-current={page === "methodology" ? "page" : undefined}
-          >
-            Calculation methods
-          </a>
-          <a
-            href={plannerHref("privacy")}
-            aria-current={page === "privacy" ? "page" : undefined}
-          >
-            Privacy
-          </a>
-        </nav>
+      <PlannerNavigation
+        current={
+          {
+            about: "About",
+            contact: "Contact",
+            methodology: "Methodology",
+            privacy: "Privacy",
+          }[page]
+        }
+      />
+      <header className="trust-header page-banner">
+        <div>
+          <p className="trust-kicker">
+            {page === "about"
+              ? "About this website"
+              : page === "privacy"
+                ? "Privacy policy"
+                : page === "contact"
+                  ? "Contact"
+                  : "Methods & limitations"}
+          </p>
+          <h1>{titles[page]}</h1>
+          <p>{intros[page]}</p>
+        </div>
+        <BannerArt kind="notes" />
       </header>
+      <nav className="trust-tabs" aria-label="About this website">
+        <a
+          href={plannerHref("contact")}
+          aria-current={page === "contact" ? "page" : undefined}
+        >
+          Contact
+        </a>
+        <a
+          href={plannerHref("about")}
+          aria-current={page === "about" ? "page" : undefined}
+        >
+          About
+        </a>
+        <a
+          href={plannerHref("methodology")}
+          aria-current={page === "methodology" ? "page" : undefined}
+        >
+          Calculation methods
+        </a>
+        <a
+          href={plannerHref("privacy")}
+          aria-current={page === "privacy" ? "page" : undefined}
+        >
+          Privacy
+        </a>
+      </nav>
       <article className="trust-content">
         {page === "contact" && (
           <>

@@ -99,10 +99,6 @@ html body .journey-header .mid-theme:hover {
   color: var(--lime);
   border-color: currentColor;
 }
-.mid-workspace,
-.mid-resources {
-  display: none;
-}
 @media screen and (min-width: 1180px) {
   html body {
     padding-left: var(--rail);
@@ -141,48 +137,6 @@ html body .journey-header .mid-theme:hover {
     box-sizing: border-box;
     flex-wrap: nowrap;
   }
-  html body .journey-header .journey-bottom nav {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 3px;
-    flex: none;
-  }
-  html body .journey-header .journey-bottom a {
-    border: 0;
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    min-height: 40px;
-    background: none;
-    border-radius: 9px;
-    text-decoration: none;
-    padding: 8px 12px;
-    color: var(--studio-muted);
-    font: 500 15px/1.35 var(--font-ui);
-    box-sizing: border-box;
-  }
-  html
-    body
-    .journey-header
-    .journey-bottom
-    a:is(:hover, [aria-current="page"], [aria-current="location"]) {
-    background: var(--studio-tint);
-    color: var(--lime);
-  }
-  .mid-workspace span,
-  .mid-resources {
-    display: block;
-    margin: 12px 12px 10px;
-    font:
-      600 11px Consolas,
-      monospace;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--studio-muted);
-  }
-  .mid-resources {
-    margin-top: 24px;
-  }
 }
 @media (max-width: 760px) {
   html body .journey-header .mid-theme {
@@ -211,19 +165,6 @@ html body .journey-header .mid-theme:hover {
   }
 }
 
-@media screen and (min-width: 1180px) {
-  html body .journey-header .journey-bottom nav.journey-links.home-nav {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-  }
-  html body .journey-header .journey-bottom nav.journey-links.home-nav a {
-    grid-area: auto;
-    width: 100%;
-    justify-content: flex-start;
-  }
-}
 html
   body
   :is(
@@ -262,10 +203,6 @@ html body .stats .stat,
 html body .filter-bar {
   background: var(--studio-tint);
 }
-html
-  body
-  :is(.tabs, .view-switch, .schedule-view, .investment-view)
-  button[aria-pressed="true"],
 html body button.primary {
   background: #b5ed6e;
   color: #162011;
@@ -332,11 +269,7 @@ html body .bucket-cards .bucket-card.equity {
   padding: 10px 14px;
   font-size: 14px;
 }
-#growthViews button[aria-pressed="true"] {
-  background: #b5ed6e;
-  color: #162011;
-  border-color: transparent;
-}
+
 #growthScreen .layout.secondary {
   display: block;
   margin-top: 0;
@@ -432,5 +365,251 @@ html body .bucket-cards .bucket-card.equity {
   #growthScreen .controls :is(input, select) {
     font-size: 16px;
     padding: 7px;
+  }
+}
+
+/* Shared page masthead. Keep the same two columns even on narrow screens. */
+@media screen {
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner:is(
+      .planner-header,
+      .inv-heading,
+      header,
+      .ledger-hero,
+      .vlog-section-heading
+    ) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(90px, 18%, 190px);
+    align-items: center;
+    gap: 0 14px;
+    padding: 10px clamp(14px, 1.6vw, 24px);
+    margin: 0 0 14px;
+    min-height: 100px;
+    max-width: none;
+    text-align: left;
+    border: 1px solid var(--studio-rule);
+    border-radius: 14px;
+    background: var(--studio-hero);
+    color: var(--studio-ink);
+    box-sizing: border-box;
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    > :first-child {
+    min-width: 0;
+    max-width: none;
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    > :nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner:is(.planner-header, header, .ledger-hero)
+    h1,
+  #homeScreen .page-banner #welcomeTitle,
+  .vlog-directory .page-banner #vlogsTitle {
+    font: 720 clamp(20px, 2vw, 30px) / 1.14 var(--font-ui);
+    letter-spacing: -0.04em;
+    margin: 0;
+    max-width: none;
+    color: var(--studio-ink);
+    overflow-wrap: anywhere;
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    h1
+    em {
+    font: inherit;
+    color: inherit;
+  }
+  .page-banner h1 br {
+    display: none;
+  }
+  .page-banner h1 br + em {
+    margin-left: 0.22em;
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    > :first-child
+    > p:not([class]),
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    .planner-header-description {
+    display: block;
+    margin: 6px 0 0;
+    font: 400 14px/1.4 var(--font-ui);
+    max-width: none;
+    color: var(--studio-muted);
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    :is(
+      .eyebrow,
+      .planner-header-badge,
+      .currency-eyebrow,
+      .markets-kicker,
+      .worked-kicker,
+      .trust-kicker
+    ) {
+    display: none;
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    > :is(
+      .growth-art,
+      .banner-art,
+      .retirement-art,
+      .learn-welcome-art,
+      .markets-globe
+    ) {
+    display: block;
+    grid-area: 1/2;
+    justify-self: center;
+    width: 100%;
+    height: 78px;
+    padding: 0;
+    margin: 0;
+    background: radial-gradient(ellipse at 50% 60%, #add09c40, transparent 70%);
+  }
+  html:root
+    :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+    .page-banner
+    :is(.growth-art, .learn-welcome-art, .markets-globe)
+    svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #homeScreen .page-banner.inv-heading {
+    margin-bottom: 0;
+  }
+  @media (max-width: 640px) {
+    html:root
+      :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+      .page-banner:is(
+        .planner-header,
+        .inv-heading,
+        header,
+        .ledger-hero,
+        .vlog-section-heading
+      ) {
+      grid-template-columns: minmax(0, 1fr) 25%;
+      padding: 10px 12px;
+      min-height: 80px;
+      column-gap: 6px;
+    }
+    html:root
+      :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+      .page-banner
+      > :is(
+        .growth-art,
+        .banner-art,
+        .retirement-art,
+        .learn-welcome-art,
+        .markets-globe
+      ) {
+      height: 58px;
+    }
+    html:root
+      :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+      .page-banner
+      > :first-child
+      > p:not([class]),
+    html:root
+      :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
+      .page-banner
+      .planner-header-description {
+      display: none;
+    }
+  }
+
+  html body .ledger .ledger-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 0;
+    border: 0;
+    margin: 0 0 16px;
+  }
+  .page-banner + .planner-example {
+    margin-bottom: 12px;
+  }
+  .learn-hero + a {
+    font-size: 14px;
+  }
+  html body .page-banner + .market-workspace-launch {
+    margin: 0 0 6px;
+  }
+  .blog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  /* Only selection controls share this palette. Alerts and charts keep their own colors. */
+  html
+    body
+    :is(
+      #growthViews,
+      #bucketTabs,
+      #freedomForm .freedom-goal-switch,
+      .freedom-tabs,
+      .tabs,
+      .schedule-view,
+      .investment-view,
+      .view-switch,
+      .budget-tabs,
+      .loan-chart-tabs,
+      .market-view-switch,
+      .market-periods,
+      .learn-topics,
+      .dictionary-head,
+      .inv-mode,
+      .mid-period,
+      .retirement-nav,
+      .trust-tabs
+    )
+    :is(button[aria-selected], button[aria-pressed], a) {
+    background: var(--studio-tint);
+    color: var(--studio-ink);
+    border-color: var(--studio-rule);
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-weight: 650;
+    box-shadow: none;
+    text-decoration: none;
+    &:hover {
+      border-color: var(--studio-highlight);
+    }
+    &:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
+      background: var(--studio-highlight);
+      color: #162011;
+      border-color: transparent;
+    }
+    & span {
+      color: inherit;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--studio-ink);
+      outline-offset: 2px;
+    }
+  }
+}
+@media print {
+  .banner-art {
+    display: none;
   }
 }

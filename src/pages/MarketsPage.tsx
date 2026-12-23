@@ -44,22 +44,13 @@ function MarketsContent() {
         chartRevision={chartRevision}
         selectSymbol={selectSymbol}
       />
-      <header className="markets-hero">
+      <header className="markets-hero page-banner">
         <div>
           <p className="markets-kicker">A wider view of your money.</p>
           <h1>
-            The world’s markets.
-            <br />
-            One place to explore.
+            The world’s markets. One place to explore.
           </h1>
           <p>Explore indices, stock prices and the bigger picture over time.</p>
-          <button
-            className="primary market-workspace-launch"
-            type="button"
-            onClick={() => setWorkspaceOpen(true)}
-          >
-            Open chart workspace ↗
-          </button>
         </div>
         <div className="markets-globe" aria-hidden="true">
           <svg viewBox="0 0 180 180">
@@ -73,6 +64,13 @@ function MarketsContent() {
           </svg>
         </div>
       </header>
+      <button
+        className="primary market-workspace-launch"
+        type="button"
+        onClick={() => setWorkspaceOpen(true)}
+      >
+        Open chart workspace ↗
+      </button>
       <section className="market-toolbar" aria-label="Market selection">
         <label>
           Choose a country

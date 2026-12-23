@@ -16,9 +16,17 @@ export function HomePage() {
   useEffect(() => updateSearchMetadata(screen), [screen]);
   useEffect(() => {
     const pop = () => {
+      if (
+        readScreen() === "home" &&
+        window.location.hash === "#financial-planning"
+      ) {
+        window.location.replace(plannerHref("learn") + "#financial-planning");
+        return;
+      }
       normalizePlannerUrl();
       setScreen(readScreen());
     };
+    if (window.location.hash === "#financial-planning") pop();
     window.addEventListener("popstate", pop);
     window.addEventListener("hashchange", pop);
     return () => {
@@ -54,11 +62,7 @@ export function HomePage() {
       title.tabIndex = -1;
       title.focus({ preventScroll: true });
     }
-    if (screen === "home" && window.location.hash === "#financial-planning") {
-      document
-        .getElementById("financial-planning")
-        ?.scrollIntoView({ behavior: "instant" });
-    } else window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }, [screen]);
   function navigate(event: MouseEvent<HTMLElement>) {
     const button = (event.target as HTMLElement).closest<HTMLElement>(

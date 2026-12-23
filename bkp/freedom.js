@@ -212,9 +212,14 @@
   }
   toggle.onchange=refresh;
   refresh();
+  $('tab-breakdown').click();
   dialog.showModal();
  }
- if(typeof scope!=='undefined')$('explainFreedom').onclick=showBreakdown;
+ if(typeof scope!=='undefined'){
+  $('explainFreedom').onclick=showBreakdown;
+  // Keep the guide accessible in the static page before the calculator loads.
+  $('estimateGuide').append($('estimateMethod'),document.querySelector('.planner-worked-example'));
+ }
  function assumptionsLabel(a){
   return 'Through age '+a.endAge+' · '+a.expectedReturn+'% return · '+a.inflation+'% inflation';
  }
@@ -286,6 +291,7 @@
   const annualPercent=balance>0?monthly*1200/balance:null;
   $('spendingRatePreview').innerHTML='<span>Cover spending and keep pace with inflation.</span><p>'+
    (annualPercent===null?'No investments available.':annualPercent.toFixed(2)+'% of your '+(reached?'projected':'current')+' corpus per year')+'</p>';
+  let todayShortfall=null;
   if(fromCorpus){
    const payment=o.incomeNow,need=o.firstMonthExpense,gap=payment-need;
    const covered=gap>=-1e-7;
@@ -298,6 +304,7 @@
    const pair=(label,value)=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>';
    const funded=E.withdrawalDuration(o);
    const lasts=funded===o.months;
+   if(payment>0&&!lasts)todayShortfall=funded+1;
    const endLabel=payment<=0?'No withdrawal available':lasts?'Through age '+a.endAge:
     funded===0?'Under 1 month':duration(funded);
    const endNote=payment<=0?'Check savings and reserves':lasts?duration(funded)+' · starting at '+m(payment)+'/month':
@@ -340,6 +347,33 @@
   }
   if(a.incomeMode==='expenses')renderExpenses(o,a);
   if(typeof scope!=='undefined'){
+   const output=$('freedomOutput'),figures=$('projectionFigures'),life=$('planLongevity');
+   figures.replaceChildren();
+   const details=output.querySelector('.rate-details');
+   if(details){
+    details.querySelector('summary').remove();
+    figures.append(...details.childNodes);
+    details.remove();
+   }else{
+    figures.innerHTML='<h3>Cover expenses</h3><p class="helper">Your SIP stops at retirement. Savings then cover inflation-adjusted spending through age '+a.endAge+' and planned expenses.</p>';
+   }
+   $('detailScenarios').innerHTML=$('freedomScenarios').innerHTML;
+   const dates=output.querySelector('.rate-dates');
+   life.replaceChildren();
+   if(dates)life.append(dates);
+   else life.innerHTML='<div class="rate-dates"><div class="rate-duration"><span>Projected retirement</span><strong>'+start+'</strong></div><div class="rate-age"><span>Balance at age '+a.endAge+'</span><strong>'+m(o.balance)+'</strong></div></div>';
+   const first=o.firstShortfallMonth;
+   output.querySelector('.rate-risk')?.remove();
+   if(first!==null){
+    life.insertAdjacentHTML('beforeend','<div class="plan-risk"><strong>Current plan · First shortfall at '+ageLabel(a,first)+'</strong><span>Total unpaid costs through age '+a.endAge+' · '+m(o.shortfall)+'</span></div>');
+   }else{
+    life.insertAdjacentHTML('beforeend','<p class="helper">'+(reached?'Current plan · No projected shortfall through age '+a.endAge+'.':'Retirement target not reached. Contributions continue through age '+a.endAge+'.')+'</p>');
+   }
+   if(first!==null||todayShortfall!==null){
+    const label=first!==null?'Current plan':'If you retire today';
+    output.insertAdjacentHTML('beforeend','<div class="rate-risk"><strong>'+label+' · First shortfall at '+ageLabel(a,first??todayShortfall)+'</strong></div>');
+   }
+   if(fromCorpus)life.insertAdjacentHTML('beforeend','<p class="helper">Retiring today uses the selected withdrawal rate with no new SIPs. Any gap in your monthly budget stays unpaid.</p>');
    $('explainFreedom').disabled=false;
    const label=$('earlierTabLabel'),onlyScenarios=$('earlierCard').hidden;
    const title=onlyScenarios?'Scenarios':'Retire sooner';

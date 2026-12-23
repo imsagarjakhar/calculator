@@ -494,14 +494,6 @@ body .planner-navigation.journey-shell:not([hidden]) {
   display: none;
 }
 
-html body .journey-header .journey-bottom a.mobile-retirement {
-  display: none;
-}
-@media (max-width: 1179px) {
-  #growthScreen .journey-header .journey-bottom a.mobile-retirement {
-    display: inline-flex;
-  }
-}
 #growthScreen > .tabs {
   margin: 14px 0;
 }

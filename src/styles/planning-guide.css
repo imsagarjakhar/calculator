@@ -212,3 +212,35 @@
     overflow-wrap: anywhere;
   }
 }
+
+.learn-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.learn-jumps a {
+  padding: 8px 0;
+  color: var(--lime);
+  font: 600 14px/1.4 var(--font-ui);
+}
+#financial-planning {
+  scroll-margin-top: 12px;
+  margin: 28px 0;
+  padding: 20px 0;
+}
+#financial-planning h2 {
+  margin: 0 0 8px;
+  font: 700 clamp(22px, 2vw, 30px) / 1.2 var(--font-ui);
+  letter-spacing: -0.035em;
+}
+#financial-planning .planning-steps {
+  display: grid;
+  margin: 16px 0;
+}
+#financial-planning .planning-steps summary::before {
+  position: static;
+}
+#financial-planning .planning-steps summary {
+  min-height: 80px;
+  padding: 12px 0;
+}

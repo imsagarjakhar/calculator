@@ -62,7 +62,7 @@ const entries: Entry[] = [
     title: "Financial planning guide",
     description:
       "A practical starting point for your budget, savings and financial goals.",
-    href: plannerHref("home") + "#financial-planning",
+    href: plannerHref("learn") + "#financial-planning",
     kind: "Guide",
   },
   {

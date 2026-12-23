@@ -902,7 +902,7 @@ body:has(#retirementCost[open]) {
 }
 @media (prefers-reduced-motion: no-preference) {
   #retirementCost[open] {
-    animation: popup-in 0.24s ease-out;
+    animation: fire-drawer 0.24s ease-out;
   }
   #popupTarget circle + circle {
     animation: fund-fill 0.8s ease-out;
@@ -959,4 +959,131 @@ body:has(#retirementCost[open]) {
   font-size: 11px;
   border-top: 1px solid var(--studio-rule);
   padding-top: 6px;
+}
+
+/* FIRE summary and details */
+.freedom-page .freedom-workspace {
+  align-content: start;
+  gap: 9px;
+}
+.freedom-page .fund-banner {
+  padding: 12px 16px;
+}
+.freedom-page .fund-banner .fund-ring {
+  width: 72px;
+  height: 72px;
+}
+.freedom-result #freedomOutput .fund-stats {
+  padding-top: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+.freedom-result #freedomOutput .fund-stats:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+.freedom-page #freedomOutput .rate-check {
+  padding: 10px 12px;
+}
+.freedom-page #freedomOutput .rate-risk {
+  margin-top: 8px;
+  padding: 8px 12px;
+}
+#retirementCost {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(510px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  border-radius: 18px 0 0 18px;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  padding: 18px;
+  overflow: hidden;
+}
+#retirementCost[open] {
+  display: flex;
+  flex-direction: column;
+}
+#retirementCost .fund-top {
+  margin: 0;
+}
+#retirementCost .freedom-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border-radius: 12px;
+  margin: 14px 0;
+  background: var(--studio-tint);
+  gap: 2px;
+}
+#retirementCost .freedom-tabs button {
+  padding: 6px 2px;
+  font-size: 13px;
+}
+#retirementCost [role="tabpanel"] {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 14px;
+  overflow-wrap: anywhere;
+}
+#retirementCost .rate-dates,
+#retirementCost .summary {
+  grid-template-columns: 1fr;
+  margin: 0 0 12px;
+}
+#retirementCost .rate-dates strong {
+  font-size: 21px;
+}
+#retirementCost h3 {
+  margin: 14px 0 8px;
+  font-size: 16px;
+}
+#retirementCost .helper,
+#estimateMethod p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+#estimateMethod {
+  padding: 12px 0;
+  margin-top: 14px;
+  border: 0;
+}
+#retirementCost .planner-worked-example {
+  margin: 8px 0;
+  padding: 12px;
+}
+#retirementCost .fire-metrics,
+#retirementCost .power-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 600px) {
+  #retirementCost {
+    inset: auto 0 0;
+    height: 87dvh;
+    width: 100%;
+    padding: 14px 12px max(12px, env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+    --fire-entry: translateY(100%);
+  }
+  #retirementCost .freedom-tabs button {
+    font-size: 12px;
+  }
+}
+@keyframes fire-drawer {
+  from {
+    transform: var(--fire-entry, translateX(100%));
+  }
+}
+
+#planLongevity .plan-risk {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: light-dark(#843a18, #ffd298);
+  background: light-dark(#fff3df, #3b3024);
 }

@@ -1,8 +1,7 @@
 import { plannerHref } from "../runtime/routes";
 import { InvestmentHero } from "../components/InvestmentHero";
 import { JourneyHeader } from "../components/JourneyHeader";
-import { ExploreDirectory } from "../components/PlannerDirectory";
-import { FinancialPlanningGuide } from "../components/FinancialPlanningGuide";
+import { PopularTools } from "../components/PlannerDirectory";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import { useEffect, useState } from "react";
 import { VlogProvider, VlogAccountButton, VlogFeed } from "../components/Vlogs";
@@ -37,8 +36,7 @@ export function HomeContent({ active = true }: { active?: boolean }) {
         <JourneyHeader home showCurrency account={<VlogAccountButton />} />
         <InvestmentHero />
         <div className="mid-spot"><div><small>Retirement planner</small><h2>When could you stop working?</h2></div><a href={plannerHref("freedom")}>Estimate my age <span aria-hidden="true">↗</span></a></div>
-        <ExploreDirectory />
-        <FinancialPlanningGuide />
+        <PopularTools />
         <section className="welcome-faq" aria-labelledby="planningQuestions">
           <h2 id="planningQuestions">Questions, answered.</h2>
           <details>

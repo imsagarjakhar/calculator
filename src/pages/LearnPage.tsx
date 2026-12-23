@@ -1,3 +1,4 @@
+import { FinancialPlanningGuide } from "../components/FinancialPlanningGuide";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import {
@@ -170,23 +171,21 @@ export function LearnPage() {
   return (
     <main className="planner-page learn-page">
       <PlannerNavigation current="Learn Finance" showCurrency />
-      <header className="learn-hero">
+      <header className="learn-hero page-banner">
         <div>
           <h1>
-            Money words.
-            <br />
-            <em>Made simple.</em>
+            Money words. <em>Made simple.</em>
           </h1>
           <p>Move a slider. See what changes. Learn one idea at a time.</p>
-          <a href="#term-library">
-            Looking for a word? Find it below <span aria-hidden="true">↓</span>
-          </a>
         </div>
         <div className="learn-welcome-art">
           <MoneyScene topic="sip" playing={false} />
-          
         </div>
       </header>
+      <nav className="learn-jumps" aria-label="Learn Finance sections">
+        <a href="#financial-planning">Financial planning guide ↓</a>
+        <a href="#term-library">Finance dictionary ↓</a>
+      </nav>
       <section className="learn-playground" aria-labelledby="learn-play-title">
         <div className="learn-section-heading">
           <h2 id="learn-play-title">Interactive lessons</h2>
@@ -471,6 +470,7 @@ export function LearnPage() {
           </a>
         </div>
       </section>
+      <FinancialPlanningGuide />
       <section
         className="learn-library"
         id="term-library"

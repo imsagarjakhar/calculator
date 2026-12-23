@@ -1,3 +1,4 @@
+import { BannerArt } from "../components/BannerArt";
 import { useEffect, useState } from "react";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import {
@@ -96,13 +97,13 @@ export function CurrencyPage() {
   return (
     <main className="planner-page currency-page">
       <PlannerNavigation current="Currency converter" />
-      <header className="currency-hero">
-        <p className="currency-eyebrow">Across borders. In perspective.</p>
-        <h1>
-          A different currency.
-          <br />A clear comparison.
-        </h1>
-        <p>Convert money using the latest published reference rates.</p>
+      <header className="currency-hero page-banner">
+        <div>
+          <p className="currency-eyebrow">Across borders. In perspective.</p>
+          <h1>A different currency. A clear comparison.</h1>
+          <p>Convert money using the latest published reference rates.</p>
+        </div>
+        <BannerArt kind="exchange" />
       </header>
       <section className="currency-card" aria-label="Currency converter">
         <div className="currency-card-top">

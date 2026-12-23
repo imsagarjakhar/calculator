@@ -30,86 +30,12 @@ body nav.retirement-nav a[aria-current="page"] {
   color: light-dark(#162011, #162011);
   border-color: transparent;
 }
-html body .planner-page .planner-header.projection-heading.retirement-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(170px, 24%, 260px);
-  align-items: center;
-  margin: 0 0 16px;
-  padding: 12px clamp(16px, 2.2vw, 34px);
-  gap: 0 14px;
-  min-height: 0;
-}
-html body .planner-page .retirement-heading .planner-header-copy {
-  max-width: none;
-  min-width: 0;
-}
-html body .planner-page .retirement-heading.planner-header h1 {
-  font: 720 clamp(23px, 2.55vw, 40px) / 1.12 var(--font-ui);
-  letter-spacing: -0.045em;
-  margin: 0;
-  max-width: none;
-}
-html body .planner-page .retirement-heading.planner-header h1 br {
-  display: none;
-}
-html body .planner-page .retirement-heading.planner-header h1 em {
-  margin-left: 0.22em;
-  color: var(--lime);
-}
-html
-  body
-  .planner-page
-  .retirement-heading.planner-header
-  .planner-header-description {
-  display: block;
-  color: var(--studio-muted);
-  font: 400 14px/1.4 var(--font-ui);
-  margin: 9px 0 0;
-}
-html
-  body
-  .planner-page
-  .retirement-heading
-  :is(.eyebrow, .planner-header-badge) {
-  display: none;
-}
-.retirement-heading .planner-header-status {
-  grid-column: 1/-1;
-}
-.retirement-heading #bucketSave.planner-header-status {
+#bucketSave.planner-header-status {
   color: var(--studio-muted);
   font-size: 12px;
-  padding-top: 6px;
-  margin-top: 0;
+  margin: -5px 0 10px;
 }
 
-.retirement-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 122px;
-  background: radial-gradient(ellipse at 50% 62%, #add09c52, transparent 69%);
-}
-@media (max-width: 600px) {
-  html
-    body
-    .planner-page
-    .planner-header.projection-heading.retirement-heading {
-    grid-template-columns: minmax(0, 1fr) 29%;
-    padding: 15px 12px;
-    gap: 0 5px;
-  }
-  html body .planner-page .retirement-heading.planner-header h1 {
-    font-size: clamp(19px, 5vw, 23px);
-  }
-  html
-    body
-    .planner-page
-    .retirement-heading.planner-header
-    .planner-header-description {
-    display: none;
-  }
-}
 @media print {
   body nav.retirement-nav,
   .retirement-art {

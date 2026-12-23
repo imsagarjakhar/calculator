@@ -1,3 +1,4 @@
+import { BannerArt } from "../components/BannerArt";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import { useEffect, useState } from "react";
 import { categories } from "../calculators/catalog";
@@ -384,10 +385,13 @@ export function CalculatorsPage() {
       <PlannerNavigation current={calc?.title ?? "Calculators"} parent={calc ? {label:"All calculators",href:"#directory"} : undefined} />
       {calc ? (
         <>
-          <div className="ledger-hero">
-            <span>{category?.name}</span>
-            <h1 tabIndex={-1}>{calc.title}</h1>
-            <p>{calc.description}</p>
+          <div className="ledger-hero page-banner">
+            <div>
+              <span>{category?.name}</span>
+              <h1 tabIndex={-1}>{calc.title}</h1>
+              <p>{calc.description}</p>
+            </div>
+            <BannerArt kind="calculator" />
           </div>
           {calc.id === "rent-receipt" ? (
             <RentReceipt />
@@ -397,7 +401,7 @@ export function CalculatorsPage() {
         </>
       ) : (
         <>
-          <div className="ledger-hero ledger-library-hero">
+          <div className="ledger-hero ledger-library-hero page-banner">
             <div>
               <h1 tabIndex={-1}>Calculator library</h1>
               <p>
@@ -405,12 +409,13 @@ export function CalculatorsPage() {
                 question or plan the cost of everyday life.
               </p>
             </div>
-            <nav className="ledger-shortcuts" aria-label="Calculator shortcuts">
-              <a href="#sip">Project a SIP</a>
-              <a href="#old-vs-new-tax-regime">Compare tax regimes</a>
-              <a href="#home-loan-emi">Estimate a home loan EMI</a>
-            </nav>
+            <BannerArt kind="calculator" />
           </div>
+          <nav className="ledger-shortcuts" aria-label="Calculator shortcuts">
+            <a href="#sip">Project a SIP</a>
+            <a href="#old-vs-new-tax-regime">Compare tax regimes</a>
+            <a href="#home-loan-emi">Estimate a home loan EMI</a>
+          </nav>
           <div className="studio-directory-layout">
             <aside className="ledger-filters">
               <label>

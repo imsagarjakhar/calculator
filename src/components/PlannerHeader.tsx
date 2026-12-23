@@ -1,3 +1,4 @@
+import { BannerArt } from "./BannerArt";
 import { RetirementArtwork, RetirementNavigation } from "./Retirement";
 import type { ReactNode } from "react";
 import {
@@ -39,7 +40,7 @@ export function PlannerHeader({
       {retirement && <RetirementNavigation current={retirement} />}
       <header
         className={
-          "planner-header projection-heading" +
+          "planner-header projection-heading page-banner" +
           (retirement ? " retirement-heading" : "") +
           (kind === "survival" ? " survival-header" : "")
         }
@@ -72,17 +73,11 @@ export function PlannerHeader({
         </div>
 
         {retirement && <RetirementArtwork current={retirement} />}
-        {children}
-        {kind === "custom" && (
-          <div className="planner-example">
-            <span data-example-hint role="status">
-              Enter your amounts or try an example.
-            </span>
-            <button type="button" data-example-load>
-              Load example plan
-            </button>
-          </div>
+        {(kind === "custom" || kind === "budget" || kind === "loan") && (
+          <BannerArt kind={kind} />
         )}
+        {children}
+
         {/* Older planner controllers read and restore this form field by ID. */}
         {!controls && (
           <div className="planner-currency" hidden>
@@ -99,18 +94,28 @@ export function PlannerHeader({
             </select>
           </div>
         )}
-        {config.statuses.map((status) => (
-          <p
-            key={status.id}
-            id={status.id}
-            className="planner-header-status helper"
-            role="status"
-            aria-live="polite"
-          >
-            {status.text}
-          </p>
-        ))}
       </header>
+      {config.statuses.map((status) => (
+        <p
+          key={status.id}
+          id={status.id}
+          className="planner-header-status helper"
+          role="status"
+          aria-live="polite"
+        >
+          {status.text}
+        </p>
+      ))}
+      {kind === "custom" && (
+        <div className="planner-example">
+          <span data-example-hint role="status">
+            Enter your amounts or try an example.
+          </span>
+          <button type="button" data-example-load>
+            Load example plan
+          </button>
+        </div>
+      )}
     </>
   );
 }

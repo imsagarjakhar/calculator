@@ -8,9 +8,11 @@ test("home currency follows every planner and all authored examples", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
   await page.getByLabel("Your currency", { exact: true }).selectOption("USD");
+  await page.locator(".home-guide-link").click();
   await expect(page.locator(".planning-example")).toContainText("$50,000");
   await expect(page.locator(".planning-steps")).toContainText("$100,000");
   await expect(page.locator(".planning-guide")).not.toContainText("₹");
+  await page.goto(base);
   // SPA navigation must update already-mounted uncontrolled planner controllers.
   await page.locator(".growth-choice").click();
   await expect(
@@ -45,6 +47,7 @@ test("home currency follows every planner and all authored examples", async ({
   await expect(page.getByLabel("Your currency", { exact: true })).toHaveValue(
     "SAR",
   );
+  await page.locator(".home-guide-link").click();
   await expect(page.locator(".planning-example")).toContainText("SAR");
   await expect(page.locator(".planning-example")).not.toContainText("₹");
   await page.reload();
@@ -66,7 +69,7 @@ test("currency choice still works when browser storage is unavailable", async ({
   );
   await page.goto(base);
   await page.getByLabel("Your currency", { exact: true }).selectOption("EUR");
-  await expect(page.locator(".planning-example")).toContainText("€50,000");
+  await expect(page.locator(".inv-balance strong")).toContainText("€");
   await page.locator(".growth-choice").click();
   await expect(
     page.locator("#growthScreen .planner-currency select"),

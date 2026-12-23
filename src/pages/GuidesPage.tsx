@@ -1,3 +1,4 @@
+import { BannerArt } from "../components/BannerArt";
 import { useState } from "react";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import { plannerHref } from "../runtime/routes";
@@ -27,40 +28,43 @@ export function GuidesPage() {
   return (
     <main className="planner-page worked-guides">
       <PlannerNavigation current="Worked examples" showCurrency />
-      <header className="worked-guide-hero">
-        <p className="worked-kicker">THE NUMBERS, EXPLAINED</p>
-        <h1>Five money questions. Worked through.</h1>
-        <p>
-          See what goes in, what comes out, and what a calculator result can
-          actually tell you.
-        </p>
-        <div className="worked-guide-meta">
-          <span>
-            By {publisher.name} · Examples checked{" "}
-            <time dateTime={examplesChecked}>29 October 2026</time>
-          </span>
-          <label>
-            Your currency{" "}
-            <select
-              aria-label="Guide currency"
-              value={currency}
-              onChange={(e) => selectCurrency(e.target.value)}
-            >
-              {currencies.map(([code, symbol]) => (
-                <option key={code} value={code}>
-                  {code} — {symbol}
-                </option>
-              ))}
-            </select>
-          </label>
+      <header className="worked-guide-hero page-banner">
+        <div>
+          <p className="worked-kicker">THE NUMBERS, EXPLAINED</p>
+          <h1>Five money questions. Worked through.</h1>
+          <p>
+            See what goes in, what comes out, and what a calculator result can
+            actually tell you.
+          </p>
         </div>
-        <p className="worked-note">
-          All amounts are invented illustrations in your selected currency, not
-          currency conversions or product recommendations. The examples explain
-          arithmetic; they do not establish a suitable return, withdrawal rate
-          or investment for you.
-        </p>
+        <BannerArt kind="notes" />
       </header>
+      <div className="worked-guide-meta">
+        <span>
+          By {publisher.name} · Examples checked{" "}
+          <time dateTime={examplesChecked}>29 October 2026</time>
+        </span>
+        <label>
+          Your currency{" "}
+          <select
+            aria-label="Guide currency"
+            value={currency}
+            onChange={(e) => selectCurrency(e.target.value)}
+          >
+            {currencies.map(([code, symbol]) => (
+              <option key={code} value={code}>
+                {code} — {symbol}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p className="worked-note">
+        All amounts are invented illustrations in your selected currency, not
+        currency conversions or product recommendations. The examples explain
+        arithmetic; they do not establish a suitable return, withdrawal rate or
+        investment for you.
+      </p>
       <nav className="worked-guide-index" aria-label="Worked examples">
         {guideChapters.map((chapter, i) => (
           <a key={chapter.id} href={`#${chapter.id}`}>

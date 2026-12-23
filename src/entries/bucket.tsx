@@ -1,6 +1,5 @@
 import { normalizePlannerUrl } from "../runtime/routes";
-import { createRoot } from "react-dom/client";
-import { AppBoundary } from "../components/AppBoundary";
+import { mountPage } from "../runtime/mountPage";
 import { BucketPage } from "../pages/BucketPage";
 import "../../bkp/custom-plan.css";
 import "../../bkp/chart-hover.css";
@@ -11,8 +10,4 @@ import "../styles/design-system.css";
 import "../styles/money-studio.css";
 import "../styles/midnight.css";
 normalizePlannerUrl();
-createRoot(document.getElementById("root")!).render(
-  <AppBoundary>
-    <BucketPage />
-  </AppBoundary>,
-);
+mountPage(<BucketPage />);

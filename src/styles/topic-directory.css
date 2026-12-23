@@ -1,111 +1,287 @@
-#homeScreen .topic-directory {
-  color: #192c21;
-  text-align: left;
-  border-top: 1px solid #c7d1bd;
-  padding: 22px 0;
-  margin: 0 0 32px;
-}
-.topic-directory h2 {
-  margin: 0 0 20px;
-  font: 740 clamp(2rem, 4vw, 3.6rem) / 1 var(--font-ui);
-  letter-spacing: -0.06em;
-}
-.topic-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-.topic-tile {
+.journey-lockup {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
-  border-radius: 16px;
-  border: 1px solid #cfd9c8;
-  background: #fffefa;
+}
+html body .journey-header .menu-trigger {
+  display: none;
+}
+html body .journey-header .site-menu {
+  display: grid;
+  gap: 15px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.site-menu .menu-section {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+html body .journey-header .site-menu .menu-section > span {
+  display: block;
+  margin: 10px 10px 6px;
+  color: var(--studio-muted);
+  font:
+    600 11px/1.25 Consolas,
+    monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+html body .journey-header .site-menu details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+html body .journey-header .site-menu :is(a, summary) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  min-height: 40px;
+  box-sizing: border-box;
+  color: var(--studio-muted);
+  font: 550 14px/1.35 var(--font-ui);
+  letter-spacing: normal;
+  cursor: pointer;
+  list-style: none;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+.site-menu svg,
+#planners svg {
+  flex: none;
+}
+.site-menu summary::-webkit-details-marker {
+  display: none;
+}
+html body .journey-header .site-menu summary::before {
+  display: none;
+}
+html body .journey-header .site-menu summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  background: none;
+  position: static;
+  border-radius: 0;
+}
+html body .journey-header .site-menu details[open] summary::after {
+  transform: rotate(45deg);
+}
+html body .journey-header .site-menu details a {
+  margin: 2px 0 2px 18px;
+  padding-left: 18px;
+  font-size: 13px;
+  min-height: 35px;
+  border-left: 1px solid var(--studio-rule);
+  border-radius: 0 7px 7px 0;
+}
+html body .journey-header .site-menu :is(a, summary):hover,
+html
+  body
+  .journey-header
+  .site-menu
+  :is(a[aria-current], details:has([aria-current]) summary) {
+  color: var(--lime);
+  background: var(--studio-tint);
+}
+html body .journey-header .site-menu details a[aria-current] {
+  border-color: currentColor;
+  background: none;
+}
+html body .journey-header .menu-drawer {
+  box-sizing: border-box;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(310px, 88vw);
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-right: 1px solid var(--studio-rule);
+  padding: 12px 16px max(20px, env(safe-area-inset-bottom));
+  border-radius: 0;
+  background: var(--sidebar);
+  color: var(--studio-ink);
+  overscroll-behavior: contain;
+}
+.menu-drawer::backdrop {
+  background: #050c19aa;
+  backdrop-filter: blur(3px);
+}
+body:has(.menu-drawer[open]) {
   overflow: hidden;
 }
-.topic-art {
-  display: grid;
-  place-items: center;
-  height: 82px;
-  background: #e1ead5;
-}
-.topic-art.sand {
-  background: #f2e0ba;
-}
-.topic-art.mint {
-  background: #dceae4;
-}
-.topic-art .tool-scene {
-  height: 70px;
-  width: auto;
-}
-.topic-copy {
-  padding: 18px;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.topic-copy h3 {
-  font: 700 clamp(1.25rem, 2vw, 1.5rem) / 1.18 var(--font-ui);
-  letter-spacing: -0.035em;
-  color: inherit;
-  margin: 0;
-}
-.topic-copy p {
-  font: 400 0.875rem/1.5 var(--font-ui);
-  color: #455549;
-  margin: 9px 0 14px;
-  max-width: 57ch;
-}
-.topic-links {
-  display: flex;
-  flex-direction: column;
-  margin-top: auto;
-}
-#homeScreen .topic-links a {
+.menu-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: 44px;
-  box-sizing: border-box;
-  color: #205d3c;
-  font: 600 0.875rem/1.35 var(--font-ui);
-  background: transparent;
-  border: 0;
-  border-top: 1px solid #d6dfcf;
-  border-radius: 0;
-  padding: 8px 4px;
+  font: 700 17px var(--font-ui);
+  border-bottom: 1px solid var(--studio-rule);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+html body .journey-header :is(.menu-heading button, .menu-trigger) {
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid var(--studio-rule);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  font-size: 22px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+@media (width < 1180px) {
+  html body .journey-header .menu-trigger {
+    display: grid;
+  }
+  html body .journey-header .journey-bottom {
+    display: none;
+  }
+  html body .journey-header .site-menu :is(summary, a) {
+    min-height: 44px;
+  }
+  html body .journey-header .site-menu details a {
+    min-height: 41px;
+  }
+}
+@media (max-width: 390px) {
+  html body .journey-header .journey-brand.home-wordmark {
+    font-size: 14px;
+  }
+  html body .journey-header .journey-brand.home-wordmark svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-drawer[open] {
+    animation: nav-slide 0.18s ease-out;
+  }
+  @keyframes nav-slide {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+}
+#homeScreen #explore {
+  text-align: left;
+  margin: 18px 0 24px;
+  padding: 0;
+}
+#homeScreen .tools-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#homeScreen .home-guide-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--studio-rule);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  font: 600 13px/1.3 var(--font-ui);
   text-decoration: none;
 }
-.topic-arrow {
-  font-size: 1.25rem;
-  line-height: 1;
+#homeScreen .home-guide-link svg {
+  color: var(--lime);
 }
-#homeScreen .topic-links a:is(:hover, :focus-visible) {
-  background: #eff4e9;
+#homeScreen .home-guide-link span {
+  color: var(--studio-muted);
 }
-#homeScreen .topic-links a:focus-visible {
-  outline: 2px solid #205d3c;
-  outline-offset: -2px;
+#homeScreen .home-guide-link:is(:hover, :focus-visible) {
+  background: var(--studio-tint);
+  border-color: var(--lime);
 }
-@media (max-width: 750px) {
-  .topic-grid {
+@media (max-width: 390px) {
+  #homeScreen .home-guide-link {
+    gap: 5px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+#homeScreen #explore h2 {
+  margin: 0;
+  font: 650 18px/1.35 var(--font-ui);
+  letter-spacing: -0.02em;
+  color: var(--studio-ink);
+}
+#homeScreen #planners {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#homeScreen #planners a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-rule);
+  border-radius: 10px;
+  font: 600 14px/1.35 var(--font-ui);
+  text-decoration: none;
+}
+#homeScreen #planners a svg {
+  color: var(--lime);
+}
+#homeScreen #planners a::after {
+  content: "↗";
+  margin-left: auto;
+  color: var(--studio-muted);
+}
+#homeScreen #planners a:hover {
+  border-color: var(--lime);
+  background: var(--studio-tint);
+}
+@media (max-width: 940px) {
+  #homeScreen #planners {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 500px) {
-  .topic-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 540px) {
+  #homeScreen #planners a {
+    padding: 8px;
+    gap: 7px;
+    font-size: 13px;
   }
-  .topic-art {
-    height: 65px;
+  #homeScreen #planners a::after {
+    display: none;
   }
-  .topic-art .tool-scene {
-    height: 60px;
+}
+
+@media (width < 1180px) and (scripting: none) {
+  html body .journey-header .menu-trigger {
+    display: none;
   }
-  .topic-copy {
-    padding: 15px;
+  html body .journey-header .journey-bottom {
+    display: block;
   }
 }

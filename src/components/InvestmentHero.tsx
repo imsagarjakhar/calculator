@@ -1,3 +1,4 @@
+import { BannerArt } from "./BannerArt";
 import { useId, useState, type CSSProperties } from "react";
 import { lessonTimeline } from "../content/financeBasics";
 import { currencyMoney, useCurrency } from "../runtime/currency";
@@ -9,6 +10,7 @@ function Control({
   min,
   max,
   step = 1,
+  limit,
   format,
   change,
 }: {
@@ -17,25 +19,66 @@ function Control({
   min: number;
   max: number;
   step?: number;
+  limit: number;
   format: (n: number) => string;
   change: (n: number) => void;
 }) {
   const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [rangeMax, setRangeMax] = useState(Math.max(max, value));
+  const decimal = step < 1;
+  const valid = (text: string) =>
+    (decimal ? /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/ : /^\d+$/).test(text) &&
+    Number(text) >= min &&
+    Number(text) <= limit;
+  const invalid = draft !== null && !valid(draft);
+  const ceiling = Math.max(value, rangeMax);
+  function edit(text: string) {
+    const raw = text.trim().replace(/,/g, "");
+    setDraft(raw);
+    if (valid(raw)) change(Number(raw));
+  }
   return (
     <div className="inv-control">
       <label htmlFor={id}>{label}</label>
-      <output htmlFor={id}>{format(value)}</output>
+      <div className="inv-entry">
+        <input
+          id={id}
+          type="text"
+          inputMode={decimal ? "decimal" : "numeric"}
+          autoComplete="off"
+          value={draft ?? String(value)}
+          aria-invalid={invalid}
+          aria-describedby={invalid ? id + "-error" : undefined}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={(event) => edit(event.target.value)}
+          onBlur={() => {
+            setDraft(null);
+            setRangeMax(Math.max(max, value));
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !invalid) event.currentTarget.blur();
+          }}
+        />
+        <span aria-hidden="true">{format(value)}</span>
+      </div>
+      {invalid && (
+        <small id={id + "-error"} role="status">
+          {decimal ? "Use up to two decimals" : "Enter a whole number"} from{" "}
+          {format(min)} to {format(limit)}. Showing {format(value)}.
+        </small>
+      )}
       <input
-        id={id}
+        aria-label={"Adjust " + label.toLowerCase()}
         type="range"
         min={min}
-        max={max}
+        max={ceiling}
         step={step}
         value={value}
         aria-valuetext={format(value)}
         style={
           {
-            "--progress": ((value - min) / (max - min)) * 100 + "%",
+            "--progress": ((value - min) / (ceiling - min)) * 100 + "%",
           } as CSSProperties
         }
         onChange={(e) => change(+e.target.value)}
@@ -73,11 +116,14 @@ export function InvestmentHero() {
   const depleted = sip ? undefined : rows.find((row) => row.balance === 0);
   return (
     <section className="investment-hero" aria-label="SIP and SWP calculator">
-      <div className="inv-heading">
-        <span>Overview</span>
-        <h1 id="welcomeTitle" tabIndex={-1}>
-          {sip ? "Invest monthly." : "Withdraw monthly."}
-        </h1>
+      <div className="inv-heading page-banner">
+        <div>
+          <span>Overview</span>
+          <h1 id="welcomeTitle" tabIndex={-1}>
+            {sip ? "Invest monthly." : "Withdraw monthly."}
+          </h1>
+        </div>
+        <BannerArt kind="chart" />
       </div>
       <div className="inv-inputs">
         <div className="mid-settings">
@@ -100,19 +146,20 @@ export function InvestmentHero() {
             <Control
               label="Starting balance"
               value={capital}
-              min={1000}
+              min={1}
               max={1000000}
-              step={1000}
+              limit={999999999999}
               format={money}
               change={setCapital}
             />
           )}
           <Control
+            key={mode}
             label={sip ? "Monthly investment" : "Monthly withdrawal"}
             value={sip ? deposit : withdrawal}
             min={0}
             max={20000}
-            step={100}
+            limit={999999999999}
             format={money}
             change={sip ? setDeposit : setWithdrawal}
           />
@@ -121,7 +168,8 @@ export function InvestmentHero() {
             value={rate}
             min={0}
             max={20}
-            step={0.5}
+            step={0.01}
+            limit={100}
             format={(n) => n + "%"}
             change={setRate}
           />
@@ -130,6 +178,7 @@ export function InvestmentHero() {
             value={years}
             min={1}
             max={40}
+            limit={100}
             format={(n) => n + (n === 1 ? " year" : " years")}
             change={setYears}
           />

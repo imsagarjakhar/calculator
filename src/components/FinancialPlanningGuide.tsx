@@ -1,13 +1,23 @@
+import { useEffect, useRef } from "react";
 import { ToolScene } from "./ToolScene";
 import { plannerHref } from "../runtime/routes";
 import { currencyMoney, useCurrency } from "../runtime/currency";
 import "../styles/planning-guide.css";
 
 export function FinancialPlanningGuide() {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#financial-planning") return;
+    const frame = requestAnimationFrame(() =>
+      section.current?.scrollIntoView({ behavior: "instant" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const currency = useCurrency();
   const money = (n: number) => currencyMoney(n, currency);
   return (
     <section
+      ref={section}
       id="financial-planning"
       className="planning-guide planning-guide--compact"
       aria-labelledby="financialPlanningTitle"

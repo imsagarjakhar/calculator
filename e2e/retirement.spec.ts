@@ -20,10 +20,10 @@ test("Retirement navigation keeps saved FIRE inputs and Reset restores defaults"
   ]) {
     await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === base + path + "/");
-    const sidebar = page.locator(".mid-workspace:visible");
+    const sidebar = page.locator(".site-menu:visible");
     if (await sidebar.count()) {
-      await expect(sidebar.locator("[aria-current]")).toHaveText("Retirement");
-      await expect(sidebar.getByRole("link", { name: /Buckets|Savings lifespan/ })).toHaveCount(0);
+      await expect(sidebar.locator("details[open] summary")).toHaveText("Retirement");
+      await expect(sidebar.locator("[aria-current]")).toHaveAttribute("href",base+path+"/");
     }
     await expect(nav.locator('[aria-current="page"]')).toHaveText(name);
     await expect(page.locator(".retirement-art:visible")).toHaveCount(1);

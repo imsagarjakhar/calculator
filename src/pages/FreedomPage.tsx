@@ -26,12 +26,28 @@ const panels = [
   ["schedule", "Schedule"],
 ] as const;
 
-function PlanTabs({ children }: { children: ReactNode[] }) {
+const detailPanels = [
+  ["breakdown", "Breakdown"],
+  ["longevity", "Longevity"],
+  ["calculation", "Calculation"],
+] as const;
+
+function PlanTabs({
+  children,
+  panels: tabs = panels,
+}: {
+  children: ReactNode[];
+  panels?: readonly (readonly [string, string])[];
+}) {
   const [active, setActive] = useState(0);
   return (
     <>
-      <div className="freedom-tabs" role="tablist" aria-label="Plan details">
-        {panels.map(([id, title], index) => (
+      <div
+        className="freedom-tabs"
+        role="tablist"
+        aria-label={tabs === panels ? "Plan details" : "Estimate details"}
+      >
+        {tabs.map(([id, title], index) => (
           <button
             type="button"
             role="tab"
@@ -42,7 +58,7 @@ function PlanTabs({ children }: { children: ReactNode[] }) {
             tabIndex={active === index ? 0 : -1}
             onClick={() => setActive(index)}
             onKeyDown={(event) => {
-              const count = panels.length;
+              const count = tabs.length;
               const next = {
                 ArrowRight: (index + 1) % count,
                 ArrowLeft: (index + count - 1) % count,
@@ -67,7 +83,7 @@ function PlanTabs({ children }: { children: ReactNode[] }) {
           </button>
         ))}
       </div>
-      {panels.map(([id], index) => (
+      {tabs.map(([id], index) => (
         <div
           role="tabpanel"
           key={id}
@@ -391,32 +407,43 @@ export const FreedomPage = memo(function FreedomPage() {
                   aria-haspopup="dialog"
                   aria-controls="retirementCost"
                 >
-                  Breakdown ↗
+                  Details ↗
                 </button>
               </div>
               <div id="freedomOutput" aria-live="polite"></div>
               <dialog id="retirementCost" aria-labelledby="breakdownHeading">
                 <div className="fund-top">
-                  <h2 id="breakdownHeading">Retirement breakdown</h2>
+                  <h2 id="breakdownHeading">Retirement details</h2>
                   <form method="dialog">
                     <button aria-label="Close breakdown">×</button>
                   </form>
                 </div>
                 <p id="breakdownAssumptions" className="helper" />
-                <div id="popupTarget" className="fund-target" />
-                <dl id="retirementCostRows" />
-                <label className="impact-switch">
-                  <span>
-                    Include future expenses
-                    <small id="impactHint" />
-                  </span>
-                  <input id="includeFuture" type="checkbox" role="switch" />
-                </label>
-                <div id="impactAge" aria-live="polite" />
-                <p className="helper">
-                  Amounts are in today’s money. Changing this preview leaves
-                  your saved plan unchanged.
-                </p>
+                <PlanTabs panels={detailPanels}>
+                  <section>
+                    <div id="popupTarget" className="fund-target" />
+                    <dl id="retirementCostRows" />
+                    <label className="impact-switch">
+                      <span>
+                        Include future expenses
+                        <small id="impactHint" />
+                      </span>
+                      <input id="includeFuture" type="checkbox" role="switch" />
+                    </label>
+                    <div id="impactAge" aria-live="polite" />
+                    <p className="helper">
+                      Amounts are in today’s money. Changing this preview leaves
+                      your saved plan unchanged.
+                    </p>
+                  </section>
+                  <section id="planLongevity" />
+                  <section>
+                    <div id="projectionFigures" />
+                    <h3>What if assumptions change?</h3>
+                    <div id="detailScenarios" className="freedom-scenarios" />
+                    <div id="estimateGuide" />
+                  </section>
+                </PlanTabs>
               </dialog>
             </section>
             <PlanTabs>
@@ -519,7 +546,7 @@ export const FreedomPage = memo(function FreedomPage() {
             </PlanTabs>
           </div>
         </div>
-        <details className="card">
+        <details className="card" id="estimateMethod">
           <summary>How this estimate works</summary>
           <p>
             Cover expenses checks each possible retirement month. Your SIP stops

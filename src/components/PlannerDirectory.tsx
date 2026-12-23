@@ -1,157 +1,236 @@
+import { useId, useSyncExternalStore, type RefObject } from "react";
 import { plannerHref, type PlannerRoute } from "../runtime/routes";
-import { ToolScene } from "./ToolScene";
 import "../styles/topic-directory.css";
 
-type TopicLink = {
+const icons = {
+  growth: "M3 4v16h18M6 15l5-5 4 3 6-8m-6 0h6v6",
+  retirement: "M3 20h18M4 10h16M3 7l9-4 9 4M6 10v7m6-7v7m6-7v7",
+  salary: "M3 6h18v14H3zM3 6l13-4 1 4m4 5h-6v4h6",
+  loan: "M2 10l10-8 10 8M5 8v13h14V8M10 21v-7h4v7",
+  monthly: "M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M7 15h3",
+  tools: "M5 2h14v20H5zM8 6h8M9 11h.1m5 0h.1M9 16h.1m5 0h.1",
+  markets:
+    "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20",
+  exchange: "M3 7h17l-4-4M21 17H4l4 4",
+  learn: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+  guides: "M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h4",
+  blog: "M3 4h18v16H3zM7 8h10M7 12h4m-4 4h4m3-4h3v4h-3z",
+};
+type Link = {
   label: string;
   route: PlannerRoute;
   hash?: string;
   className?: string;
 };
-type Topic = {
-  name: string;
-  scene: string;
-  tone: string;
-  description: string;
-  links: TopicLink[];
-};
-
-const topics: Topic[] = [
+type Item = { icon: keyof typeof icons } & (
+  | Link
+  | { label: string; children: Link[] }
+);
+const sections: { title: string; items: Item[] }[] = [
   {
-    name: "Investment",
-    scene: "growth",
-    tone: "sage",
-    description:
-      "See how monthly contributions build over time and follow the markets you invest in.",
-    links: [
+    title: "Workspace",
+    items: [
+      { label: "Investment Planner", route: "growth", icon: "growth" },
       {
-        label: "SIP growth planner",
-        route: "growth",
-        className: "growth-choice",
+        label: "Retirement",
+        icon: "retirement",
+        children: [
+          { label: "FIRE", route: "freedom" },
+          { label: "Bucket strategy", route: "bucket-plan" },
+          {
+            label: "Savings lifespan",
+            route: "survival",
+            className: "survival-choice",
+          },
+        ],
       },
+      { label: "Salary planning", route: "salary-budget", icon: "salary" },
       {
-        label: "Global markets",
+        label: "Loan repayment",
+        icon: "loan",
+        children: [
+          { label: "Loan payoff planner", route: "loan-payoff" },
+          {
+            label: "Home loan EMI",
+            route: "all-calculators",
+            hash: "#home-loan-emi",
+          },
+        ],
+      },
+      { label: "Monthly plan", route: "custom-plan", icon: "monthly" },
+    ],
+  },
+  {
+    title: "Tools",
+    items: [
+      { label: "All calculators", route: "all-calculators", icon: "tools" },
+      {
+        label: "Global Markets",
         route: "markets",
+        icon: "markets",
         className: "markets-choice",
       },
-    ],
-  },
-  {
-    name: "Retirement",
-    scene: "freedom",
-    tone: "sand",
-    description:
-      "Set an income goal, then plan which savings to draw from and when.",
-    links: [
-      { label: "Custom Retirement Plan", route: "freedom" },
-      { label: "Bucket Strategy", route: "bucket-plan" },
       {
-        label: "Withdrawal planner",
-        route: "survival",
-        className: "survival-choice",
-      },
-    ],
-  },
-  {
-    name: "Learning & Blog",
-    scene: "vlog",
-    tone: "mint",
-    description:
-      "Understand a finance term, work through an example or read a fresh perspective.",
-    links: [
-      { label: "Learn finance", route: "learn" },
-      { label: "Worked examples", route: "guides" },
-      {
-        label: "Blog",
-        route: "home",
-        hash: "#vlogs",
-        className: "vlog-choice",
-      },
-    ],
-  },
-  {
-    name: "Calculators & Currency Converter",
-    scene: "currency",
-    tone: "sage",
-    description:
-      "Find a calculator for a specific question or convert an amount between currencies.",
-    links: [
-      { label: "All calculators", route: "all-calculators" },
-      {
-        label: "Currency converter",
+        label: "Convert currency",
         route: "currency-converter",
+        icon: "exchange",
         className: "currency-choice",
       },
     ],
   },
   {
-    name: "Loan Repayment",
-    scene: "loan",
-    tone: "sand",
-    description:
-      "Compare repayment schedules and see what an extra payment could save.",
-    links: [
-      { label: "Loan payoff planner", route: "loan-payoff" },
-      {
-        label: "Home loan EMI",
-        route: "all-calculators",
-        hash: "#home-loan-emi",
-      },
-    ],
-  },
-  {
-    name: "Salary Planning",
-    scene: "salary",
-    tone: "mint",
-    description:
-      "Split take-home pay between bills, spending and savings before your next payday.",
-    links: [
-      { label: "Salary Plan", route: "salary-budget" },
-      {
-        label: "Monthly plan",
-        route: "custom-plan",
-        className: "custom-choice",
-      },
+    title: "Learning",
+    items: [
+      { label: "Learn Finance", route: "learn", icon: "learn" },
+      { label: "Worked examples", route: "guides", icon: "guides" },
+      { label: "Blog", route: "home", hash: "#vlogs", icon: "blog" },
     ],
   },
 ];
-
-export function ExploreDirectory() {
+function Icon({ name }: { name: keyof typeof icons }) {
   return (
-    <section
-      id="explore"
-      className="topic-directory tool-directory"
-      aria-labelledby="explore-title"
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
-      <h2 id="explore-title">Explore money</h2>
-      <div className="topic-grid" id="planners">
-        {topics.map(({ name, scene, tone, description, links }) => (
-          <article className="topic-tile" key={name}>
-            <div className={"topic-art " + tone}>
-              <ToolScene kind={scene} />
-            </div>
-            <div className="topic-copy">
-              <h3>{name}</h3>
-              <p>{description}</p>
-              <div className="topic-links">
-                {links.map(({ label, route, hash, className }) => (
-                  <a
-                    key={label}
-                    className={className}
-                    href={plannerHref(route) + (hash ?? "")}
-                    data-screen={
-                      route === "growth" || route === "survival"
-                        ? route
-                        : undefined
-                    }
-                  >
-                    <span>{label}</span>
-                    <span aria-hidden="true" className="topic-arrow">→</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </article>
+      <path d={icons[name]} />
+    </svg>
+  );
+}
+const compact = () => window.matchMedia("(width < 1180px)");
+function subscribe(listener: () => void) {
+  const media = compact();
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+}
+
+export function PlannerMenu({
+  locationKey,
+  drawer,
+}: {
+  locationKey: string;
+  drawer: RefObject<HTMLDialogElement | null>;
+}) {
+  const mobile = useSyncExternalStore(
+    subscribe,
+    () => compact().matches,
+    () => false,
+  );
+  const group = useId();
+  const active = ({ route, hash }: Link) =>
+    hash
+      ? locationKey === plannerHref(route) + hash
+      : locationKey.split("#")[0] === plannerHref(route) &&
+        !locationKey.endsWith("#home-loan-emi");
+  function link(item: Link, icon?: keyof typeof icons) {
+    return (
+      <a
+        key={item.label}
+        className={item.className}
+        href={plannerHref(item.route) + (item.hash ?? "")}
+        aria-current={active(item) ? "page" : undefined}
+        onClick={() => drawer.current?.close()}
+      >
+        {icon && <Icon name={icon} />}
+        {item.label}
+      </a>
+    );
+  }
+  const nav = (
+    <nav className="site-menu" aria-label="Main navigation" key={locationKey}>
+      {sections.map(({ title, items }) => (
+        <div className="menu-section" key={title}>
+          <span>{title}</span>
+          {items.map((item) =>
+            "children" in item ? (
+              <details
+                key={item.label}
+                name={group}
+                open={item.children.some(active)}
+              >
+                <summary>
+                  <Icon name={item.icon} />
+                  {item.label}
+                </summary>
+                {item.children.map((child) => link(child))}
+              </details>
+            ) : (
+              link(item, item.icon)
+            ),
+          )}
+        </div>
+      ))}
+    </nav>
+  );
+  return mobile ? (
+    <dialog
+      className="menu-drawer"
+      ref={drawer}
+      aria-label="Navigation"
+      onClick={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          event.clientX > event.currentTarget.getBoundingClientRect().right
+        )
+          event.currentTarget.close();
+      }}
+    >
+      <div className="menu-heading">
+        Financial AI Planner
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => drawer.current?.close()}
+        >
+          ×
+        </button>
+      </div>
+      {nav}
+    </dialog>
+  ) : (
+    <div className="journey-bottom">{nav}</div>
+  );
+}
+
+const shortcuts = [
+  ["Investment Planner", "growth", "growth", "growth-choice"],
+  ["Salary Plan", "salary-budget", "salary", ""],
+  ["Loan payoff planner", "loan-payoff", "loan", ""],
+  ["Monthly plan", "custom-plan", "monthly", "custom-choice"],
+] as const;
+export function PopularTools() {
+  return (
+    <section id="explore" aria-labelledby="explore-title">
+      <div className="tools-heading">
+        <h2 id="explore-title">Popular tools</h2>
+        <a
+          className="home-guide-link"
+          href={plannerHref("learn") + "#financial-planning"}
+          title="Financial planning in 6 steps, including a 50/30/20 budget example"
+        >
+          <Icon name="learn" />
+          6-step planning guide
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div id="planners">
+        {shortcuts.map(([title, route, icon, cls]) => (
+          <a
+            key={route}
+            className={cls}
+            href={plannerHref(route)}
+            data-screen={route === "growth" ? route : undefined}
+          >
+            <Icon name={icon} />
+            {title}
+          </a>
         ))}
       </div>
     </section>

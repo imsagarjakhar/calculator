@@ -985,21 +985,21 @@ body {
 #homeScreen .money-shortcuts strong {
   grid-column: 2;
 }
-#homeScreen .planning-steps {
+#financial-planning .planning-steps {
   gap: 12px;
 }
-#homeScreen .planning-steps > li {
+#financial-planning .planning-steps > li {
   border: 1px solid #d9ddcf;
   background: #fffefa;
   border-radius: 14px;
   padding: 0 14px;
 }
-#homeScreen .planning-steps summary {
+#financial-planning .planning-steps summary {
   align-items: center;
   gap: 10px;
   position: relative;
 }
-#homeScreen .planning-steps summary::before {
+#financial-planning .planning-steps summary::before {
   font: 650 0.75rem var(--font-ui);
   flex-basis: auto;
   position: absolute;
@@ -1007,16 +1007,16 @@ body {
   top: 9px;
   color: #4c6853;
 }
-#homeScreen .planning-steps .tool-scene {
+#financial-planning .planning-steps .tool-scene {
   width: 52px;
   height: 48px;
   background: #edf2e5;
   border-radius: 10px;
 }
-#homeScreen .planning-steps li:nth-child(even) .tool-scene {
+#financial-planning .planning-steps li:nth-child(even) .tool-scene {
   background: #f6ead2;
 }
-#homeScreen .planning-step-detail {
+#financial-planning .planning-step-detail {
   padding: 0 4px 17px;
 }
 @media (max-width: 640px) {
@@ -1026,38 +1026,38 @@ body {
   #homeScreen .tool-scene-cover .tool-scene {
     height: 78px;
   }
-  #homeScreen .planning-steps .tool-scene {
+  #financial-planning .planning-steps .tool-scene {
     width: 42px;
     height: 42px;
   }
 }
-#homeScreen .planning-example {
+#financial-planning .planning-example {
   background: linear-gradient(120deg, #fffdf6 45%, #e5edd7);
   border: 1px solid #cbd6bf;
   border-radius: 17px;
 }
-#homeScreen .planning-example-heading h3 {
+#financial-planning .planning-example-heading h3 {
   font-weight: 710;
   letter-spacing: -0.045em;
 }
-#homeScreen .planning-budget-bar {
+#financial-planning .planning-budget-bar {
   height: 16px;
   border-radius: 10px;
 }
-#homeScreen .planning-budget-split {
+#financial-planning .planning-budget-split {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-#homeScreen .planning-budget-split > div {
+#financial-planning .planning-budget-split > div {
   border-radius: 10px;
   background: #fffefa;
   padding: 12px;
   border-top: 3px solid #21744b;
 }
-#homeScreen .planning-budget-split > div:nth-child(2) {
+#financial-planning .planning-budget-split > div:nth-child(2) {
   border-color: #8fa97f;
 }
-#homeScreen .planning-budget-split > div:last-child {
+#financial-planning .planning-budget-split > div:last-child {
   border-color: #bba36f;
 }
 #homeScreen .welcome-faq details {
@@ -1073,10 +1073,10 @@ body {
   border-left: 4px solid #518367;
 }
 @media (max-width: 500px) {
-  #homeScreen .planning-budget-split {
+  #financial-planning .planning-budget-split {
     grid-template-columns: 1fr;
   }
-  #homeScreen .planning-budget-split > div {
+  #financial-planning .planning-budget-split > div {
     display: flex;
     align-items: center;
     justify-content: space-between;

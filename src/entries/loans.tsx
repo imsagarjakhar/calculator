@@ -1,6 +1,4 @@
-import { createRoot } from "react-dom/client";
-
-import { AppBoundary } from "../components/AppBoundary";
+import { mountPage } from "../runtime/mountPage";
 
 import { LoanPage } from "../pages/LoanPage";
 
@@ -11,8 +9,4 @@ import "../styles/design-system.css";
 import "../styles/money-studio.css";
 import "../styles/midnight.css";
 
-createRoot(document.getElementById("root")!).render(
-  <AppBoundary>
-    <LoanPage />
-  </AppBoundary>,
-);
+mountPage(<LoanPage />);

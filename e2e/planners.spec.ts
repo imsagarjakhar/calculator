@@ -1,3 +1,4 @@
+import { mainMenu } from "./main-menu";
 import { test as base, expect, type Page } from "./test";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -94,8 +95,9 @@ test("clean routes support navigation, reloads, browser history and old bookmark
   expect(new URL(page.url()).pathname).toBe(appPath("/growth/"));
   await page.reload();
   await expect(page.locator("h1:visible")).toContainText("From your salary");
-  await page.getByRole("link", { name: "Retirement", exact: true }).click();
-  await page.getByRole("link", { name: "Savings lifespan", exact: true }).click();
+  await (await mainMenu(page)).getByText("Retirement",{exact:true}).click();
+  await (await mainMenu(page)).getByRole("link",{name:"FIRE",exact:true}).click();
+  await page.locator(".retirement-nav").getByRole("link", { name: "Savings lifespan", exact: true }).click();
   expect(new URL(page.url()).pathname).toBe(appPath("/survival/"));
   await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === appPath("/freedom/"));
@@ -140,10 +142,13 @@ test("search engines can read content, links and consistent metadata without Jav
     await expect(staticPage.locator("#welcomeTitle")).toContainText(
       "Invest monthly.",
     );
+    await expect(staticPage.locator(".planning-guide")).toHaveCount(0);
+    await staticPage.locator(".home-guide-link").click();
     await expect(staticPage.locator("#financialPlanningTitle")).toHaveText(
       "How to do financial planning, step by step",
     );
     await expect(staticPage.locator(".planning-steps > li")).toHaveCount(6);
+    await staticPage.goto(appPath("/"));
     await expect(staticPage.locator(".home-wordmark")).toHaveText(
       "Financial AI Planner",
     );
@@ -320,8 +325,9 @@ test("search metadata follows client navigation and browser history", async ({
     "href",
     "https://intimetec.org/growth/",
   );
-  await page.getByRole("link", { name: "Retirement", exact: true }).click();
-  await page.getByRole("link", { name: "Savings lifespan", exact: true }).click();
+  await (await mainMenu(page)).getByText("Retirement",{exact:true}).click();
+  await (await mainMenu(page)).getByRole("link",{name:"FIRE",exact:true}).click();
+  await page.locator(".retirement-nav").getByRole("link", { name: "Savings lifespan", exact: true }).click();
   await expect(page).toHaveTitle(/SWP & Retirement Calculator/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
@@ -625,10 +631,11 @@ test("Growth matches the existing engine, persists edits, survives navigation, e
     Math.round(expected.balance).toLocaleString("en-IN"),
   );
   await expect(page.locator("#tableBody tr")).toHaveCount(5);
-  await page.getByRole("link", { name: "Retirement", exact: true }).click();
-  await page.getByRole("link", { name: "Savings lifespan", exact: true }).click();
+  await (await mainMenu(page)).getByText("Retirement",{exact:true}).click();
+  await (await mainMenu(page)).getByRole("link",{name:"FIRE",exact:true}).click();
+  await page.locator(".retirement-nav").getByRole("link", { name: "Savings lifespan", exact: true }).click();
   await page.locator("#s-swp").fill("45000");
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Invest", exact: true }).click();
+  await (await mainMenu(page)).getByRole("link", { name: "Investment Planner", exact: true }).click();
   await expect(page.locator("#monthly")).toHaveValue("10000");
   await page.reload();
   await expect(page.locator("#monthly")).toHaveValue("10000");
