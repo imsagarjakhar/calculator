@@ -424,7 +424,8 @@ export function widgetConfig(
     };
   if (kind === "indices")
     return {
-      symbols: country.indices.map(([name, symbol]) => [name, symbol + "|1D"]),
+      // Symbol Overview selects the initial range from each symbol suffix.
+      symbols: country.indices.map(([name, symbol]) => [name, symbol + "|5D"]),
       chartOnly: false,
       width: "100%",
       height: "100%",
@@ -438,11 +439,11 @@ export function widgetConfig(
       scaleMode: "Normal",
       changeMode: "price-and-percent",
       chartType: "area",
-      dateRange: "1D",
+      dateRange: "5D",
       dateRanges:
         country.code === "us" || country.code === "in"
-          ? ["1d|1D", "1w|1D", "1m|1D", "12m|1D", "60m|1W"]
-          : ["1d|1", "1w|15", "1m|1D", "12m|1D", "60m|1W"],
+          ? ["1d|1D", "5d|1D", "1w|1D", "1m|1D", "12m|1D", "60m|1W"]
+          : ["1d|1", "5d|15", "1w|15", "1m|1D", "12m|1D", "60m|1W"],
       lineWidth: 2,
     };
   const chartRange = marketPeriods.some((period) => period.range === range)

@@ -24,7 +24,11 @@ test("market catalog has unique countries, symbols and valid widget defaults", (
     assert.equal(widgetConfig("chart", c).hide_side_toolbar, false);
     assert.equal(widgetConfig("chart", c).allow_symbol_change, true);
     assert.equal(widgetConfig("chart", c).withdateranges, true);
-    assert.equal(widgetConfig("indices", c).dateRange, "1D");
+    const indices = widgetConfig("indices", c);
+    assert.equal(indices.dateRange, "5D");
+    for (const [, symbol] of indices.symbols) assert.ok(symbol.endsWith("|5D"));
+    assert.match(indices.dateRanges[1], /^5d\|/);
+    assert.ok(indices.dateRanges.some((period) => period.startsWith("1d|")));
   }
   assert.equal(countryByCode("unknown").code, "us");
   assert.equal(countryByCode("in").stock, "BSE:RELIANCE");
