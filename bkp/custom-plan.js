@@ -231,8 +231,44 @@
       </details>
     </div>${buttons('loan',l.id)}</div>`;
  }
- function renderAssets(){
-  $('assetList').innerHTML=plan.assets.map(a=>{const projected=result.assets.find(x=>x.id===a.id),sip=CustomReport.assetSipDetails(plan,result,a.id,money);return '<div class="entry"><div><strong>'+escape(a.name)+'</strong><p class="helper">'+escape(a.type+' · Starting value '+money(a.value)+' · Assumed annual return '+a.annualReturn+'%'+(a.canWithdraw?'':' · Protected from withdrawals')+(a.id===plan.sipAssetId?' · Receives your monthly SIP':''))+'</p><p class="helper">'+escape(sip.count?'Monthly SIP: '+sip.amount+' · '+sip.count+(sip.count===1?' payment':' payments')+' · Total invested through SIP: '+money(sip.total):'No SIP payments projected for this account.')+'</p>'+(sip.other>.005?'<p class="helper">Extra and recorded deposits: '+escape(money(sip.other))+'</p>':'')+'<p class="helper">Projected value at plan end: '+escape(money(projected.value))+'</p></div>'+buttons('asset',a.id)+'</div>';}).join('');
+ function sipCard(asset,projected,sip,editing){
+  const title=`<strong>${escape(asset.name)}</strong>`;
+  if(editing)return `<div class="entry sip-entry"><form id="sipEditor">
+    ${title}
+    <div class="sip-fields">
+      <label>Monthly SIP<input name="monthlySip" type="number" min="0" max="1000000000" step="any" required value="${plan.monthlySip}"></label>
+      <label>Annual return (%)<input name="annualReturn" type="number" min="-50" max="60" step="any" required value="${asset.annualReturn}"></label>
+      <div class="actions"><button type="submit">Save</button><button type="button" data-action="cancel-sip">Cancel</button></div>
+    </div>
+  </form></div>`;
+  return `<div class="entry sip-entry">
+    <div>${title}
+      <p class="helper">Monthly SIP: ${escape(money(plan.monthlySip))} · ${asset.annualReturn}% annual return</p>
+      <p class="helper">${sip.count} ${sip.count===1?'payment':'payments'} · ${escape(money(projected.contributions))} invested · ${escape(money(projected.value))} projected</p>
+    </div>
+    <button type="button" data-action="edit-sip">Edit</button>
+  </div>`;
+ }
+ $('assetList').addEventListener('submit',event=>{
+  if(event.target.id!=='sipEditor')return;
+  event.preventDefault();
+  const fields=event.target.elements,p=clone();
+  p.monthlySip=Number(fields.monthlySip.value);
+  p.assets.find(a=>a.id===p.sipAssetId).annualReturn=Number(fields.annualReturn.value);
+  apply(p,'SIP updated.');
+ });
+ function renderAssets(editSip=false){
+  $('assetList').innerHTML=plan.assets.map(a=>{
+   const projected=result.assets.find(x=>x.id===a.id),sip=CustomReport.assetSipDetails(plan,result,a.id,money);
+   const defaultFund=a.id==='core'&&a.name==='Monthly SIP fund'&&a.type==='Mutual fund'&&a.value===0&&a.canWithdraw;
+   if(defaultFund){
+    const active=a.id===plan.sipAssetId;
+    const hasActivity=projected.contributions>0||plan.transactions.some(t=>t.assetId===a.id)||
+     plan.overrides.some(o=>o.flows.some(f=>f.assetId===a.id));
+    if(!hasActivity&&(!active||!plan.monthlySip))return '';
+    if(active)return sipCard(a,projected,sip,editSip);
+   }
+   return '<div class="entry"><div><strong>'+escape(a.name)+'</strong><p class="helper">'+escape(a.type+' · Starting value '+money(a.value)+' · Assumed annual return '+a.annualReturn+'%'+(a.canWithdraw?'':' · Protected from withdrawals')+(a.id===plan.sipAssetId?' · Receives your monthly SIP':''))+'</p><p class="helper">'+escape(sip.count?'Monthly SIP: '+sip.amount+' · '+sip.count+(sip.count===1?' payment':' payments')+' · Total invested through SIP: '+money(sip.total):'No SIP payments projected for this account.')+'</p>'+(sip.other>.005?'<p class="helper">Extra and recorded deposits: '+escape(money(sip.other))+'</p>':'')+'<p class="helper">Projected value at plan end: '+escape(money(projected.value))+'</p></div>'+buttons('asset',a.id)+'</div>';}).join('');
   $('loanList').innerHTML=plan.loans.map(loanCard).join('')||'<p class="empty">No loans added.</p>';
  }
  function renderSchedule(){
@@ -386,6 +422,12 @@
  $('flowType').onchange=renderFlowTargets;$('flowCancel').onclick=resetFlow;
  $('flowForm').onsubmit=event=>{event.preventDefault();try{E.monthNumber(selected);const p=clone(),o=changeFor(p,selected),type=$('flowType').value,flow={type,amount:Number($('flowAmount').value),note:$('flowNote').value};if(type==='investment')flow.assetId=$('flowTarget').value;else if(type==='prepayment'){flow.loanId=$('flowTarget').value;flow.source=$('flowSource').value;}else flow.inflate=$('flowInflation').value==='today';if(flowEdit===null)o.flows.push(flow);else o.flows[flowEdit]=flow;if(apply(p,'Cash flow saved for '+label(selected)+'.'))resetFlow();}catch(e){error(e.message);}};
  document.addEventListener('click',event=>{const button=event.target.closest('[data-action]');if(!button)return;const [action,kind]=button.dataset.action.split('-'),id=button.dataset.id;
+  if(kind==='sip'){
+   renderAssets(action==='edit');
+   if(action==='edit')$('sipEditor').elements.monthlySip.focus();
+   else $('assetList').querySelector('[data-action="edit-sip"]')?.focus();
+   return;
+  }
   if(kind==='transaction'){const entry=plan.transactions.find(t=>t.id===id);if(!entry)return;if(action==='remove'){const p=clone();p.transactions=p.transactions.filter(t=>t.id!==id);if(apply(p,'Transaction removed. Months without records use their saved forecast again.'))resetTransaction();}else{transactionEdit=id;$('transactionDate').value=entry.date;$('transactionAsset').value=plan.assets.find(a=>a.id===entry.assetId).name+' · '+plan.assets.find(a=>a.id===entry.assetId).type;syncTransactionAccount();$('transactionAmount').value=entry.amount;$('transactionNote').value=entry.note;$('transactionSubmit').textContent='Save transaction';$('transactionCancel').hidden=false;$('transactionError').textContent='';$('transactionHistory').scrollIntoView({block:'start'});$('transactionAmount').focus();}return;}
   if(kind==='flow'){const entry=plan.overrides.find(o=>o.month===selected),index=Number(id),flow=entry?.flows[index];if(!flow)return;if(action==='remove'){const p=clone();changeFor(p,selected).flows.splice(index,1);p.overrides=p.overrides.filter(o=>o.sip!==null||o.flows.length||o.note);if(apply(p,'Cash flow removed.'))resetFlow();}else{flowEdit=index;$('flowType').value=flow.type;renderFlowTargets();$('flowAmount').value=flow.amount;$('flowNote').value=flow.note;$('flowTarget').value=flow.assetId||flow.loanId||'';$('flowSource').value=flow.source||'income';$('flowInflation').value=flow.inflate?'today':'future';$('flowSubmit').textContent='Save cash flow';$('flowCancel').hidden=false;$('flowAmount').focus();}return;}
   const key=kind==='asset'?'assets':'loans',entry=plan[key].find(x=>x.id===id);if(!entry)return;

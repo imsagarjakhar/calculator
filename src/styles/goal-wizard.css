@@ -178,6 +178,20 @@
   .goal-comparison small { font-size: 11px; }
   .goal-metrics, .goal-comparison { column-gap: 8px; }
 }
+.goal-wizard #assetList:empty { display: none; }
+.goal-wizard #sipEditor { width: 100%; margin: 0; }
+.goal-wizard .sip-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 10px;
+}
+.goal-wizard .sip-fields .actions { margin: 0; }
+.goal-wizard #assetList .sip-fields button { min-height: 44px; }
+@media (max-width: 680px) {
+  .goal-wizard .sip-fields { grid-template-columns: 1fr; }
+}
 .goal-wizard :is(#loanCalculation, #flowHelp, #transactionAccountHint):empty { display: none; }
 .goal-wizard #loanCalculation {
   font-weight: 600;

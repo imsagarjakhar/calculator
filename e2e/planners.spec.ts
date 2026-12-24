@@ -873,6 +873,40 @@ test("Goal Planning moves through five steps and exports the projection", async 
   await expect(page.locator("#stepup")).toHaveValue("5");
 });
 
+test("default SIP editor syncs with Goal and hides only an empty fund", async ({ page }) => {
+  await page.goto(appPath("/custom-plan/"));
+  await page.fill("#planName", "Home");
+  await page.fill("#targetToday", "10000000");
+  await page.fill("#defaultSip", "0");
+  const steps = page.locator(".goal-steps button");
+  const fund = page.locator("#assetList .sip-entry");
+  await steps.nth(1).click();
+  await expect(fund).toHaveCount(0);
+  await page.fill("#assetName", "Existing fund");
+  await page.fill("#assetValue", "500000");
+  await page.fill("#assetReturn", "0");
+  await page.click("#assetSubmit");
+  await expect(page.locator("#assetList")).toContainText("Existing fund");
+  await steps.first().click();
+  await page.fill("#defaultSip", "50000");
+  await steps.nth(1).click();
+  await fund.getByRole("button", {name: "Edit"}).click();
+  await expect(fund.locator("input")).toHaveCount(2);
+  await fund.locator('[name="monthlySip"]').fill("40000");
+  await fund.locator('[name="annualReturn"]').fill("0");
+  await fund.getByRole("button", {name: "Save"}).click();
+  await expect(fund).toContainText("₹48 L projected");
+  await steps.first().click();
+  await expect(page.locator("#defaultSip")).toHaveValue("40000");
+  await expect(page.locator("#previewCorpus")).toHaveText("₹53 L");
+  await page.reload();
+  await expect(page.locator("#previewCorpus")).toHaveText("₹53 L");
+  await page.fill("#defaultSip", "0");
+  await steps.nth(1).click();
+  await expect(fund).toHaveCount(0);
+  await expect(page.locator("#assetList")).toContainText("Existing fund");
+});
+
 test("saved goal preview follows SIP, step-up, rate and date edits", async ({ page }) => {
   await page.goto(appPath("/custom-plan/"));
   for (const [id, value] of Object.entries({
