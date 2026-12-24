@@ -1,6 +1,6 @@
 import { BillsShortcut, UpcomingBills } from "../components/UpcomingBills";
 import { BillOccurrence } from "../components/BillOccurrence";
-import { preferredCurrency, usePlanCurrency } from "../runtime/currency";
+import { currencyMoney, exactMoney, preferredCurrency, usePlanCurrency } from "../runtime/currency";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { BudgetGrowthChart } from "../components/BudgetGrowthChart";
 import { periodLabel } from "../budget/periodLabel";
@@ -188,12 +188,7 @@ export function BudgetPage() {
     }, 600);
     return () => window.clearTimeout(timer);
   }, [expenseTotal, plan.salary, result.allocated, result.income, warningKind]);
-  const money = (n: number) =>
-    new Intl.NumberFormat(plan.currency === "INR" ? "en-IN" : "en-US", {
-      style: "currency",
-      currency: plan.currency,
-      maximumFractionDigits: 0,
-    }).format(n);
+  const money = (n: number) => currencyMoney(n, plan.currency);
   const rate = result.savingsRate;
   const savingsHeading =
     rate === null
@@ -312,6 +307,7 @@ export function BudgetPage() {
     }
   }
   function report() {
+    const money = (n: number) => exactMoney(n, plan.currency);
     downloadReport(
       "Monthly salary & budget report",
       "money-planner-monthly-budget.html",
@@ -532,11 +528,6 @@ export function BudgetPage() {
                 02
               </span>
             </div>
-            <p className="budget-help">
-              Include minimum debt payments. Count card purchases or their bill,
-              never both. Use Miscellaneous for planned spending that doesn’t
-              fit another category.
-            </p>
             <BillsShortcut total={money(result.bills)} open={() => moveTo(2)} />
             {(["needs", "wants"] as const).map((group) => (
               <div className="budget-expense-group" key={group}>

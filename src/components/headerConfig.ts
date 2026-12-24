@@ -146,11 +146,11 @@ export const headerConfig = {
   },
 
   custom: {
-    eyebrow: "Financial AI Planner / CUSTOM PLAN",
+    eyebrow: "Financial AI Planner / GOAL PLANNING",
 
-    title: "Your money, month by month",
+    title: "Goal Planning",
 
-    description: "Investments, loans and actual contributions in one timeline.",
+    description: "Set a target and see how your investments, loans and monthly contributions affect it.",
 
     currencyId: "currency",
 
@@ -192,7 +192,7 @@ export const headerConfig = {
         text: "Reset",
 
         title:
-          "Restore the default 20,000 monthly SIP and clear Custom Plan loans, extras and transactions",
+          "Restore the default 20,000 monthly SIP and clear this plan’s loans, extras and transactions",
 
         description: null,
       },

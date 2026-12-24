@@ -1,25 +1,61 @@
 import { DateInput } from "../components/DateInput";
-import { memo } from "react";
+import { memo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { usePlanner } from "../runtime/usePlanner";
 import mount from "planner:controller:custom";
+
+const steps = ["Goal", "Assets", "Loans", "Activity", "Results"];
+const activities = ["Schedule", "Investments", "Cash flows"];
+
 export const CustomPage = memo(function CustomPage() {
   const ref = usePlanner(mount);
+  const navigation = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(0);
+  const [activity, setActivity] = useState(0);
+  function moveTo(next: number) {
+    const root = ref.current!;
+    if (step === 0 && next !== 0) {
+      const settings = root.querySelector<HTMLFormElement>("#settingsForm")!;
+      if (!settings.reportValidity()) return;
+      if (root.querySelector<HTMLButtonElement>("#exportReport")!.disabled) {
+        root.querySelector("#error")?.scrollIntoView({ block: "center" });
+        return;
+      }
+    }
+    setStep(next);
+    if (next === 3) setActivity(0);
+    navigation.current
+      ?.querySelectorAll("button")
+      [next].focus({ preventScroll: true });
+    navigation.current?.scrollIntoView({ block: "nearest" });
+  }
   return (
-    <div ref={ref}>
-      <main className="planner-page">
-
+    <div
+      ref={ref}
+      onClickCapture={(event) => {
+        // Reveal the destination before the monthly table handler focuses its editor.
+        const action = (event.target as Element).closest("button");
+        if (action?.hasAttribute("data-record-month"))
+          flushSync(() => setActivity(1));
+        if (action?.hasAttribute("data-edit-month"))
+          flushSync(() => setActivity(2));
+        if (action?.id === "resetPlan" || action?.id === "confirmImport") {
+          flushSync(() => setStep(0));
+        }
+      }}
+    >
+      <main className="planner-page goal-wizard">
         <PlannerHeader kind="custom" />
 
         <p id="status" className="status" role="status"></p>
         <p id="error" className="error" role="alert" hidden></p>
         <section id="importPreview" className="card import-preview" hidden>
-          <h2>Review this plan</h2>
+          <h2>Review the imported plan</h2>
           <p id="importDescription"></p>
           <p className="muted">
-            Using this plan replaces the Custom Plan currently open here. Your
-            Growth and Survival inputs stay separate. Save your current plan
-            file first if you want to keep it.
+            Download your current plan first if you want a backup. Importing
+            replaces only your Goal Planning inputs.
           </p>
           <div className="actions">
             <button id="confirmImport" className="primary" type="button">
@@ -30,24 +66,51 @@ export const CustomPage = memo(function CustomPage() {
             </button>
           </div>
         </section>
-        <section className="card" aria-labelledby="defaultsTitle">
+        <div
+          ref={navigation}
+          className="goal-steps"
+          role="navigation"
+          aria-label="Goal planning steps"
+        >
+          {steps.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              aria-current={step === i ? "step" : undefined}
+              onClick={() => moveTo(i)}
+            >
+              <span aria-hidden="true">{i + 1}</span>
+              {label}
+            </button>
+          ))}
+        </div>
+        <section
+          hidden={step !== 0}
+          className="card"
+          aria-labelledby="defaultsTitle"
+        >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">01 / SET THE BASELINE</p>
-              <h2 id="defaultsTitle">Your starting plan</h2>
+              <p className="eyebrow">Step 01 / 05</p>
+              <h2 id="defaultsTitle">What are you saving for?</h2>
             </div>
             <span id="saveState" className="badge">
-              Private · browser saved
+              Saved in this browser
             </span>
           </div>
           <form id="settingsForm">
             <div className="fields settings-fields">
               <label>
-                Plan name
-                <input id="planName" maxLength={80} required />
+                <span>Plan name<span className="goal-required" aria-hidden="true" /></span>
+                <input
+                  placeholder="e.g. Buy a home"
+                  id="planName"
+                  maxLength={80}
+                  required
+                />
               </label>
               <label>
-                Starting month
+                <span>Starting month<span className="goal-required" aria-hidden="true" /></span>
                 <DateInput
                   id="startMonth"
                   type="month"
@@ -58,7 +121,7 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label>
-                End month
+                <span>End month<span className="goal-required" aria-hidden="true" /></span>
                 <DateInput
                   id="endMonth"
                   type="month"
@@ -66,12 +129,12 @@ export const CustomPage = memo(function CustomPage() {
                   aria-describedby="durationHint"
                   placeholder="YYYY-MM"
                 />
-                <span id="durationHint" className="helper"></span>
               </label>
               <label htmlFor="targetToday">
-                Target amount (today’s value)
+                <span>Goal amount at today’s prices<span className="goal-required" aria-hidden="true" /></span>
                 <input
                   id="targetToday"
+                  placeholder="0 to skip comparison"
                   type="number"
                   min="0"
                   max="1000000000000000"
@@ -79,12 +142,12 @@ export const CustomPage = memo(function CustomPage() {
                   required
                   aria-describedby="targetFutureHint"
                 />
-                <span id="targetFutureHint" className="helper"></span>
               </label>
               <label>
-                Default monthly SIP
+                <span>Monthly investment (SIP)<span className="goal-required" aria-hidden="true" /></span>
                 <input
                   id="defaultSip"
+                  placeholder="0 for no SIP"
                   type="number"
                   min="0"
                   max="1000000000"
@@ -93,7 +156,7 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label>
-                Annual SIP step-up (%)
+                <span>Yearly SIP increase (%)<span className="goal-required" aria-hidden="true" /></span>
                 <input
                   id="stepup"
                   type="number"
@@ -104,7 +167,7 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label>
-                Expense inflation (%)
+                <span>Annual inflation (%)<span className="goal-required" aria-hidden="true" /></span>
                 <input
                   id="inflation"
                   type="number"
@@ -115,307 +178,324 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label>
-                SIP goes into<select id="sipTarget" required></select>
+                <span>SIP account<span className="goal-required" aria-hidden="true" /></span>
+                <select id="sipTarget" required></select>
               </label>
             </div>
-            <p id="settingsUpdateStatus" className="helper" role="status">
-              Updates automatically · Saved in this browser.
-            </p>
+            <div className="goal-preview" aria-live="polite" aria-label="Goal preview" role="group">
+              <div>
+                <span>Plan duration</span>
+                <strong id="durationHint"></strong>
+                <small id="goalDates"></small>
+              </div>
+              <div>
+                <span>Goal today</span>
+                <strong id="goalPresent"></strong>
+                <small id="goalBase"></small>
+              </div>
+              <div>
+                <span id="goalDue">Future goal amount</span>
+                <strong id="targetFutureHint"></strong>
+                <small id="goalRate"></small>
+              </div>
+              <div id="projectionPreview">
+                <span>Projected corpus</span>
+                <strong id="previewCorpus"></strong>
+                <small id="previewGap"></small>
+              </div>
+            </div>
+            <p id="settingsUpdateStatus" className="helper" role="status"></p>
           </form>
-          <p className="helper">
-            Enter asset and loan balances as of the starting month.
-          </p>
-          <details className="planner-explanation">
-            <summary>Dates, imports &amp; currency</summary>
-            <p>
-              Changing the start month keeps entries on their original dates.
-              Imports restore the original plan without advancing dates or
-              balances. Currency changes labels without converting amounts.
-            </p>
-          </details>
         </section>
-        <div className="two-columns">
-          <section className="card" aria-labelledby="assetsTitle">
-            <p className="eyebrow">02 / WHAT YOU OWN</p>
-            <h2 id="assetsTitle">Assets &amp; investment accounts</h2>
-            <p className="helper">
-              Use a zero starting value for a new stock or fund account you will
-              invest in later.
-            </p>
-            <form id="assetForm">
-              <div className="fields">
-                <label>
-                  Asset name
-                  <input
-                    id="assetName"
-                    maxLength={80}
-                    required
-                    placeholder="e.g. Stocks"
-                  />
-                </label>
-                <label>
-                  Asset class
-                  <select id="assetType">
-                    <option>Mutual fund</option>
-                    <option>Stocks</option>
-                    <option>Fixed deposit</option>
-                    <option>Gold</option>
-                    <option>Gold ETF</option>
-                    <option>Silver ETF</option>
-                    <option>ETF</option>
-                    <option>Cash</option>
-                    <option>Property</option>
-                    <option>Other</option>
-                  </select>
-                </label>
-                <label>
-                  Value at start
-                  <input
-                    id="assetValue"
-                    type="number"
-                    min="0"
-                    max="1000000000000"
-                    step="any"
-                    required
-                  />
-                </label>
-                <label>
-                  Annual return / CAGR (%)
-                  <input
-                    id="assetReturn"
-                    type="number"
-                    min="-50"
-                    max="60"
-                    step="any"
-                    required
-                    placeholder="Your assumption"
-                  />
-                </label>
-                <label className="wide">
-                  Can you sell this asset if needed?
-                  <select id="assetLiquid">
-                    <option value="yes">
-                      Yes — available for expenses and loan payments
-                    </option>
-                    <option value="no">
-                      No — keep untouched / inheritance
-                    </option>
-                  </select>
-                </label>
-              </div>
-              <div className="actions">
-                <button id="assetSubmit" type="submit">
-                  Add asset
-                </button>
-                <button id="assetCancel" type="button" hidden>
-                  Cancel edit
-                </button>
-              </div>
-            </form>
-            <div id="assetList" className="entries"></div>
-          </section>
-          <section className="card" aria-labelledby="loansTitle">
-            <p className="eyebrow">03 / WHAT YOU OWE</p>
-            <h2 id="loansTitle">Current loans</h2>
-            <p className="helper">
-              Estimate from the original loan, or enter your lender’s current
-              balance.
-            </p>
-            <form id="loanForm">
-              <div className="fields">
-                <label>
-                  Loan name
-                  <input
-                    id="loanName"
-                    maxLength={80}
-                    required
-                    placeholder="e.g. Home loan"
-                  />
-                </label>
-                <label>
-                  Enter loan using
-                  <select id="loanMode">
-                    <option value="original">
-                      Original amount &amp; dates
-                    </option>
-                    <option value="current">Current outstanding balance</option>
-                  </select>
-                </label>
-                <label id="loanOriginalLabel">
-                  Starting loan amount
-                  <input
-                    id="loanOriginal"
-                    type="number"
-                    min="0.01"
-                    max="1000000000000"
-                    step="any"
-                    required
-                  />
-                </label>
-                <label>
-                  Annual loan interest (%)
-                  <input
-                    id="loanRate"
-                    type="number"
-                    min="0"
-                    max="60"
-                    step="any"
-                    required
-                  />
-                </label>
-                <label id="loanYearsLabel">
-                  Total tenure — years
-                  <input
-                    id="loanYears"
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    required
-                    defaultValue="0"
-                  />
-                </label>
-                <label id="loanExtraMonthsLabel">
-                  Additional months
-                  <input
-                    id="loanExtraMonths"
-                    type="number"
-                    min="0"
-                    max="11"
-                    step="1"
-                    required
-                    defaultValue="0"
-                  />
-                </label>
-                <label id="loanStartLabel">
-                  Loan start date
-                  <DateInput
-                    id="loanStartDate"
-                    type="date"
-                    min="1900-01-01"
-                    max="2250-12-31"
-                    required
-                    placeholder="YYYY-MM-DD"
-                  />
-                </label>
-                <label id="loanCurrentLabel">
-                  Current date / balance as of
-                  <DateInput
-                    id="loanCurrentDate"
-                    type="date"
-                    min="1900-01-01"
-                    max="2250-12-31"
-                    required
-                    placeholder="YYYY-MM-DD"
-                  />
-                </label>
-                <label id="loanPaidLabel">
-                  Paid months
-                  <input
-                    id="loanPaidMonths"
-                    readOnly
-                    placeholder="Calculated automatically"
-                  />
-                </label>
-                <label>
-                  Outstanding balance
-                  <input
-                    id="loanBalance"
-                    type="number"
-                    min="0"
-                    max="1000000000000"
-                    step="any"
-                    readOnly
-                    required
-                  />
-                </label>
-                <label>
-                  Remaining EMIs (months)
-                  <input
-                    id="loanMonths"
-                    type="number"
-                    min="0"
-                    max="1200"
-                    step="1"
-                    readOnly
-                    required
-                  />
-                </label>
-                <label>
-                  Monthly EMI amount
-                  <input
-                    id="loanEmi"
-                    readOnly
-                    placeholder="Calculated automatically"
-                  />
-                </label>
-                <label>
-                  Remaining EMI payments total
-                  <input
-                    id="loanRemainingTotal"
-                    readOnly
-                    placeholder="Includes remaining interest"
-                  />
-                </label>
-                <label>
-                  How will you pay the EMI?
-                  <select id="loanSource">
-                    <option value="income">From salary or other income</option>
-                    <option value="investments">
-                      By withdrawing from investments
-                    </option>
-                  </select>
-                </label>
-              </div>
-              <p
-                id="loanCalculation"
-                className="helper"
-                role="status"
-                aria-live="polite"
-              ></p>
-              <p className="helper">
-                Had missed payments, fees or past prepayments? Use your lender’s
-                outstanding balance.
+        <section
+          hidden={step !== 1}
+          className="card"
+          aria-labelledby="assetsTitle"
+        >
+          <p className="eyebrow">Step 02 / 05 · Optional</p>
+          <h2 id="assetsTitle">What do you already own?</h2>
+          <p className="helper">
+            All assets count toward your goal. Enter 0 for a new account.
+          </p>
+          <form id="assetForm">
+            <div className="fields">
+              <label>
+                Asset name
+                <input
+                  id="assetName"
+                  maxLength={80}
+                  required
+                  placeholder="e.g. Retirement fund"
+                />
+              </label>
+              <label>
+                Asset type
+                <select id="assetType">
+                  <option>Mutual fund</option>
+                  <option>Stocks</option>
+                  <option>Fixed deposit</option>
+                  <option>Gold</option>
+                  <option>Gold ETF</option>
+                  <option>Silver ETF</option>
+                  <option>ETF</option>
+                  <option>Cash</option>
+                  <option>Property</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label>
+                Starting value
+                <input
+                  id="assetValue"
+                  type="number"
+                  min="0"
+                  max="1000000000000"
+                  step="any"
+                  required
+                />
+              </label>
+              <label>
+                Expected annual return (%)
+                <input
+                  id="assetReturn"
+                  type="number"
+                  min="-50"
+                  max="60"
+                  step="any"
+                  required
+                  placeholder="e.g. 8 for 8%"
+                />
+              </label>
+            </div>
+            <div className="actions">
+              <button id="assetSubmit" type="submit">
+                Add asset
+              </button>
+              <button id="assetCancel" type="button" hidden>
+                Cancel edit
+              </button>
+            </div>
+          </form>
+          <div id="assetList" className="entries"></div>
+        </section>
+        <section
+          hidden={step !== 2}
+          className="card"
+          aria-labelledby="loansTitle"
+        >
+          <p className="eyebrow">Step 03 / 05 · Optional</p>
+          <h2 id="loansTitle">Which loans are you repaying?</h2>
+          <form id="loanForm">
+            <div className="fields">
+              <label>
+                Loan name
+                <input
+                  id="loanName"
+                  maxLength={80}
+                  required
+                  placeholder="e.g. Home loan"
+                />
+              </label>
+              <label>
+                Loan details
+                <select id="loanMode">
+                  <option value="original">
+                    Original loan
+                  </option>
+                  <option value="current">Outstanding balance</option>
+                </select>
+              </label>
+              <label id="loanOriginalLabel">
+                Original amount borrowed
+                <input
+                  id="loanOriginal"
+                  type="number"
+                  min="0.01"
+                  max="1000000000000"
+                  step="any"
+                  required
+                />
+              </label>
+              <label>
+                Annual interest rate (%)
+                <input
+                  id="loanRate"
+                  type="number"
+                  min="0"
+                  max="60"
+                  step="any"
+                  required
+                />
+              </label>
+              <label id="loanYearsLabel">
+                Original loan term (years)
+                <input
+                  id="loanYears"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  required
+                  defaultValue="0"
+                />
+              </label>
+              <label id="loanExtraMonthsLabel">
+                Additional months
+                <input
+                  id="loanExtraMonths"
+                  type="number"
+                  min="0"
+                  max="11"
+                  step="1"
+                  required
+                  defaultValue="0"
+                />
+              </label>
+              <label id="loanStartLabel">
+                Loan start date
+                <DateInput
+                  id="loanStartDate"
+                  type="date"
+                  min="1900-01-01"
+                  max="2250-12-31"
+                  required
+                  placeholder="YYYY-MM-DD"
+                />
+              </label>
+              <label id="loanCurrentLabel">
+                Estimate balance as of
+                <DateInput
+                  id="loanCurrentDate"
+                  type="date"
+                  min="1900-01-01"
+                  max="2250-12-31"
+                  required
+                  placeholder="YYYY-MM-DD"
+                />
+              </label>
+              <label id="loanPaidLabel">
+                Estimated payments made
+                <input
+                  id="loanPaidMonths"
+                  readOnly
+                  placeholder="Calculated automatically"
+                />
+              </label>
+              <label>
+                Outstanding balance
+                <input
+                  id="loanBalance"
+                  type="number"
+                  min="0"
+                  max="1000000000000"
+                  step="any"
+                  readOnly
+                  required
+                />
+              </label>
+              <label>
+                Monthly payments left
+                <input
+                  id="loanMonths"
+                  type="number"
+                  min="0"
+                  max="1200"
+                  step="1"
+                  readOnly
+                  required
+                />
+              </label>
+              <label>
+                Monthly payment (EMI)
+                <input
+                  id="loanEmi"
+                  readOnly
+                  placeholder="Calculated automatically"
+                />
+              </label>
+              <label>
+                Total due with interest
+                <input
+                  id="loanRemainingTotal"
+                  readOnly
+                  placeholder="Calculated automatically"
+                />
+              </label>
+              <label>
+                Pay EMI from
+                <select id="loanSource">
+                  <option value="income">Salary</option>
+                  <option value="investments">Investments</option>
+                </select>
+              </label>
+            </div>
+            <p
+              id="loanCalculation"
+              className="helper"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <details className="planner-explanation">
+              <summary>EMI calculation</summary>
+              <p>
+                Salary payments leave your investments untouched. Investment
+                payments use your SIP account first. Any unpaid amount stays on the loan.
               </p>
-              <details className="planner-explanation">
-                <summary>How the loan estimate works</summary>
-                <p>
-                  Assumes fixed interest and on-time EMIs, starting one month
-                  after the loan date. Shorter months use their last day. The
-                  balance applies at your plan’s starting month; align it with
-                  the balance date. Schedule future extra payments below.
-                </p>
-              </details>
-              <div className="actions">
-                <button id="loanSubmit" type="submit">
-                  Add loan
-                </button>
-                <button id="loanCancel" type="button" hidden>
-                  Cancel edit
-                </button>
-              </div>
-            </form>
-            <div id="loanList" className="entries"></div>
-          </section>
+              <p>
+                If you missed a payment, paid extra or incurred fees, use the
+                balance on your loan statement.
+              </p>
+              <p>
+                The estimate assumes a fixed interest rate and regular monthly
+                payments starting one month after the loan began. For shorter
+                months, it uses the last day if needed. Choose a balance date in
+                your plan’s starting month. Add future extra payments under
+                Activity → Cash flows.
+              </p>
+            </details>
+            <div className="actions">
+              <button id="loanSubmit" type="submit">
+                Add loan
+              </button>
+              <button id="loanCancel" type="button" hidden>
+                Cancel edit
+              </button>
+            </div>
+          </form>
+          <div id="loanList" className="entries"></div>
+        </section>
+        <div
+          className="goal-activity"
+          hidden={step !== 3}
+          role="group"
+          aria-label="Monthly activity"
+        >
+          {activities.map((label, i) => (
+            <button
+              type="button"
+              key={label}
+              aria-pressed={activity === i}
+              onClick={() => setActivity(i)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <section
-          id="summary"
-          className="summary"
-          aria-label="Projected results"
-          aria-live="polite"
-        ></section>
-        <section className="card" aria-labelledby="monthlyTitle">
+          hidden={step !== 3 || activity !== 0}
+          className="card"
+          aria-labelledby="monthlyTitle"
+        >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">04 / MAKE IT YOURS</p>
-              <h2 id="monthlyTitle">Your monthly plan</h2>
+              <p className="eyebrow">Step 04 / 05 · Optional</p>
+              <h2 id="monthlyTitle">Monthly schedule</h2>
               <p className="helper">
-                Edit a month’s SIP: leave blank for the default, or enter 0 to
-                skip. Recorded months use your actual transactions.
+                Blank uses your SIP. Enter 0 to skip a month.
               </p>
             </div>
             <label>
-              View plan year<select id="yearView"></select>
+              Plan year<select id="yearView"></select>
             </label>
           </div>
           <p id="outsideNote" className="helper"></p>
@@ -423,7 +503,7 @@ export const CustomPage = memo(function CustomPage() {
             className="table-wrap"
             tabIndex={0}
             role="region"
-            aria-label="Editable monthly plan"
+            aria-label="Monthly investment schedule"
           >
             <table>
               <caption className="sr-only">
@@ -433,16 +513,16 @@ export const CustomPage = memo(function CustomPage() {
               <thead>
                 <tr>
                   <th>Month</th>
-                  <th>SIP / recorded amount</th>
+                  <th>Monthly SIP or actual total</th>
                   <th>Extra invested</th>
                   <th>Recorded investments</th>
-                  <th>EMI paid</th>
-                  <th>Extra loan paid</th>
-                  <th>Expenses funded</th>
+                  <th>Loan payments (EMIs)</th>
+                  <th>Extra loan payments</th>
+                  <th>Expenses paid</th>
                   <th>Shortfall</th>
                   <th>Assets</th>
                   <th>Debt</th>
-                  <th>Net wealth</th>
+                  <th>Net worth</th>
                   <th>Cash flows</th>
                 </tr>
               </thead>
@@ -454,36 +534,26 @@ export const CustomPage = memo(function CustomPage() {
               Download schedule CSV
             </button>
             <span className="helper">
-              CSV is for reviewing results. Use “Download report”
-              for a file you can import and edit.
+              Download the HTML report to resume later.
             </span>
           </div>
         </section>
         <section
           id="transactionHistory"
+          hidden={step !== 3 || activity !== 1}
           className="card transaction-history"
           aria-labelledby="transactionTitle"
         >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">04 / WHERE YOUR MONEY WENT</p>
-              <h2 id="transactionTitle">Your investment transactions</h2>
-              <p className="helper">
-                Track actual contributions by investment account.
-              </p>
+              <p className="eyebrow">Step 04 / 05 · Optional</p>
+              <h2 id="transactionTitle">Record actual investments</h2>
             </div>
             <button id="transactionCsv" type="button">
               Download history CSV
             </button>
           </div>
-          <div className="transaction-rule">
-            <strong>Recorded month = your actual investments</strong>
-            <p className="helper">
-              Transactions replace that month’s planned SIP and extras. Loans
-              and expenses still apply. Delete the last record to restore the
-              forecast.
-            </p>
-          </div>
+          <p className="helper">Recorded deposits replace that month’s planned investments. Include your SIP.</p>
           <form id="transactionForm">
             <div className="fields flow-fields">
               <label htmlFor="transactionDate">
@@ -498,7 +568,7 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label htmlFor="transactionAsset">
-                Where did you invest?
+                Investment account
                 <input
                   id="transactionAsset"
                   type="text"
@@ -521,7 +591,7 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label htmlFor="transactionNote">
-                Note / reference
+                Note or reference (optional)
                 <input
                   id="transactionNote"
                   maxLength={200}
@@ -529,17 +599,14 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
             </div>
-            <p id="transactionAccountHint" className="helper">
-              Type where you invested. An existing name reuses that account; a
-              new name creates one.
-            </p>
+            <p id="transactionAccountHint" className="helper"></p>
             <div id="transactionNewFields" className="fields" hidden>
               <label htmlFor="transactionNewCategory">
                 Investment category
                 <input
                   id="transactionNewCategory"
                   maxLength={40}
-                  placeholder="e.g. Stocks, Mutual fund, Gold ETF"
+                  placeholder="e.g. Retirement fund, Mutual fund, Gold ETF"
                   defaultValue="Other"
                 />
               </label>
@@ -553,22 +620,13 @@ export const CustomPage = memo(function CustomPage() {
                   step="any"
                   defaultValue="0"
                 />
-                <span className="helper">
-                  For the new account’s projected growth. 0% assumes no growth.
-                </span>
               </label>
             </div>
-            <p className="helper">
-              Record contributions after the plan starts; earlier investments
-              belong in starting balances.
-            </p>
             <details className="planner-explanation">
-              <summary>How transactions affect your projection</summary>
+              <summary>Deposit rules</summary>
               <p>
-                New accounts start at zero using the category and return entered
-                here. History keeps exact dates; projections and XIRR place
-                deposits at month-end. This tracks invested amounts, not units
-                or live market prices.
+                Include earlier deposits in your starting balance. New accounts start at zero.
+                Projections use month-end dates. Remove all deposits for a month to restore its forecast.
               </p>
             </details>
             <div className="actions">
@@ -626,11 +684,15 @@ export const CustomPage = memo(function CustomPage() {
             </table>
           </div>
         </section>
-        <section className="card month-editor" aria-labelledby="monthTitle">
+        <section
+          hidden={step !== 3 || activity !== 2}
+          className="card month-editor"
+          aria-labelledby="monthTitle"
+        >
           <div className="section-heading">
             <div>
-              <p className="eyebrow">05 / EXTRA MONEY &amp; LIFE EVENTS</p>
-              <h2 id="monthTitle">Add or update a month's cash flows</h2>
+              <p className="eyebrow">Step 04 / 05 · Optional</p>
+              <h2 id="monthTitle">Plan a one-time payment or investment</h2>
             </div>
             <label>
               Choose month
@@ -645,18 +707,19 @@ export const CustomPage = memo(function CustomPage() {
             </label>
           </div>
           <p id="monthContext" className="helper"></p>
+          <p id="flowHelp" className="helper" aria-live="polite"></p>
           <form id="flowForm">
             <div className="fields flow-fields">
               <label>
-                What happened?
+                Type of payment
                 <select id="flowType">
-                  <option value="investment">Extra investment / bonus</option>
+                  <option value="investment">Extra investment</option>
                   <option value="prepayment">Extra loan payment</option>
                   <option value="expense">One-time expense</option>
                 </select>
               </label>
               <label id="flowTargetLabel">
-                Invest into<select id="flowTarget"></select>
+                Investment account<select id="flowTarget"></select>
               </label>
               <label>
                 Amount
@@ -678,19 +741,21 @@ export const CustomPage = memo(function CustomPage() {
                 />
               </label>
               <label id="flowSourceLabel" hidden>
-                Payment source
+                Pay extra amount from
                 <select id="flowSource">
-                  <option value="income">
-                    Salary / bonus — outside investments
-                  </option>
-                  <option value="investments">Withdraw from investments</option>
+                  <option value="income">Salary</option>
+                  <option value="investments">Investments</option>
                 </select>
               </label>
               <label id="flowInflationLabel" hidden>
-                Amount is
+                How did you estimate the cost?
                 <select id="flowInflation">
-                  <option value="future">The cost at this event</option>
-                  <option value="today">Today's cost — add inflation</option>
+                  <option value="future">
+                    I entered the expected future cost
+                  </option>
+                  <option value="today">
+                    I entered today’s cost. Adjust for inflation.
+                  </option>
                 </select>
               </label>
             </div>
@@ -705,112 +770,150 @@ export const CustomPage = memo(function CustomPage() {
           </form>
           <div id="flowList" className="entries"></div>
         </section>
-        <section className="card">
-          <p className="eyebrow">06 / SEE THE EFFECT</p>
-          <h2>Your projected net wealth</h2>
-          <div id="chart"></div>
-          <details>
-            <summary>Year-by-year summary</summary>
-            <div
-              className="table-wrap"
-              tabIndex={0}
-              role="region"
-              aria-label="Year-by-year custom plan summary"
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th>Plan year</th>
-                    <th>New investments</th>
-                    <th>Loan payments</th>
-                    <th>Expenses</th>
-                    <th>Assets</th>
-                    <th>Debt</th>
-                    <th>Net wealth</th>
-                  </tr>
-                </thead>
-                <tbody id="yearRows"></tbody>
-              </table>
+        <div hidden={step !== 4}>
+          <section className="card goal-dashboard" aria-label="Goal projection">
+            <div className="goal-dashboard-head">
+              <h2>Goal outlook</h2>
+              <div className="goal-prices" id="goalPriceMode" role="group" aria-label="Price basis">
+                <label>
+                  <input type="radio" name="goal-price" value="end" defaultChecked />
+                  <span>At plan end</span>
+                </label>
+                <label>
+                  <input type="radio" name="goal-price" value="today" />
+                  <span>Today’s prices</span>
+                </label>
+              </div>
             </div>
+            <div id="summary" aria-live="polite"></div>
+            <div id="chart"></div>
+            <details>
+              <summary>Investment &amp; loan breakdown</summary>
+              <div id="goalBreakdown"></div>
+            </details>
+            <details>
+              <summary>Annual breakdown</summary>
+              <div
+                className="table-wrap"
+                tabIndex={0}
+                role="region"
+                aria-label="Year-by-year goal summary"
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Plan year</th>
+                      <th>New investments</th>
+                      <th>Loan payments</th>
+                      <th>Expenses</th>
+                      <th>Assets</th>
+                      <th>Debt</th>
+                      <th>Net worth</th>
+                    </tr>
+                  </thead>
+                  <tbody id="yearRows"></tbody>
+                </table>
+              </div>
+            </details>
+          </section>
+          <details className="card methods">
+            <summary>How we calculate results and save your plan</summary>
+            <p>
+              <strong>Investment growth.</strong> Each asset grows at the
+              monthly rate equivalent to the annual return you entered. Deposits
+              go in at month-end and start earning returns the following month.
+              Changing one month’s SIP leaves the yearly increase schedule
+              unchanged.
+            </p>
+            <p>
+              <strong>Payment order.</strong> After adding returns and deposits,
+              the planner applies loan interest, monthly payments, extra loan
+              payments and then one-time expenses. It assumes you can cover any
+              payments marked as coming from income. Enter a monthly investment
+              you can afford after those payments.
+            </p>
+            <p>
+              <strong>Withdrawals.</strong> The planner uses the SIP account
+              first, then other accounts in the order listed. Protected assets in saved plans still count toward your goal
+              but stay invested. An unpaid expense appears as a shortfall and does not
+              create a loan.
+            </p>
+            <p>
+              <strong>Loans.</strong> Monthly interest is the annual rate
+              divided by 12. Extra payments can shorten the loan term while
+              keeping the regular payment the same. Payments stop at the amount
+              owed. Any excess stays outside the plan. Unpaid loan balances
+              continue to accrue interest.
+            </p>
+            <p>
+              <strong>Annual investment return (XIRR).</strong> This rate
+              accounts for when money enters and leaves your investments. It
+              uses the opening value just before the first month, month-end
+              deposits and withdrawals, and the closing asset value. It excludes
+              debt and payments from income. It uses the{" "}
+              <a
+                href="https://support.microsoft.com/en-us/excel/functions/xirr-function"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                actual number of days in each period and a 365-day year
+              </a>
+              . If there is no single rate, the result shows “Not available”.
+            </p>
+            <p>
+              <strong>Gains and inflation.</strong> Investment gain equals
+              closing assets plus withdrawals, minus opening assets and
+              deposits. Total return compares that gain with the amount
+              invested. Inflation-adjusted figures express each amount in the
+              starting month’s prices.
+            </p>
+            <p>
+              <strong>Saving your plan.</strong> Keep a private copy of the HTML
+              report. Import it to restore the saved inputs and recalculate
+              results. If you update your balances, move the start month to
+              match them. Entries outside the selected dates stay in your
+              history but do not affect the projection.
+            </p>
+            <p>
+              These estimates assume fixed rates and exclude taxes, fees and
+              penalties. Actual results can differ.
+            </p>
           </details>
-        </section>
-        <details className="card methods">
-          <summary>Calculation method &amp; using your plan file</summary>
-          <p>
-            Each asset grows monthly at the monthly equivalent of its effective
-            annual return. SIPs and extra investments enter at month-end and
-            begin earning returns the following month. A SIP override replaces
-            that month's regular contribution; it does not change other months
-            or your annual step-up schedule.
-          </p>
-          <p>
-            Monthly order: investment returns, SIP and extra deposits, loan
-            interest and scheduled EMIs, extra loan payments, then one-time
-            expenses. Income-funded payments are assumed affordable from
-            salary/bonus outside this model; enter your SIP after those
-            commitments. Investment-funded payments and expenses use
-            withdrawable assets, with the SIP account first and other accounts
-            in listed order. Retained assets count toward net wealth but cannot
-            fund payments.
-          </p>
-          <p>
-            Loans use fixed interest at annual rate ÷ 12 and a calculated level
-            EMI. Extra payments keep the EMI unchanged and shorten repayment.
-            The final payment is capped at debt due. A requested prepayment
-            above the debt is unused and is not automatically invested
-            elsewhere. Missed investment-funded payments remain in debt and
-            continue accruing interest. Expense shortfalls are reported without
-            creating new debt. No lender fees, rate changes, penalties, taxes or
-            transaction costs are modelled.
-          </p>
-          <p>
-            The downloaded HTML report contains your starting inputs, asset and loan details,
-            monthly SIP overrides and dated cash flows. Imported files are
-            validated and previewed before use. Calculated results are
-            regenerated. Keep your saved file private. Browser saving is a
-            convenience; downloaded plan files are your backup. If you later
-            update current asset or loan balances, also set the starting month
-            to the date those balances represent. Earlier monthly changes are
-            retained outside the new horizon and excluded; future changes stay
-            on their calendar months. Transaction history preserves recorded
-            investment contributions. The model does not track units or actual
-            market prices.
-          </p>
-          <p>
-            Combined XIRR measures all investment accounts, including assets
-            kept untouched. Starting holdings are valued immediately before the
-            starting month; SIPs, extra deposits and funded withdrawals are
-            dated at month-end, with final asset value as the last proceeds.
-            Loan balances and income-funded loan payments are excluded. This is
-            projected performance from plan start, not the historical return on
-            your original purchases. It uses the{" "}
-            <a
-              href="https://support.microsoft.com/en-us/excel/functions/xirr-function"
-              target="_blank"
-              rel="noopener noreferrer"
+        </div>
+        <div className="goal-actions">
+          <button
+            type="button"
+            disabled={step === 0}
+            onClick={() => moveTo(step - 1)}
+          >
+            ← Back
+          </button>
+          {step < steps.length - 1 ? (
+            <button
+              className="primary"
+              type="button"
+              onClick={() => moveTo(step + 1)}
             >
-              actual-day / 365 XIRR convention
-            </a>
-            . Unavailable or multiple solutions show no single rate.
-          </p>
-          <p>
-            Absolute return includes investment gains on starting holdings and
-            new contributions, plus money withdrawn for expenses or loans.
-            Inflation-adjusted net worth is ending net worth at plan-start
-            prices. Inflation-adjusted gains discount each contribution,
-            withdrawal and final asset value to plan-start prices; the
-            percentage uses inflation-adjusted invested capital.
-          </p>
-          <p>
-            All results use fixed assumptions and are planning illustrations. A
-            positive net wealth can include assets you cannot spend.
-          </p>
-        </details>
+              Next · {steps[step + 1]} →
+            </button>
+          ) : (
+            <button
+              className="primary"
+              type="button"
+              onClick={() =>
+                ref.current
+                  ?.querySelector<HTMLButtonElement>("#exportReport")
+                  ?.click()
+              }
+            >
+              Download goal report ↓
+            </button>
+          )}
+        </div>
         <footer>
-          Calculations run in your browser · Separate from Growth and Survival ·
-          No account needed
+          Calculations run in your browser. No account is required.
         </footer>
-    </main>
+      </main>
     </div>
   );
 });

@@ -1,3 +1,4 @@
+import { compactINR } from "../runtime/inr";
 import { useId, useState, type CSSProperties } from "react";
 import { lessonTimeline } from "../content/financeBasics";
 import { currencies, useCurrency } from "../runtime/currency";
@@ -40,7 +41,7 @@ function Slider({label,value,max,onChange,money}:{label:keyof typeof colors;valu
 export function PaydayChallenge(){
   const currency=useCurrency();
   const symbol=currencies.find(([code])=>code===currency)![1];
-  const money=(n:number)=>symbol+(/^[\u0600-\u06ff]/.test(symbol)?" ":"")+new Intl.NumberFormat(currency==="INR"?"en-IN":"en-US",{maximumFractionDigits:0}).format(n);
+  const money=(n:number)=>compactINR(n,currency) ?? symbol+(/^[\u0600-\u06ff]/.test(symbol)?" ":"")+new Intl.NumberFormat(currency==="INR"?"en-IN":"en-US",{maximumFractionDigits:0}).format(n);
   const [needs,setNeeds]=useState(500),[wants,setWants]=useState(400);
   const [first,setFirst]=useState<number|null>(null);
   const [years,setYears]=useState(10),[rate,setRate]=useState(6),[drawYears,setDrawYears]=useState(5);

@@ -1,3 +1,4 @@
+import { compactINR } from "../runtime/inr";
 import { BannerArt } from "../components/BannerArt";
 import { useEffect, useState } from "react";
 import { PlannerNavigation } from "../components/PlannerNavigation";
@@ -152,6 +153,7 @@ export function CurrencyPage() {
         >
           <span>Converted amount</span>
           <output>{usable ? money(converted!, quote) : "—"}</output>
+          {usable && compactINR(converted!, quote) && <small>{compactINR(converted!, quote)}</small>}
           {base === quote ? (
             <p>
               Same currency · 1 {base} = 1 {quote}

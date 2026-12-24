@@ -942,24 +942,6 @@ body:has(#retirementCost[open]) {
 }
 
 /* An opaque surface keeps gridlines from showing through the values. */
-#freedomChart .chart-tooltip {
-  background: var(--studio-surface);
-  color: var(--studio-ink);
-  border-color: var(--studio-rule);
-  box-shadow: 0 6px 22px #0003;
-  font-family: var(--font-ui);
-}
-#freedomChart .chart-tooltip :is(strong, b) {
-  color: inherit;
-}
-#freedomChart .chart-tooltip :is(span, small) {
-  color: var(--studio-muted);
-}
-#freedomChart .chart-tooltip small {
-  font-size: 11px;
-  border-top: 1px solid var(--studio-rule);
-  padding-top: 6px;
-}
 
 /* FIRE summary and details */
 .freedom-page .freedom-workspace {

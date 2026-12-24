@@ -256,6 +256,9 @@ body .planner-navigation.journey-shell:not([hidden]) {
   flex-wrap: wrap;
   padding: 14px 4px 0;
 }
+.journey-shell:has(+ :is(.page-banner, .market-workspace)) .planner-context {
+  padding-bottom: 14px;
+}
 .journey-shell nav.planner-crumb {
   display: flex;
   flex-wrap: wrap;
@@ -469,25 +472,6 @@ body .planner-navigation.journey-shell:not([hidden]) {
   .projection-tools {
     position: static;
   }
-}
-
-.planner-example {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .5rem 1rem;
-  font: 400 .875rem/1.4 var(--font-ui);
-}
-.planner-example button {
-  min-height: 40px;
-  padding: .45rem .9rem;
-  border: 1px solid #a6c5ae;
-  border-radius: .55rem;
-  color: #18543a;
-  background: #f1f6ed;
-  font: 600 .875rem var(--font-ui);
-  cursor: pointer;
 }
 
 .planner-awaiting-input :is(#error, #bucketError, #freedomError, #survivalError) {

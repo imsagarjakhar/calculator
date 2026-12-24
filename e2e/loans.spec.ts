@@ -30,9 +30,9 @@ test("loan planner compares fair paths, provides a guide and restores exported p
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Loan prepayment vs investment",
   );
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#loan-reset").click();
   await expect(
     page.getByRole("group", { name: "Loan 1", exact: true }),
   ).toBeVisible();
@@ -160,9 +160,9 @@ test("old salary-linked amounts reset to zero while entered loans are retained",
   page,
 }) => {
   await page.goto(base + "loan-payoff/");
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#loan-reset").click();
   const original = await page.evaluate(() => {
     const p = JSON.parse(localStorage.getItem("intimetec-loan-payoff-v1")!);
     p.useSalaryInvestment = true;
@@ -204,9 +204,9 @@ test("loan planner works with storage unavailable and rejects malformed imports"
     }),
   );
   await page.goto(base + "loan-payoff/");
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+  await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#loan-reset").click();
   await expect(page.locator(".budget-save[role=status]")).toContainText(
     "Browser saving unavailable",
   );
@@ -289,11 +289,11 @@ test("three choices compare investments, faster repayment and asset sale with ho
   );
   await page.locator(".loan-outcome-scrubber input").fill("0");
   await expect(investmentChart.locator(".loan-outcome-readout")).toContainText(
-    "₹6,70,000",
+    "₹6.7 L",
   );
   await page.getByRole("button", { name: /Sell, repay \+ invest/ }).click();
-  await expect(page.locator(".loan-sale-flow")).toContainText("₹4,80,000");
-  await expect(page.locator(".loan-sale-flow")).toContainText("₹4,90,000");
+  await expect(page.locator(".loan-sale-flow")).toContainText("₹4.8 L");
+  await expect(page.locator(".loan-sale-flow")).toContainText("₹4.9 L");
   await expect(page.locator(".loan-sale-flow")).toContainText("₹8,000 / month");
   await page.getByRole("button", { name: "Loan balance", exact: true }).click();
   await expect(investmentChart.locator(".loan-outcome-readout")).toContainText(
@@ -395,7 +395,7 @@ test("original loan inputs calculate EMI and remaining balance, restore reports 
     .fill("2027-12");
   await expect(first.getByTestId("loan-calculated-months")).toHaveText("18");
   await expect(first.getByTestId("loan-calculated-balance")).toHaveText(
-    "₹1,20,000",
+    "₹1.2 L",
   );
   await first
     .getByLabel("Final EMI month (loan end)", { exact: true })
@@ -497,7 +497,7 @@ test("rental assets update monthly funding and the main repayment and wealth gra
   await page.getByRole("button", { name: /Compare my options/ }).click();
   await page.locator(".loan-outcome-scrubber input").fill("0");
   await expect(page.locator(".loan-outcome-readout")).toContainText(
-    "₹34,88,000",
+    "₹34.88 L",
   );
   await page.getByText("Explore each loan’s payments", { exact: true }).click();
   await page.getByLabel("Explore Loan 1 by month", { exact: true }).fill("1");

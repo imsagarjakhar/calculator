@@ -10,7 +10,7 @@
 
  let current=null,editor=null,migrationMessage='',investmentView='yearly';
 
- const money=(n,currency)=>new Intl.NumberFormat(currency==='INR'?'en-IN':'en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n);
+ const money=(n,currency)=>(typeof compactINR==='function'&&compactINR(n,currency))||new Intl.NumberFormat(currency==='INR'?'en-IN':'en-US',{style:'currency',currency,maximumFractionDigits:0}).format(n);
 
  const ageLabel=(a,m)=>'Age '+(a.age+Math.floor(m/12))+(m%12?' + '+m%12+' mo':'');
 
@@ -59,7 +59,7 @@
 
   let svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Projected investments and required freedom capital by age"><title>Financial freedom projection through age '+a.endAge+'</title>';
 
-  for(let i=0;i<=4;i++){const value=max*i/4;svg+='<line x1="'+l+'" y1="'+y(value)+'" x2="'+(w-r)+'" y2="'+y(value)+'" stroke="#24485c"/><text x="'+(l-10)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="#b0c3cf" font-size="12">'+new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(value)+'</text>';}
+  for(let i=0;i<=4;i++){const value=max*i/4;svg+='<line x1="'+l+'" y1="'+y(value)+'" x2="'+(w-r)+'" y2="'+y(value)+'" stroke="#24485c"/><text x="'+(l-10)+'" y="'+(y(value)+4)+'" text-anchor="end" fill="#b0c3cf" font-size="12">'+new Intl.NumberFormat(a.currency==='INR'?'en-IN':'en',{notation:'compact',maximumFractionDigits:1}).format(value)+'</text>';}
 
   for(let i=0;i<=5;i++){const index=Math.round(o.months*i/5);svg+='<text x="'+x(index)+'" y="'+(h-12)+'" text-anchor="middle" fill="#b0c3cf" font-size="12">Age '+(a.age+index/12).toFixed(0)+'</text>';}
 

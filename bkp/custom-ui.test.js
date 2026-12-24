@@ -12,9 +12,9 @@ class Node {
  focus(){}scrollIntoView(){}remove(){}click(){}
  reset(){for(const id of members[this.id]||[])nodes.get(id).value=nodes.get(id).initial;}
 }
-const defaults={currency:'INR',assetType:'Mutual fund',assetLiquid:'yes',loanSource:'income',flowType:'investment',flowSource:'income',flowInflation:'future'};
+const defaults={currency:'INR',assetType:'Mutual fund',loanSource:'income',flowType:'investment',flowSource:'income',flowInflation:'future'};
 const nodes=new Map([...fs.readFileSync('custom-plan.html','utf8').matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Node(m[1],defaults[m[1]]||'')]));
-const members={assetForm:['assetName','assetType','assetValue','assetReturn','assetLiquid'],loanForm:['loanName','loanBalance','loanRate','loanMonths','loanSource','loanOriginal','loanStartDate','loanCurrentDate'],flowForm:['flowType','flowAmount','flowNote','flowSource','flowInflation']};
+const members={assetForm:['assetName','assetType','assetValue','assetReturn'],loanForm:['loanName','loanBalance','loanRate','loanMonths','loanSource','loanOriginal','loanStartDate','loanCurrentDate'],flowForm:['flowType','flowAmount','flowNote','flowSource','flowInflation']};
 const get=id=>{assert.ok(nodes.has(id),'Missing HTML element '+id);return nodes.get(id);};
 const plan=E.createPlan(new Date(2026,9,19));plan.months=12;plan.assets[0].annualReturn=0;
 const saved=new Map([['intimetec-custom-plan-v1',E.exportPlan(plan)]]),downloads=[],documentListeners={};
@@ -25,11 +25,10 @@ const ctx=vm.createContext({ReportFiles:{read:file=>file.text(),seal:html=>html}
 vm.runInContext(fs.readFileSync('custom-plan.js','utf8'),ctx);
 const submit=id=>get(id).onsubmit({preventDefault(){}}),read=()=>E.parse(saved.get('intimetec-custom-plan-v1'));
 const clickAction=(action,id)=>documentListeners.click({target:{closest:()=>({dataset:{action,id}})}});
-assert.ok(get('summary').innerHTML.includes('Projected net worth'),get('summary').innerHTML);
-// The redesigned summary contains seven requested cards and a category breakdown.
-assert.equal((get('summary').innerHTML.match(/data-metric=/g)||[]).length,7);
-for(const label of ['Projected net worth','Total investment by category','Combined XIRR','Inflation-adjusted net worth','Absolute return','Total loans &amp; remaining loans','Available for withdrawal'])assert.ok(get('summary').innerHTML.includes(label),label);
-assert.ok(get('summary').innerHTML.includes('Regular SIP'));assert.ok(get('summary').innerHTML.includes('Existing \xb7 Mutual fund'));assert.ok(!get('summary').innerHTML.includes('1 crore'));
+assert.equal((get('summary').innerHTML.match(/data-metric=/g)||[]).length,4);
+for(const key of ['invested','gain','xirr','loans'])assert.ok(get('summary').innerHTML.includes('data-metric="'+key+'"'));
+assert.ok(get('goalBreakdown').innerHTML.includes('Regular SIP'));
+assert.ok(!get('goalBreakdown').innerHTML.includes('Available for withdrawal'));
 saved.set('intimetec-custom-plan-v1',E.exportPlan(plan));vm.runInContext(fs.readFileSync('custom-plan.js','utf8'),ctx);
 // Header currency updates saved/results immediately, preserving amounts and draft forms.
 const originalSip=read().monthlySip;get('defaultSip').value='77777';get('assetName').value='Unsaved asset';
@@ -45,7 +44,7 @@ get('defaultSip').value=originalSip;get('assetName').value='';
 assert.equal(get('endMonth').value,'2027-09');
 assert.equal(get('endMonth').min,'2026-10');assert.equal(get('endMonth').max,'2086-09');
 get('endMonth').value='2026-10';get('endMonth').oninput();submit('settingsForm');
-assert.equal(read().months,1);assert.ok(get('durationHint').textContent.startsWith('1 month \xb7'));
+assert.equal(read().months,1);assert.ok(get('durationHint').textContent.startsWith('1 month'));
 get('endMonth').value='2027-01';submit('settingsForm');assert.equal(read().months,4);
 const validDates=saved.get('intimetec-custom-plan-v1');
 for(const invalid of ['2026-09','2086-10','']){
@@ -56,7 +55,7 @@ get('startMonth').value='2026-11';get('endMonth').value='2026-11';get('startMont
 assert.equal(get('endMonth').min,'2026-11');submit('settingsForm');assert.equal(read().months,1);
 get('startMonth').value='2026-10';get('endMonth').value='2086-09';submit('settingsForm');assert.equal(read().months,720);
 get('endMonth').value='2027-09';submit('settingsForm');assert.equal(read().months,12);
-get('assetName').value='Stocks';get('assetType').value='Stocks';get('assetValue').value=0;get('assetReturn').value=0;get('assetLiquid').value='yes';submit('assetForm');
+get('assetName').value='Stocks';get('assetType').value='Stocks';get('assetValue').value=0;get('assetReturn').value=0;submit('assetForm');assert.equal(read().assets.at(-1).canWithdraw,true);
 let p=read(),stock=p.assets.find(a=>a.name==='Stocks');assert.ok(stock);assert.equal(get('error').hidden,true);
 assert.equal(get('loanMode').value,'original');assert.equal(get('loanBalance').readOnly,true);
 get('loanName').value='Dated loan';get('loanOriginal').value=60000;get('loanRate').value=0;get('loanYears').value=5;get('loanExtraMonths').value=0;get('loanStartDate').value='2024-10-19';get('loanCurrentDate').value='2026-10-19';get('loanForm').listeners.input();
@@ -66,7 +65,14 @@ clickAction('edit-loan',dated.id);assert.equal(get('loanMode').value,'original')
 get('loanCurrentDate').value='2024-10-18';get('loanForm').listeners.input();assert.equal(get('loanEmi').value,'');submit('loanForm');assert.deepEqual(read().loans[0],dated);
 get('loanCancel').onclick();clickAction('remove-loan',dated.id);
 get('loanMode').value='current';get('loanMode').onchange();assert.equal(get('loanBalance').readOnly,false);assert.equal(get('loanOriginal').disabled,true);
-get('loanName').value='Loan';get('loanBalance').value=12000;get('loanRate').value=0;get('loanMonths').value=12;get('loanSource').value='income';get('loanForm').listeners.input();assert.equal(get('loanEmi').value,'1000.00');submit('loanForm');assert.equal(read().loans.length,1);
+get('loanBalance').value='';get('loanForm').listeners.input();
+assert.equal(get('loanCalculation').textContent,'');assert.equal(get('loanEmi').value,'');
+get('loanName').value='Loan';get('loanBalance').value=12000;get('loanRate').value=0;get('loanMonths').value=12;get('loanSource').value='income';get('loanForm').listeners.input();assert.equal(get('loanEmi').value,'1000.00');assert.equal(get('loanCalculation').textContent,'₹0 from investments per EMI');
+get('loanSource').value='investments';get('loanForm').listeners.input();
+assert.equal(get('loanCalculation').textContent,'Up to ₹1,000 from investments per EMI');
+get('loanSource').value='income';submit('loanForm');assert.equal(read().loans.length,1);
+assert.ok(get('loanList').innerHTML.includes('From investments</dt><dd>₹0</dd>'));
+assert.ok(get('loanList').innerHTML.includes('From salary</dt><dd>₹1,000</dd>'));
 clickAction('edit-loan',read().loans[0].id);assert.equal(get('loanMode').value,'current');get('loanCancel').onclick();
 get('editMonth').value='2026-11';get('editMonth').onchange();get('flowTarget').value=stock.id;get('flowAmount').value=50000;get('flowNote').value='Salary bonus';submit('flowForm');
 p=read();assert.equal(p.overrides[0].flows[0].assetId,stock.id);assert.equal(E.project(p).contributions,290000);
@@ -116,7 +122,14 @@ async function checkFiles(){
  live('stepup',5);assert.equal(read().annualStepup,5);live('inflation',4);assert.equal(read().inflation,4);
  live('targetToday',5000000);assert.equal(read().targetToday,5000000);
  const futureGoal=5000000*1.04**(61/12),goalMoney=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(futureGoal);
- assert.ok(get('targetFutureHint').textContent.includes(goalMoney));assert.ok(get('targetFutureHint').textContent.includes('Jun 2026 prices'));assert.ok(get('summary').innerHTML.includes('Target at plan end'));assert.ok(get('summary').innerHTML.includes(goalMoney));
+ assert.ok(get('targetFutureHint').textContent.includes(goalMoney));assert.ok(get('goalBase').textContent.includes('Jun 2026 prices'));assert.ok(get('summary').innerHTML.includes('Goal amount'));assert.ok(get('summary').innerHTML.includes(goalMoney));
+ const projection=E.portfolioSummary(read());
+ const formatAmount=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+ get('goalPriceMode').onchange({target:{value:'today'}});
+ for(const n of [projection.targetToday,projection.realNetWorth,projection.realInvested,projection.realGain])assert.ok(get('summary').innerHTML.includes(formatAmount(n)),n);
+ assert.ok(get('yearRows').innerHTML.includes(formatAmount(projection.realNetWorth)));
+ get('goalPriceMode').onchange({target:{value:'end'}});
+ for(const n of [projection.targetFuture,projection.invested,projection.gain])assert.ok(get('summary').innerHTML.includes(formatAmount(n)),n);
  const validBaseline=saved.get('intimetec-custom-plan-v1'),validSummary=get('summary').innerHTML;
  for(const [id,value] of [['targetToday',''],['targetToday',-1],['defaultSip',''],['stepup',-1],['inflation',''],['endMonth','2026-05']]){
   const previousValue=get(id).value;live(id,value);
@@ -125,18 +138,18 @@ async function checkFiles(){
  }
  assert.equal(get('exportReport').disabled,false);assert.equal(get('error').hidden,true);
  live('defaultSip',0);assert.equal(read().monthlySip,0);live('endMonth','2026-08','change');assert.equal(read().months,3);
- get('assetName').value='Live SIP destination';get('assetType').value='Stocks';get('assetValue').value=0;get('assetReturn').value=0;get('assetLiquid').value='yes';submit('assetForm');
+ get('assetName').value='Live SIP destination';get('assetType').value='Stocks';get('assetValue').value=0;get('assetReturn').value=0;submit('assetForm');
  const destination=read().assets.find(a=>a.name==='Live SIP destination');live('sipTarget',destination.id,'change');assert.equal(read().sipAssetId,destination.id);
  get('monthlyRows').listeners.change({target:{dataset:{sipMonth:'2026-07'},value:'1234'}});live('startMonth','2026-07','change');
  assert.equal(read().startMonth,'2026-07');assert.equal(read().months,2);assert.equal(read().overrides[0].month,'2026-07');assert.equal(read().overrides[0].sip,1234);
  await get('exportReport').onclick();assert.deepEqual(Report.read(await downloads.at(-1).text()),read());
  // Record salary allocations by account and retain their exact transaction history.
  get('resetPlan').onclick();get('startMonth').value='2026-06';get('endMonth').value='2027-05';live('defaultSip',75000);
- for(const [name,type] of [['My stocks','Stocks'],['My gold ETF','Gold ETF'],['My silver ETF','Silver ETF']]){get('assetName').value=name;get('assetType').value=type;get('assetValue').value=0;get('assetReturn').value=0;get('assetLiquid').value='yes';submit('assetForm');}
+ for(const [name,type] of [['My stocks','Stocks'],['My gold ETF','Gold ETF'],['My silver ETF','Silver ETF']]){get('assetName').value=name;get('assetType').value=type;get('assetValue').value=0;get('assetReturn').value=0;submit('assetForm');}
  const accounts=read().assets,stocks=accounts.find(a=>a.type==='Stocks'),gold=accounts.find(a=>a.type==='Gold ETF'),silver=accounts.find(a=>a.type==='Silver ETF');
  get('editMonth').value='2026-06';get('editMonth').onchange();get('flowType').value='investment';get('flowTarget').value=gold.id;get('flowAmount').value=5000;get('flowNote').value='Planned extra';submit('flowForm');
  for(const [asset,day,amount] of [[stocks.id,'05',30000],['core','07',25000],[gold.id,'09',10000],[silver.id,'11',5000]]){get('transactionDate').value='2026-06-'+day;get('transactionAsset').value=read().assets.find(a=>a.id===asset).name;get('transactionAmount').value=amount;get('transactionNote').value='Salary <split>';submit('transactionForm');assert.equal(get('transactionError').textContent,'');}
- assert.equal(read().transactions.length,4);assert.equal(E.project(read()).rows[0].recorded,70000);assert.equal(E.project(read()).rows[0].sip,0);assert.equal(E.project(read()).rows[0].extra,0);assert.equal(E.project(read()).rows[1].sip,75000);assert.ok(get('transactionRows').innerHTML.includes('&lt;split&gt;'));assert.ok(get('monthlyRows').innerHTML.includes('Recorded total \xb7 edit records below'));assert.equal(get('flowSubmit').disabled,true);
+ assert.equal(read().transactions.length,4);assert.equal(E.project(read()).rows[0].recorded,70000);assert.equal(E.project(read()).rows[0].sip,0);assert.equal(E.project(read()).rows[0].extra,0);assert.equal(E.project(read()).rows[1].sip,75000);assert.ok(get('transactionRows').innerHTML.includes('&lt;split&gt;'));assert.ok(get('monthlyRows').innerHTML.includes('Edit deposits in Investments'));assert.equal(get('flowSubmit').disabled,true);
  const monthInput=(month,recorded)=>get('monthlyRows').innerHTML.match(new RegExp('<input[^>]*data-'+(recorded?'recorded':'sip')+'-month="'+month+'"[^>]*>'))?.[0];
  assert.ok(monthInput('2026-06',true).includes('value="70000"'));assert.ok(monthInput('2026-06',true).includes('readonly'));assert.ok(!monthInput('2026-06',true).includes('75000'));assert.ok(!monthInput('2026-06',true).includes('disabled'));assert.ok(monthInput('2026-07',false).includes('placeholder="75000"'));
  get('transactionAssetFilter').value=gold.id;get('transactionAssetFilter').onchange();assert.ok(get('transactionTotals').textContent.startsWith('1 transaction'));get('transactionClearFilters').onclick();assert.ok(get('transactionTotals').textContent.startsWith('4 transactions'));
@@ -179,7 +192,7 @@ async function checkFiles(){
  // Reopening the page restores the cleared defaults, rather than the old portfolio.
  vm.runInContext(fs.readFileSync('custom-plan.js','utf8'),ctx);
  assert.equal(get('defaultSip').value,'20000');assert.equal(read().monthlySip,20000);assert.equal(read().transactions.length,0);assert.equal(read().loans.length,0);assert.equal(read().overrides.length,0);assert.equal(read().assets.length,1);assert.equal(read().assets[0].value,0);assert.ok(get('loanList').innerHTML.includes('No loans'));assert.ok(get('transactionRows').innerHTML.includes('No transactions'));
- assert.ok(get('assetList').innerHTML.includes('Monthly \xb7 \u20b920,000 per occurrence'));assert.ok(get('assetList').innerHTML.includes('SIP occurrences: 120 \xb7 Total SIP: \u20b924,00,000'));
+ assert.ok(get('assetList').innerHTML.includes('Monthly SIP: ₹20,000'));assert.ok(get('assetList').innerHTML.includes('120 payments · Total invested through SIP: ₹24,00,000'));
  console.log('Custom page handlers passed: editable assets/loans, monthly SIP and bonus updates, safe removal, CSV/HTML download, staged import/restore, and read-only Growth copying.');
 }
 checkFiles().catch(e=>{console.error(e);process.exitCode=1;});

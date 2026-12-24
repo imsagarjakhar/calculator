@@ -3,7 +3,7 @@ import {
   originalLoanSchedule,
   resolveLoanPlan as resolveLoanInputs,
 } from "../loans/origination";
-import { preferredCurrency, usePlanCurrency } from "../runtime/currency";
+import { currencyMoney, exactMoney, preferredCurrency, usePlanCurrency } from "../runtime/currency";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { LoanDecisionLab } from "../components/LoanDecisionLab";
 import { compareDecisions, netRent } from "../loans/decisions";
@@ -192,12 +192,7 @@ export function LoanPage() {
         : [],
     [plan, view, comparison.errors.length],
   );
-  const money = (n: number) =>
-    new Intl.NumberFormat(plan.currency === "INR" ? "en-IN" : "en-US", {
-      style: "currency",
-      currency: plan.currency,
-      maximumFractionDigits: 0,
-    }).format(n);
+  const money = (n: number) => currencyMoney(n, plan.currency);
   const label = (id: Strategy) => strategies.find((s) => s.id === id)!.name;
   const when = (month: number | null) => {
     if (month === null) return "Beyond this horizon";
@@ -272,6 +267,7 @@ export function LoanPage() {
     }
   }
   function report() {
+    const money = (n: number) => exactMoney(n, plan.currency);
     if (!valid) return;
     downloadReport(
       "Loan repayment, savings & asset comparison",
@@ -652,19 +648,6 @@ export function LoanPage() {
                       Use the original amount, interest rate and first / final
                       EMI months. We’ll do the calculations.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if ((plan.repaymentBudget || plan.salary || plan.assets?.length || plan.emergency || plan.expenses || plan.lumpSum) &&
-                          !window.confirm("Replace your current loan inputs with an example plan?")) return;
-                        setPlan({ ...example(), currency: plan.currency });
-                        setNotice(
-                          "Example plan loaded. Replace its loans and budget with your own values.",
-                        );
-                      }}
-                    >
-                      Load example plan
-                    </button>
                   </div>
                 )}
                 {plan.loans.map((l, index) => {
@@ -1601,18 +1584,6 @@ export function LoanPage() {
           authors do not endorse this tool. Plans save in this browser when
           available; download a report to keep a backup.
         </p>
-        <button
-          className="budget-text-button"
-          onClick={() => {
-            if (confirm("Replace this loan plan with the example?")) {
-              setPlan(example());
-              setView("setup");
-              setNotice("");
-            }
-          }}
-        >
-          Reset to example
-        </button>
       </footer>
     </main>
   );

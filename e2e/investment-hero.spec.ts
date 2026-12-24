@@ -72,19 +72,19 @@ test("typed SIP and SWP values extend the sliders and update the projection", as
   ).toHaveValue("8.25");
   await field("Annual return").fill("0");
   await field("Time period").fill("1");
-  await expect(balance).toHaveText("₹5,48,136");
+  await expect(balance).toHaveText("₹5.48 L");
   await hero.getByRole("button", { name: "SWP" }).click();
   await field("Starting balance").fill("1,00,00,000");
   await field("Monthly withdrawal").fill("35000");
-  await expect(balance).toHaveText("₹95,80,000");
+  await expect(balance).toHaveText("₹95.8 L");
   await hero
     .getByRole("slider", { name: "Adjust monthly withdrawal" })
     .fill("30000");
   await expect(field("Monthly withdrawal")).toHaveValue("30000");
-  await expect(balance).toHaveText("₹96,40,000");
+  await expect(balance).toHaveText("₹96.4 L");
   await hero.getByRole("button", { name: "SIP", exact: true }).click();
   await expect(field("Monthly investment")).toHaveValue("45678");
   await field("Time period").fill("0");
   await expect(field("Time period")).toHaveAttribute("aria-invalid", "true");
-  await expect(balance).toHaveText("₹5,48,136");
+  await expect(balance).toHaveText("₹5.48 L");
 });

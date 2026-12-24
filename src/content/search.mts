@@ -193,10 +193,10 @@ export const searchPages = {
     name: "Retirement & SWP Calculator",
   },
   "custom-plan": {
-    title: "Investment & Loan EMI Planner | Financial AI Planner",
+    title: "Goal Planning Calculator | Financial AI Planner",
     description:
-      "Build a monthly plan with Financial AI Planner. Track investment records, calculate loan EMIs and outstanding balances, and project assets, debt and inflation-adjusted net worth.",
-    name: "Monthly Investment Planner & Loan EMI Calculator",
+      "Set a financial goal and plan monthly investments. Track investment records, calculate loan EMIs and outstanding balances, and project assets, debt and inflation-adjusted net worth.",
+    name: "Goal Planning",
   },
   freedom: {
     title: "Financial Independence Calculator (FIRE) | Financial AI Planner",

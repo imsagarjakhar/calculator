@@ -252,6 +252,7 @@ function compatibilityModules(): Plugin {
           .map(([api, dep]) => `${JSON.stringify("./" + dep)}:${api}`)
           .join(",");
         return (
+          `import { compactINR } from '/src/runtime/inr';\n` +
           (holdingsFeature
             ? `import { enableGrowthAssetsAndLoans } from '/src/runtime/features';\n`
             : "") +
@@ -300,7 +301,7 @@ function compatibilityModules(): Plugin {
         key === "growth"
           ? `import { growthProducts } from '/src/runtime/growthProducts.js'; import { enableGrowthAssetsAndLoans } from '/src/runtime/features';\n`
           : "";
-      return `${imports}\n${featureImport}export default function mount(scope){const {document,window,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame}=scope;\n${source}\n}`;
+      return `import { compactINR } from '/src/runtime/inr';\n${imports}\n${featureImport}export default function mount(scope){const {document,window,setTimeout,clearTimeout,setInterval,clearInterval,requestAnimationFrame,cancelAnimationFrame}=scope;\n${source}\n}`;
     },
   };
 }

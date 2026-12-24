@@ -171,7 +171,7 @@ test("chart automatically includes the goal date and supports pointer exploratio
   });
   await expect(card.getByRole("heading")).toHaveText(date);
   await expect(page.getByTestId("goal-projected-balance")).toHaveText(
-    "₹1,20,000",
+    "₹1.2 L",
   );
   await showStep(page, "Spending");
   await page.getByLabel("Rent / home", { exact: true }).fill("5000");
@@ -184,7 +184,7 @@ test("chart automatically includes the goal date and supports pointer exploratio
     "Deadline · 1 year · ₹60,000",
   );
   await expect(page.locator(".budget-milestones")).toContainText(
-    "Goal reached · 4 years and 2 months · ₹2,50,000",
+    "Goal reached · 4 years and 2 months · ₹2.5 L",
   );
   await expect(page.getByTestId("goal-projected-balance")).toHaveText(
     "₹60,000",
@@ -200,7 +200,7 @@ test("chart automatically includes the goal date and supports pointer exploratio
     await page.touchscreen.tap(x, y);
   } else {
     await page.mouse.move(x, y);
-    await expect(page.locator(".budget-plot-tip")).toContainText("₹1,25,000");
+    await expect(page.locator(".budget-plot-tip")).toContainText("₹1.25 L");
     await page.mouse.down();
     await page.mouse.move(box.x + box.width - 16, y);
     await expect(slider).toHaveValue("50");
@@ -210,7 +210,7 @@ test("chart automatically includes the goal date and supports pointer exploratio
   await expect(slider).toHaveValue("25");
   await expect(slider).toHaveAttribute("aria-valuetext", /^2 years and 1 month:/);
   await expect(page.locator(".budget-growth-chart figcaption")).toContainText(
-    "₹1,25,000",
+    "₹1.25 L",
   );
   await page
     .getByLabel("Already saved for goal", { exact: true })
@@ -378,7 +378,7 @@ test("available money forecasts a goal once and previews an affordable starting 
   await page
     .getByLabel("Expected annual return (%)", { exact: true })
     .fill("0");
-  await expect(result).toHaveText("₹6,45,000");
+  await expect(result).toHaveText("₹6.45 L");
   await page
     .getByLabel("Expected annual return (%)", { exact: true })
     .fill("12");
@@ -442,7 +442,7 @@ test("emergency target follows essential costs and bills while existing savings 
   await expect(choices.locator("input:checked")).toHaveCount(2);
   await expect(choices.getByLabel("Cover Rent / home")).toBeChecked();
   await expect(choices.getByLabel("Cover Food (Groceries)")).toBeChecked();
-  await expect(target).toHaveText("₹1,02,000");
+  await expect(target).toHaveText("₹1.02 L");
   await expect(time).toContainText("1 year and 8 months");
   for (const name of [
     "Utilities & bills",
@@ -453,11 +453,11 @@ test("emergency target follows essential costs and bills while existing savings 
   ]) {
     await choices.getByLabel("Cover " + name).check();
   }
-  await expect(target).toHaveText("₹1,68,000");
+  await expect(target).toHaveText("₹1.68 L");
   await showStep(page, "Spending");
   await page.getByLabel("Rent / home", { exact: true }).fill("14000");
   await showStep(page, "Safety net");
-  await expect(target).toHaveText("₹1,80,000");
+  await expect(target).toHaveText("₹1.8 L");
   await expect(saved).toHaveValue("25000");
   await showStep(page, "Bills");
   await page
@@ -465,7 +465,7 @@ test("emergency target follows essential costs and bills while existing savings 
     .getByLabel("Next Payment after (Months)", { exact: true })
     .fill("6");
   await showStep(page, "Safety net");
-  await expect(target).toHaveText("₹1,98,000");
+  await expect(target).toHaveText("₹1.98 L");
   await page
     .getByLabel("Months of essentials to cover", { exact: true })
     .fill("3");

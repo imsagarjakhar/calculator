@@ -61,7 +61,7 @@ test("all calculator headers share branding, typography, colours and page spacin
   const routes = [
     ["growth", "GROWTH PLANNER"],
     ["survival", "CORPUS SURVIVAL"],
-    ["custom-plan", "CUSTOM PLAN"],
+    ["custom-plan", "GOAL PLANNING"],
     ["freedom", "FINANCIAL FREEDOM"],
     ["bucket-plan", "RETIREMENT BUCKETS"],
     ["salary-budget", "SALARY & BUDGET"],

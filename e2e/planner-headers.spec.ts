@@ -23,10 +23,11 @@ for (const item of [
     context,
   }, info) => {
     await page.goto(`${base}${item.route}/`);
-    if (item.kind === "loan")
-      await page
-        .getByRole("button", { name: "Load example plan", exact: true })
-        .click();
+    if (item.kind === "loan") {
+      await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
+      page.once("dialog", dialog => dialog.accept());
+      await page.locator("#loan-reset").click();
+    }
     const header = page.getByRole("group",{name:"Plan reports"});
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page

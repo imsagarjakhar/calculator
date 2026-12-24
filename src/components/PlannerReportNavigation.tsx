@@ -18,7 +18,7 @@ const names: Record<PlannerKind, string> = {
   growth: "Investment growth",
   survival: "Savings lifespan",
   bucket: "Retirement buckets",
-  custom: "Custom plan",
+  custom: "Goal Planning",
   freedom: "Financial freedom",
   loan: "Loan payoff",
   budget: "Salary & budget",

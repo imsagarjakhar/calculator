@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { compactINR } from "./inr";
 
 export const currencies = [
   ["INR", "₹"],
@@ -54,6 +55,9 @@ export function useCurrency() {
   return currency;
 }
 export function currencyMoney(amount: number, currency: string) {
+  return compactINR(amount, currency) ?? exactMoney(amount, currency);
+}
+export function exactMoney(amount: number, currency: string) {
   return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
     currency,

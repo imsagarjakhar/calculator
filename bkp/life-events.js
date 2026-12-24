@@ -28,7 +28,7 @@
       find('.event-timing + p').remove();
       find('.event-list').before(find('.event-impact'));
     }
-    function money(n){return new Intl.NumberFormat(ctx.currency==='INR'?'en-IN':'en-US',{style:'currency',currency:ctx.currency,maximumFractionDigits:0}).format(n);}
+    function money(n){return (typeof compactINR==='function'&&compactINR(n,ctx.currency))||new Intl.NumberFormat(ctx.currency==='INR'?'en-IN':'en-US',{style:'currency',currency:ctx.currency,maximumFractionDigits:0}).format(n);}
     function cancel(){editing=null;submit.textContent='Add expense';find('.event-cancel').hidden=true;field('amount').value='';field('name').value='';}
     function updateTiming(){
       const year=Number(field('year').value),month=Number(field('month').value);

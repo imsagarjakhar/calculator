@@ -14,7 +14,7 @@ test.describe("prerendered case studies", () => {
     await page.goto(base + "blog/");
     await page.locator('.case-reader nav a[href$="/sip-pause-cost/"]').click();
     await expect(page.locator("article h1")).toContainText("SIP pause");
-    await expect(page.locator("article dd").first()).toHaveText("₹3,67,384");
+    await expect(page.locator("article dd").first()).toHaveText("₹3.67 L");
     await expect(page.locator('article a[href$="/growth/"]')).toBeVisible();
   });
 });
@@ -25,8 +25,8 @@ test("blog links and household comparisons fit desktop and mobile", async ({
   await page.setViewportSize({ width, height: 740 });
   const cases = [
     ["annual-bill-budget", "₹7,500", "ArrowLeft", "₹10,000"],
-    ["sip-pause-cost", "₹3,67,384", "Home", "₹556"],
-    ["retirement-bridge", "₹2,28,000", "ArrowRight", "₹16,000"],
+    ["sip-pause-cost", "₹3.67 L", "Home", "₹556"],
+    ["retirement-bridge", "₹2.28 L", "ArrowRight", "₹16,000"],
   ];
   for (const [slug, initial, key, after] of cases) {
     await page.goto(base + "blog/");

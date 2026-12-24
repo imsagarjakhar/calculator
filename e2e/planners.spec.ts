@@ -72,7 +72,7 @@ async function upload(
 const routes = [
   ["/growth/", "Step-up SIP calculator"],
   ["/survival/", "SWP calculator for retirement"],
-  ["/custom-plan/", "Your money, month by month"],
+  ["/custom-plan/", "Goal Planning"],
   ["/freedom/", "Financial independence calculator (FIRE)"],
   ["/bucket-plan/", "Retirement bucket strategy"],
 ] as const;
@@ -183,9 +183,9 @@ test("search engines can read content, links and consistent metadata without Jav
         explanation: "Daily return =",
       },
       "custom-plan/": {
-        input: /Default monthly SIP/,
-        summary: "Calculation method & using your plan file",
-        explanation: "Each asset grows monthly",
+        input: /Monthly investment \(SIP\)/,
+        summary: "How we calculate results and save your plan",
+        explanation: "Each asset grows at the monthly rate",
       },
       "freedom/": {
         input: /Savings & investments today/,
@@ -346,11 +346,32 @@ test("search metadata follows client navigation and browser history", async ({
   );
 });
 
+test("custom plan accepts a name before the target and SIP", async ({ page }) => {
+  await page.goto(appPath("/custom-plan/"));
+  const name = page.locator("#planName");
+  const error = page.locator("#error");
+  await name.clear();
+  await name.pressSequentially("1 Cr Value");
+  await name.press("Tab");
+  await expect(error).toBeHidden();
+  await expect(page.locator("#exportReport")).toBeDisabled();
+  await page.locator("#targetToday").fill("10000000");
+  await expect(error).toBeHidden();
+  await page.locator("#defaultSip").fill("20000");
+  await expect(page.locator("#exportReport")).toBeEnabled();
+  await page.locator("#targetToday").fill("-1");
+  await expect(error).toBeVisible();
+  await page.reload();
+  await expect(name).toHaveValue("1 Cr Value");
+  await expect(page.locator("#targetToday")).toHaveValue("10000000");
+});
+
 test("styled calendars select dates and months, respect limits and always dismiss", async ({
   page,
 }, info) => {
   await page.goto(appPath("/custom-plan/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await page.locator("#targetToday").fill("10000000");
+  await page.locator("#defaultSip").fill("20000");
   await page.locator("#startMonth").fill("2024-01");
   await page.locator("#endMonth").fill("2025-12");
   const openEnd = page.locator("#endMonth").locator("..").getByRole("button");
@@ -364,7 +385,7 @@ test("styled calendars select dates and months, respect limits and always dismis
     .click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator("#endMonth")).toHaveValue("2026-02");
-  await expect(page.locator("#durationHint")).toContainText("26 months");
+  await expect(page.locator("#durationHint")).toContainText("2 years 2 months");
   await expect(openEnd).toBeFocused();
   for (const mode of ["close", "cancel", "escape", "outside"]) {
     await openEnd.click();
@@ -391,6 +412,7 @@ test("styled calendars select dates and months, respect limits and always dismis
     dialog.getByRole("button", { name: "Previous year", exact: true }),
   ).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.locator(".goal-steps").getByText("Loans").click();
   await page.locator("#loanStartDate").fill("2024-02-28");
   await page
     .locator("#loanStartDate")
@@ -415,8 +437,9 @@ test("styled calendars select dates and months, respect limits and always dismis
     dialog.getByRole("button", { name: "29 February 2025", exact: true }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await page.locator(".goal-steps").getByText("Goal").click();
   await page.locator("#endMonth").fill("2026-03");
-  await expect(page.locator("#durationHint")).toContainText("27 months");
+  await expect(page.locator("#durationHint")).toContainText("2 years 3 months");
   await page.reload();
   await expect(page.locator("#endMonth")).toHaveValue("2026-03");
 });
@@ -455,9 +478,11 @@ test("all five calculators load with consistent controls, editable dates and res
       "/growth/": "#monthly", "/survival/": "#s-corpus", "/custom-plan/": "#defaultSip",
       "/freedom/": "#f-corpus", "/bucket-plan/": "#b-monthly",
     }[route]);
+    await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
     if (route === "/custom-plan/") {
       await expect(firstAmount).toHaveValue("");
-      await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+      await page.locator("#targetToday").fill("10000000");
+      await page.locator("#defaultSip").fill("20000");
     }
     await expect(firstAmount).not.toHaveValue("");
     await expect(page.locator("h1:visible")).toContainText(heading);
@@ -723,7 +748,7 @@ test("Custom Plan restores browser data, updates live, records split investments
     old,
   );
   await page.goto(appPath("/custom-plan/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await expect(page.getByText("Your saved plan is open.")).toBeVisible();
   await expect(page.locator("#planName")).toHaveValue("Existing plan");
   await page.locator("#defaultSip").fill("30000");
   await expect
@@ -735,6 +760,8 @@ test("Custom Plan restores browser data, updates live, records split investments
       ),
     )
     .toBe(30000);
+  await page.locator(".goal-steps").getByText("Activity").click();
+  await page.getByRole("button", {name:"Investments",exact:true}).click();
   await page.locator("#transactionDate").fill("2026-06-10");
   await page.locator("#transactionAsset").fill("My stocks");
   await expect(page.locator("#transactionAsset")).toHaveAttribute(
@@ -756,7 +783,10 @@ test("Custom Plan restores browser data, updates live, records split investments
     "Recorded",
   );
   await page.reload();
+  await page.locator(".goal-steps").getByText("Activity").click();
   await expect(firstSip).toHaveValue("15000");
+  await page.locator("[data-record-month]").first().click();
+  await expect(page.locator("#transactionHistory")).toBeVisible();
   const saved = CustomReport.read((await downloadText(page, "#exportReport")).text);
   expect(saved.transactions).toHaveLength(2);
   expect(saved.monthlySip).toBe(30000);
@@ -786,6 +816,121 @@ test("Custom Plan restores browser data, updates live, records split investments
   await page.locator("#confirmImport").click();
   await expect(page.locator("#defaultSip")).toHaveValue("30000");
   await expect(firstSip).toHaveValue("15000");
+});
+
+test("Goal Planning moves through five steps and exports the projection", async ({page}) => {
+  await page.goto(appPath("/custom-plan/"));
+  const steps = page.getByRole("navigation", {name:"Goal planning steps"});
+  await expect(steps.getByRole("button")).toHaveCount(5);
+  const next = page.locator(".goal-actions .primary");
+  await next.click();
+  await expect(page.locator("#settingsForm")).toBeVisible();
+  await expect(page.locator("#settingsForm .goal-required")).toHaveCount(8);
+  await page.fill("#planName", "1 Cr Value");
+  await page.fill("#targetToday", "10000000");
+  await page.fill("#inflation", "5");
+  await expect(page.locator("#durationHint")).toHaveText("10 years");
+  await expect(page.locator("#targetFutureHint")).toHaveText("₹1.63 Cr");
+  await page.fill("#inflation", "6");
+  await page.fill("#defaultSip", "30000");
+  await page.fill("#stepup", "5");
+  for (const panel of ["#assetForm","#loanForm","#monthlyRows"]) {
+    await next.click();
+    await expect(page.locator(panel)).toBeVisible();
+  }
+  await page.locator("[data-edit-month]").first().click();
+  await expect(page.locator("#flowForm")).toBeVisible();
+  await next.click();
+  await expect(page.locator("#chart svg")).toBeVisible();
+  await expect(page.locator("#summary")).toContainText("Goal amount");
+  const plot = page.locator("#chart svg[tabindex]");
+  const tip = page.locator("#chart .chart-tooltip");
+  for (const [surface, ink] of [
+    ["rgb(22, 30, 43)", "rgb(236, 243, 255)"],
+    ["rgb(255, 255, 255)", "rgb(22, 34, 57)"],
+  ]) {
+    await plot.press("End");
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveCSS("background-color", surface);
+    await expect(tip.locator("b").first()).toHaveCSS("color", ink);
+    await plot.press("Escape");
+    await page.locator(".mid-theme").click();
+  }
+  const corpus = page.locator('[data-value="corpus"]');
+  const future = await corpus.innerText();
+  const xirr = page.locator('[data-metric="xirr"] dd');
+  const annual = await xirr.innerText();
+  await page.getByText("Today’s prices", { exact: true }).click();
+  await expect(corpus).not.toHaveText(future);
+  await expect(page.locator('[data-value="goal"]')).toHaveText("₹1 Cr");
+  await expect(xirr).toHaveText(annual);
+  await page.getByText("At plan end", { exact: true }).click();
+  await expect(corpus).toHaveText(future);
+  const report = CustomReport.read((await downloadText(page, ".goal-actions .primary")).text);
+  expect(report.name).toBe("1 Cr Value");
+  expect(report.monthlySip).toBe(30000);
+  await steps.getByRole("button",{name:"Goal",exact:true}).click();
+  await expect(page.locator("#stepup")).toHaveValue("5");
+});
+
+test("saved goal preview follows SIP, step-up, rate and date edits", async ({ page }) => {
+  await page.goto(appPath("/custom-plan/"));
+  for (const [id, value] of Object.entries({
+    planName: "1 Cr Value", startMonth: "2026-12", endMonth: "2031-08",
+    targetToday: "10000000", defaultSip: "40000", stepup: "5", inflation: "5",
+  })) await page.fill("#" + id, value);
+  await page.reload();
+  const corpus = page.locator("#previewCorpus");
+  const target = page.locator("#targetFutureHint");
+  await expect(corpus).toHaveText("₹29.95 L");
+  await expect(target).toHaveText("₹1.26 Cr");
+  await page.fill("#defaultSip", "");
+  await expect(corpus).toHaveText("—");
+  await expect(page.locator("#previewGap")).toBeEmpty();
+  await page.fill("#defaultSip", "50000");
+  await expect(corpus).toHaveText("₹37.44 L");
+  await page.fill("#stepup", "10");
+  await expect(corpus).toHaveText("₹40.88 L");
+  await expect(target).toHaveText("₹1.26 Cr");
+  await page.fill("#targetToday", "11000000");
+  await expect(target).toHaveText("₹1.39 Cr");
+  await page.fill("#inflation", "6");
+  await expect(target).toHaveText("₹1.45 Cr");
+  await page.fill("#endMonth", "2031-09");
+  await expect(corpus).toHaveText("₹41.88 L");
+  const gap = await page.locator("#previewGap").innerText();
+  await page.locator(".goal-steps button").last().click();
+  await expect(page.locator('[data-value="corpus"]')).toHaveText("₹41.88 L");
+  await expect(page.locator(".goal-verdict strong")).toHaveText(gap);
+});
+
+test("goal progress compares exact values before rounding INR", async ({ page }) => {
+  await page.goto(appPath("/custom-plan/"));
+  await page.fill("#planName", "Goal boundary");
+  await page.fill("#endMonth", await page.inputValue("#startMonth"));
+  await page.fill("#inflation", "0");
+  await page.fill("#defaultSip", "1000000");
+  const steps = page.locator(".goal-steps button");
+  for (const [target, status, message] of [
+    ["1000001", "short", "₹1 short of goal"],
+    ["1000000", "met", "Goal met"],
+    ["999999", "met", "₹1 above goal"],
+    ["0", "unset", "Set a goal amount"],
+  ]) {
+    await page.fill("#targetToday", target);
+    await steps.last().click();
+    await expect(page.locator(".goal-progress-summary")).toHaveAttribute("data-status", status);
+    await expect(page.locator(".goal-verdict")).toContainText(message);
+    await expect(page.locator(".goal-pie")).toHaveCount(status === "unset" ? 0 : 1);
+    if (status !== "unset") {
+      const color = status === "short" ? "rgb(255, 153, 153)" : "rgb(181, 237, 110)";
+      await expect(page.locator('[data-value="corpus"]')).toHaveCSS("color", color);
+      await expect(page.locator(".goal-verdict strong")).toHaveCSS("color", color);
+      await expect(page.locator(".goal-pie circle").last()).toHaveCSS("stroke", color);
+      await expect(page.locator(".goal-curve")).toHaveCSS("stroke", color);
+    }
+    await steps.first().click();
+  }
 });
 
 test("Freedom responds to returns, retains values across reloads, and explains impossible income targets", async ({
@@ -983,7 +1128,8 @@ test("calculators continue working when browser storage is unavailable", async (
     };
   });
   await page.goto(appPath("/custom-plan/"));
-  await page.getByRole("button", { name: "Load example plan", exact: true }).click();
+  await page.locator("#targetToday").fill("10000000");
+  await page.locator("#defaultSip").fill("20000");
   await page.locator("#defaultSip").fill("25000");
   await expect(page.locator("#saveState")).toContainText(
     "Browser saving unavailable",

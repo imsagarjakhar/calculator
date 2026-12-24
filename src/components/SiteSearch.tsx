@@ -35,7 +35,7 @@ const aliases: Partial<Record<PlannerRoute, string>> = {
   "bucket-plan":
     "retirement buckets living costs emergency reserve long term growth refill",
   "custom-plan":
-    "custom monthly plan bonus extra deposit assets investments loans",
+    "goal planning custom monthly plan bonus extra deposit assets investments loans",
   learn:
     "what is meaning explain beginner dictionary finance terms learn sip swp return",
   guides:

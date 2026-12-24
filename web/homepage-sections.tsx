@@ -18,7 +18,7 @@ const groups=[
  {name:"Learning & Blog",art:"vlog",text:"Understand a finance term, work through an example or read a fresh perspective.",links:[["Learn finance","learn/"],["Worked examples","guides/"],["Blog","./#vlogs"]]},
  {name:"Calculators & Currency Converter",art:"currency",text:"Find a calculator for a specific question or convert an amount between currencies.",links:[["All calculators","all-calculators/"],["Currency converter","currency-converter/"]]},
  {name:"Loan Repayment",art:"loan",text:"Compare repayment schedules and see what an extra payment could save.",links:[["Loan payoff planner","loan-payoff/"],["Home loan EMI","all-calculators/#home-loan-emi"]]},
- {name:"Salary Planning",art:"salary",text:"Split take-home pay between bills, spending and savings before your next payday.",links:[["Salary Plan","salary-budget/"],["Monthly plan","custom-plan/"]]}
+ {name:"Salary Planning",art:"salary",text:"Split take-home pay between bills, spending and savings before your next payday.",links:[["Salary Plan","salary-budget/"],["Goal Planning","custom-plan/"]]}
 ];
 const shortcuts=[["Custom Retirement Plan","freedom/","freedom"],["Bucket Strategy","bucket-plan/","retirement"],["Salary Plan","salary-budget/","salary"]];
 function App(){

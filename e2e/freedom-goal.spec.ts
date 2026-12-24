@@ -122,7 +122,7 @@ test("Freedom includes expenses after the chart end and respects pause", async (
   await expect(
     page.locator(".event-row").filter({ hasText: "Reserved beyond plan" }),
   ).toHaveCount(2);
-  await expect(page.locator(".event-impact")).toContainText("70,00,000");
+  await expect(page.locator(".event-impact")).toContainText("₹70 L");
   await expect(page.locator(".freedom-value")).toContainText("Not reached");
   for (const row of await page.locator(".event-row").all())
     await row.getByRole("button", { name: /^Pause/ }).click();
@@ -143,9 +143,9 @@ test("Expense coverage compares earlier SIP and lump sum options", async ({
     await page.locator("#f-" + id).fill("0");
   await expect(page.locator(".freedom-value")).toHaveText("Age 92 + 6 mo");
   await expect(page.locator("#earlierAmounts")).toContainText("₹20,000");
-  await expect(page.locator("#earlierAmounts")).toContainText("₹3,00,000");
+  await expect(page.locator("#earlierAmounts")).toContainText("₹3 L");
   await page.locator("#earlierMonth").press("Home");
-  await expect(page.locator("#earlierAmounts")).toContainText("₹6,00,000");
+  await expect(page.locator("#earlierAmounts")).toContainText("₹6 L");
   await page.locator("#f-corpus").fill("1200000");
   await expect(page.locator("#earlierCard")).toBeHidden();
   await expect(page.locator(".freedom-value")).toHaveText(
@@ -231,7 +231,7 @@ test("Increasing savings keeps the retirement target and clears the funded gap",
     amounts = page.locator("#earlierAmounts"),
     savings = page.locator("#f-corpus");
   await target.fill("10");
-  await expect(amounts).toContainText("₹2,94,716");
+  await expect(amounts).toContainText("₹2.95 L");
   await page.reload();
   await expect(target).toHaveValue("10");
   await savings.clear();
@@ -241,15 +241,15 @@ test("Increasing savings keeps the retirement target and clears the funded gap",
   await expect(amounts).toContainText("earliest projected retirement age");
   await page.locator("#explainFreedom").click();
   await expect(page.locator("#retirementCostRows dd")).toHaveText([
-    "₹55,02,361",
-    "₹5,83,645",
-    "₹60,86,006",
-    "₹58,00,000",
+    "₹55.02 L",
+    "₹5.84 L",
+    "₹60.86 L",
+    "₹58 L",
   ]);
-  await expect(page.locator("#popupTarget")).toContainText("₹2,86,007 more");
+  await expect(page.locator("#popupTarget")).toContainText("₹2.86 L more");
   await page.keyboard.press("Escape");
   await target.fill("5");
-  await expect(amounts).toContainText("₹1,38,403");
+  await expect(amounts).toContainText("₹1.38 L");
   await savings.fill("5900000");
   await expect(target).toHaveValue("5");
   await expect(amounts).toContainText("₹38,403");
@@ -279,18 +279,18 @@ test("A funded later date does not hide today's retirement gap", async ({
   await slider.fill("39");
   await page.locator("#f-corpus").fill("7400000");
   await expect(page.locator(".freedom-value")).toHaveText("Age 32 + 7 mo");
-  await expect(page.locator("#freedomOutput")).toContainText("₹8,49,204 more");
+  await expect(page.locator("#freedomOutput")).toContainText("₹8.49 L more");
   await expect(page.locator(".fire-metrics strong")).toHaveText([
-    "₹74,00,000",
-    "₹82,49,204",
-    "₹94,65,920",
+    "₹74 L",
+    "₹82.49 L",
+    "₹94.66 L",
     "₹34,169",
   ]);
   await expect(amounts).toContainText("Age 33 + 3 mo");
   await expect(amounts).toContainText("₹0");
   await expect(amounts).toContainText("8 months earlier");
   await slider.press("Home");
-  await expect(amounts).toContainText("₹8,49,204");
+  await expect(amounts).toContainText("₹8.49 L");
 });
 
 test("Withdrawal card compares current savings against the first month, separately from later shortfalls", async ({
@@ -355,7 +355,7 @@ test("Withdrawal card compares current savings against the first month, separate
   await page.click("#explainFreedom");
   await page.click("#tab-calculation");
   await expect(calculation).toBeVisible();
-  await expect(calculation).toContainText("₹65,76,844 × 4.75% ÷ 12");
+  await expect(calculation).toContainText("₹65.77 L × 4.75% ÷ 12");
   await expect(calculation).not.toContainText("Without future expenses");
   await page.keyboard.press("Escape");
   await page.fill("#f-withdrawalRate", "4");

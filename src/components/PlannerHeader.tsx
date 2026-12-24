@@ -101,14 +101,7 @@ export function PlannerHeader({
         </p>
       ))}
       {kind === "custom" && (
-        <div className="planner-example">
-          <span data-example-hint role="status">
-            Enter your amounts or try an example.
-          </span>
-          <button type="button" data-example-load>
-            Load example plan
-          </button>
-        </div>
+        <p className="planner-header-status helper" data-plan-hint role="status" />
       )}
     </>
   );

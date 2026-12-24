@@ -23,7 +23,7 @@
   function show(i){
    index=Math.max(0,Math.min(points.length-1,i));const point=points[index];
    tooltip.replaceChildren();const title=document.createElement('strong');title.textContent=point.title;tooltip.append(title);
-   for(const [name,value] of point.rows){const row=document.createElement('div'),label=document.createElement('span'),amount=document.createElement('b');label.textContent=name;amount.textContent=formatter.format(value);row.append(label,amount);tooltip.append(row);}
+   for(const [name,value] of point.rows){const row=document.createElement('div'),label=document.createElement('span'),amount=document.createElement('b');label.textContent=name;amount.textContent=(typeof compactINR==='function'&&compactINR(value,currency))||formatter.format(value);row.append(label,amount);tooltip.append(row);}
    const note=document.createElement('small');note.textContent='Projected amounts · '+currency;tooltip.append(note);tooltip.hidden=false;overlay.style.display='';
    line.setAttribute('x1',point.x);line.setAttribute('x2',point.x);
    circles.forEach((circle,j)=>{circle.setAttribute('cx',point.x);circle.setAttribute('cy',point.ys[j]);});

@@ -57,7 +57,7 @@ const sections: { title: string; items: Item[] }[] = [
           },
         ],
       },
-      { label: "Monthly plan", route: "custom-plan", icon: "monthly" },
+      { label: "Goal Planning", route: "custom-plan", icon: "monthly" },
     ],
   },
   {
@@ -204,7 +204,7 @@ const shortcuts = [
   ["Investment Planner", "growth", "growth", "growth-choice"],
   ["Salary Plan", "salary-budget", "salary", ""],
   ["Loan payoff planner", "loan-payoff", "loan", ""],
-  ["Monthly plan", "custom-plan", "monthly", "custom-choice"],
+  ["Goal Planning", "custom-plan", "monthly", "custom-choice"],
 ] as const;
 export function PopularTools() {
   return (

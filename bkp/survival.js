@@ -41,7 +41,7 @@
     for(const [key,[min,max]] of Object.entries(ranges)){const n=raw[key];if(!Number.isFinite(n)||n<min||n>max||(['age','endAge'].includes(key)&&!Number.isInteger(n)))throw new Error('Check the saved '+labels[key]+'.');a[key]=n;}
     if(a.endAge<=a.age)throw new Error('Plan until age must be greater than your current age.');return a;
   }
-  const format = (n,code) => new Intl.NumberFormat(code==='INR'?'en-IN':'en-US',{style:'currency',currency:code,maximumFractionDigits:0}).format(n);
+  const format = (n,code) => (typeof compactINR==='function'&&compactINR(n,code))||new Intl.NumberFormat(code==='INR'?'en-IN':'en-US',{style:'currency',currency:code,maximumFractionDigits:0}).format(n);
   function read() {
     const a={currency:get('s-currency').value};let error='';
     if(!['INR','SAR','USD','AED','EUR','GBP'].includes(a.currency))throw new Error('Choose a supported currency.');
@@ -58,7 +58,7 @@
     const w=900,h=300,l=90,r=24,t=25,b=40,max=Math.max(1,...o.path.map(p=>p.balance))*1.08;
     const x=age=>l+(w-l-r)*(age-a.age)/(a.endAge-a.age),y=value=>h-b-(h-t-b)*value/max;
     let svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Projected corpus by age"><title>Corpus projection from age '+a.age+' to '+a.endAge+'</title>';
-    for(let i=0;i<=4;i++){const value=max*i/4,yy=y(value);svg+='<line x1="'+l+'" y1="'+yy+'" x2="'+(w-r)+'" y2="'+yy+'" stroke="#24485c"/><text x="'+(l-12)+'" y="'+(yy+4)+'" text-anchor="end" fill="#b0c3cf" font-size="12">'+new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(value)+'</text>';}
+    for(let i=0;i<=4;i++){const value=max*i/4,yy=y(value);svg+='<line x1="'+l+'" y1="'+yy+'" x2="'+(w-r)+'" y2="'+yy+'" stroke="#24485c"/><text x="'+(l-12)+'" y="'+(yy+4)+'" text-anchor="end" fill="#b0c3cf" font-size="12">'+new Intl.NumberFormat(a.currency==='INR'?'en-IN':'en',{notation:'compact',maximumFractionDigits:1}).format(value)+'</text>';}
     for(let i=0;i<=5;i++){const age=a.age+(a.endAge-a.age)*i/5;svg+='<text x="'+x(age)+'" y="'+(h-12)+'" text-anchor="middle" fill="#b0c3cf" font-size="12">'+age.toFixed(0)+'</text>';}
     const line=o.path.map((p,i)=>(i?'L':'M')+x(p.age).toFixed(2)+' '+y(p.balance).toFixed(2)).join(' ');
     svg+='<path d="'+line+' L'+x(o.age)+' '+y(0)+' L'+x(a.age)+' '+y(0)+' Z" fill="#ffce96" opacity=".07"/><path d="'+line+'" fill="none" stroke="#ffce96" stroke-width="3"/><circle cx="'+x(o.age)+'" cy="'+y(o.balance)+'" r="5" fill="#ffce96"/></svg><p class="helper">Hover, tap, or use arrow keys on the chart for full amounts. Horizontal axis: age · Vertical axis: corpus ('+a.currency+'). '+(o.depleted?'The line ends when the corpus is depleted.':'Projection ends at your selected age.')+'</p>';

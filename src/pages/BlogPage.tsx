@@ -1,3 +1,4 @@
+import { compactINR } from "../runtime/inr";
 import { useState } from "react";
 import { PlannerNavigation } from "../components/PlannerNavigation";
 import {
@@ -51,7 +52,7 @@ function Comparison({
         {rows.map(([name, n]) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd>{rupees.format(n)}</dd>
+            <dd>{compactINR(n, "INR") ?? rupees.format(n)}</dd>
           </div>
         ))}
       </dl>

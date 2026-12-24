@@ -646,10 +646,6 @@
   color: #53685e;
   max-width: 60ch;
 }
-.loan-empty button {
-  margin-top: 10px;
-  min-height: 42px;
-}
 .loan-assets-panel > h3 {
   font-size: 18px;
   margin: 28px 0 10px;

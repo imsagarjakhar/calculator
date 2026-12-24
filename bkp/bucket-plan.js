@@ -9,6 +9,8 @@
  let playback=null;
  const moneyFormats=new Map();
  function money(n,currency,digits=0){
+  const compact=!digits&&typeof compactINR==='function'&&compactINR(n,currency);
+  if(compact)return compact;
   const key=currency+digits;
   if(!moneyFormats.has(key))moneyFormats.set(key,new Intl.NumberFormat(currency==='INR'?'en-IN':'en-US',{style:'currency',currency,minimumFractionDigits:digits,maximumFractionDigits:digits}));
   return moneyFormats.get(key).format(n);
@@ -541,7 +543,7 @@
  function renderChart(a,o){
   const w=1100,h=310,l=95,r=25,t=25,b=40,max=Math.max(1,...o.path.map(p=>p.total))*1.07,x=n=>l+(w-l-r)*n/o.months,y=n=>h-b-(h-t-b)*n/max;
   let svg='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Stacked balances of all three retirement buckets"><title>Three bucket balances through age '+a.endAge+'</title>';
-  for(let i=0;i<=4;i++){const n=max*i/4;svg+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+y(n)+'" y2="'+y(n)+'" stroke="#24485c"/><text x="'+(l-12)+'" y="'+(y(n)+4)+'" fill="#b0c3cf" font-size="12" text-anchor="end">'+new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n)+'</text>';}
+  for(let i=0;i<=4;i++){const n=max*i/4;svg+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+y(n)+'" y2="'+y(n)+'" stroke="#24485c"/><text x="'+(l-12)+'" y="'+(y(n)+4)+'" fill="#b0c3cf" font-size="12" text-anchor="end">'+new Intl.NumberFormat(a.currency==='INR'?'en-IN':'en',{notation:'compact',maximumFractionDigits:1}).format(n)+'</text>';}
   for(let i=0;i<=5;i++){const n=o.months*i/5;svg+='<text x="'+x(n)+'" y="'+(h-10)+'" fill="#b0c3cf" font-size="12" text-anchor="middle">Age '+(a.age+((a.startAgeMonths||0)+n)/12).toFixed(0)+'</text>';}
   const edges=[p=>0,p=>p.spending,p=>p.spending+p.emergency,p=>p.total],colors=['#55ddc3','#ffc68c','#b6a1ff'];
   for(let layer=0;layer<3;layer++){const upper=o.path.map((p,i)=>(i?'L':'M')+x(p.month).toFixed(2)+' '+y(edges[layer+1](p)).toFixed(2)).join(' '),lower=o.path.slice().reverse().map(p=>'L'+x(p.month).toFixed(2)+' '+y(edges[layer](p)).toFixed(2)).join(' ');svg+='<path d="'+upper+' '+lower+' Z" fill="'+colors[layer]+'" fill-opacity=".18"/><path d="'+upper+'" fill="none" stroke="'+colors[layer]+'" stroke-width="2"/>';}

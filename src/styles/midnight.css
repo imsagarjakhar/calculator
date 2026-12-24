@@ -27,6 +27,64 @@ html:root {
   scrollbar-color: var(--studio-muted) var(--studio-paper);
   background: var(--studio-paper);
 }
+/* Opaque surfaces keep chart lines from showing through labels and amounts. */
+html:root :is(
+  .chart-tooltip, .loan-time-tooltip, .budget-plot-tip, .coverage-pie .pie-tip,
+  .info-tooltip-content, .budget-info-tooltip, .projection-popover
+) {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 26px light-dark(#14243b24, #0007);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.5;
+}
+html:root .pie-tip::after { border-top-color: var(--studio-surface); }
+html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) {
+  font-variant-numeric: tabular-nums;
+}
+html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) :is(strong, b) {
+  color: var(--studio-ink);
+  font-size: inherit;
+  font-weight: 700;
+}
+html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) > strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) :is(span, small),
+html:root .loan-time-tooltip > div {
+  color: var(--studio-muted);
+}
+html:root .chart-tooltip > div {
+  font-size: inherit;
+  gap: 14px;
+}
+html:root .chart-tooltip > div > b {
+  flex: none;
+  max-width: 65%;
+}
+html:root .chart-tooltip > div > span { overflow-wrap: anywhere; }
+html:root .chart-tooltip small {
+  font-size: 12px;
+  border-top: 1px solid var(--studio-rule);
+  padding-top: 6px;
+}
+@media (max-width: 480px) {
+  html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+  html:root .chart-tooltip > div { gap: 8px; }
+}
+@media (max-width: 360px) {
+  html:root .chart-tooltip { padding: 6px 8px; line-height: 1.35; }
+  html:root .chart-tooltip > div { margin: 3px 0; }
+  html:root .chart-tooltip small { margin-top: 5px; padding-top: 4px; }
+}
 html[data-theme="light"]:root {
   color-scheme: light;
 }
@@ -540,9 +598,6 @@ html body .bucket-cards .bucket-card.equity {
     padding: 0;
     border: 0;
     margin: 0 0 16px;
-  }
-  .page-banner + .planner-example {
-    margin-bottom: 12px;
   }
   .learn-hero + a {
     font-size: 14px;

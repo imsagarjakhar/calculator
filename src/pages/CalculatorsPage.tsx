@@ -1,3 +1,4 @@
+import { compactINR } from "../runtime/inr";
 import { calculatorPages, calculatorRoute, type CalculatorRoute } from "../content/search.mjs";
 import { BannerArt } from "../components/BannerArt";
 import { PlannerNavigation } from "../components/PlannerNavigation";
@@ -11,6 +12,10 @@ function worksheetHref(id: string) {
   return route ? plannerHref(route) : "#" + id;
 }
 const format = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 });
+function resultAmount(label: string, value: number) {
+  const compact = label.includes("₹") && compactINR(value, "INR");
+  return compact ? <span title={format.format(value)}>{compact}</span> : format.format(value);
+}
 const initial = (f: Field) =>
   f.type === "date"
     ? new Date(f.value).toISOString().slice(0, 10)
@@ -272,7 +277,7 @@ function Worksheet({ calc }: { calc: Calculator }) {
                 <div key={name}>
                   <dt>{name}</dt>
                   <dd>
-                    {typeof value === "number" ? format.format(value) : value}
+                    {typeof value === "number" ? resultAmount(name, value) : value}
                   </dd>
                 </div>
               ))}
@@ -318,7 +323,7 @@ function Worksheet({ calc }: { calc: Calculator }) {
                   <tr key={i}>
                     {r.map((v, j) => (
                       <td key={j}>
-                        {typeof v === "number" ? format.format(v) : v}
+                        {typeof v === "number" ? resultAmount(schedule.columns[j], v) : v}
                       </td>
                     ))}
                   </tr>
