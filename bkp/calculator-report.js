@@ -35,7 +35,7 @@
    status.textContent='Reading saved report…';
    try{
     if(file.size>MAX_FILE_BYTES)throw new Error('Choose a saved report smaller than 10 MB.');
-    const text=await file.text();if(active!==request)return;
+    const text=await ReportFiles.read(file);if(active!==request)return;
     const data=read(text,kind);restore(data);
     status.textContent='Report imported. Saved inputs and entries restored; results recalculated. You can edit this plan and download an updated report.';
    }catch(error){if(active===request)status.textContent='Import not applied. '+error.message;}
@@ -133,7 +133,8 @@
   const m=n=>money(n,a.currency);
   return build({kind:'survival',title:'Corpus survival report',currency:a.currency,inputs:a,snapshot:{inputs:a,projectionStart:o.start,events,results:o,requiredStartingCorpus:needed},metrics:[['Corpus runway',(o.depleted?'':'At least ')+Math.floor(o.days+1e-8).toLocaleString()+' days'],[o.depleted?'Age at depletion':'Plan end age',o.age.toFixed(1)+' years'],['Remaining corpus',m(o.balance),'Future money value.'],['Funded living withdrawals',m(o.totalWithdrawn)],['Investment growth / loss',m(o.totalGrowth)],['Starting corpus needed',m(needed)],['Future expenses funded',m(o.expensePaid)],['Future expenses unfunded',m(o.expenseShortfall)]],points:o.path.map(p=>[p.age,p.balance]),xLabel:'Age',sections:[eventsSection(events,a,(a.endAge-a.age)*12,'start'),{title:'Complete year-by-year schedule',headers:['Age at start','Opening corpus','Monthly SWP budget','Living withdrawals funded','Return / loss','Life expenses due','Life expenses funded','Event shortfall','Closing corpus','Funded days'],rows:o.rows.map(r=>[r.age,...['opening','budget','withdrawals','growth','expenseDue','expense','shortfall','balance'].map(k=>m(r[k])),r.days.toFixed(2)])}],notes:['Goal: fund expenses through the selected end age. Using the starting corpus is allowed. A positive ending balance does not establish how long it will last beyond that age.', 'Projection start: '+new Date(o.start).toISOString()+'. Daily spending is the monthly SWP budget divided over each plan month’s days. Monthly anniversaries are clamped to month-end; leap days are included. Inflation increases the budget once per plan year.', 'Life expenses are paid at the start of their plan month, before returns and regular spending. Daily returns use the effective annual return and the number of days in that plan year. The final row can cover a partial year. Expenses due after depletion remain in the unfunded total.']},now);
  }
- function download(html,kind,currency){
+ async function download(html,kind,currency){
+  html=await ReportFiles.seal(html);
   const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='Money_Planner_'+kind+'_report_'+currency+'_'+new Date().toISOString().slice(0,10)+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  const api={build,growth,freedom,survival,styles,download,read,bindImport,MAX_FILE_BYTES};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CalculatorReport=api;

@@ -134,7 +134,7 @@ export function PlannerReportNavigation({
                   }
                 : undefined
             }
-            accept=".html,.htm,.json,text/html,application/json"
+            accept=".html,.htm,text/html"
             aria-label={`Choose saved ${kind} report`}
             hidden
           />

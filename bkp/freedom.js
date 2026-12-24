@@ -218,7 +218,7 @@
  if(typeof scope!=='undefined'){
   $('explainFreedom').onclick=showBreakdown;
   // Keep the guide accessible in the static page before the calculator loads.
-  $('estimateGuide').append($('estimateMethod'),document.querySelector('.planner-worked-example'));
+  $('estimateGuide').append($('estimateMethod'));
  }
  function assumptionsLabel(a){
   return 'Through age '+a.endAge+' · '+a.expectedReturn+'% return · '+a.inflation+'% inflation';
@@ -474,7 +474,7 @@
 
  for(const [id,view] of [['investmentMonthly','monthly'],['investmentYearly','yearly']])$(id).onclick=()=>{switchSchedule(view);};
 
- $('freedomReport').onclick=()=>{if(!current)return;try{CalculatorReport.download(CalculatorReport.freedom(current),'freedom',current.a.currency);$('freedomReportStatus').textContent='Report downloaded. Open the HTML file offline or print it as PDF.';}catch(e){$('freedomError').textContent='Report could not be created. '+e.message;}};
+ $('freedomReport').onclick=async()=>{if(!current)return;try{await CalculatorReport.download(CalculatorReport.freedom(current),'freedom',current.a.currency);$('freedomReportStatus').textContent='Report downloaded. Open the HTML file offline or print it as PDF.';}catch(e){$('freedomError').textContent='Report could not be created. '+e.message;}};
 
  $('freedomCsv').onclick=()=>{
 

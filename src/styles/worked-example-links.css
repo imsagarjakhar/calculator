@@ -1,40 +1,3 @@
-.planner-worked-example {
-  display: flex;
-  align-items: start;
-  gap: 18px;
-  margin: 30px 0;
-  padding: 22px;
-  border: 1px solid #cbdcd2;
-  border-radius: 14px;
-  background: var(--studio-tint);
-  color: var(--studio-ink);
-}
-.planner-worked-example > span {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--studio-accent);
-}
-.planner-worked-example h2 {
-  font-size: 18px;
-  margin: 0 0 8px;
-}
-.planner-worked-example p {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--studio-muted);
-  margin: 0 0 8px;
-}
-.planner-worked-example a {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--studio-accent);
-  font-weight: 600;
-}
 .home-worked-guides {
   margin: 45px 0;
   padding: 28px 0;
@@ -84,9 +47,5 @@
 @media (max-width: 700px) {
   .home-worked-grid {
     grid-template-columns: 1fr;
-  }
-  .planner-worked-example {
-    padding: 18px;
-    gap: 12px;
   }
 }

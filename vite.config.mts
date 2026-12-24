@@ -81,7 +81,7 @@ function searchMetadata(): Plugin {
       const footer = readFileSync(
         resolve("src/content/site-footer.html"),
         "utf8",
-      ).replaceAll("{{base}}", buildBase());
+      ).replaceAll("{{base}}", buildBase()).replaceAll("{{year}}", String(new Date().getFullYear()));
       return {
         html,
         tags: [
@@ -128,7 +128,8 @@ function searchMetadata(): Plugin {
 const engines: Record<string, { name: string; deps?: Record<string, string> }> =
   {
     "life-events": { name: "LifeEvents" },
-    "calculator-report": { name: "CalculatorReport" },
+    "report-files": { name: "ReportFiles" },
+    "calculator-report": { name: "CalculatorReport", deps: { ReportFiles: "report-files" } },
     "growth-engine": {
       name: "GrowthEngine",
       deps: { LifeEvents: "life-events" },
@@ -187,6 +188,7 @@ const controllers: Record<string, { file: string; deps: string[] }> = {
     file: "custom-plan.js",
     deps: [
       "custom-engine",
+      "report-files",
       "custom-report",
       "growth-engine",
       "calculator-report",

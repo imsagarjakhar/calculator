@@ -1,3 +1,4 @@
+import { seal } from "./report-fixture";
 import { mainMenu } from "./main-menu";
 import { test as base, expect, type Page } from "./test";
 import { readFile } from "node:fs/promises";
@@ -281,7 +282,7 @@ test("search engines can read content, links and consistent metadata without Jav
         staticPage.locator(
           '.site-footer nav[aria-label="Calculator directory"] a',
         ),
-      ).toHaveCount(13);
+      ).toHaveCount(14);
       await expect(
         staticPage.locator(
           '.site-footer nav[aria-label="Website information"] a',
@@ -682,7 +683,7 @@ test("Survival imports an old dated plan, preserves its date, and resets through
     needed: Survival.requiredCorpus(a, start, []),
   });
   await page.goto(appPath("/survival/"));
-  await upload(page, "#survivalImportFile", html);
+  await upload(page, "#survivalImportFile", await seal(html));
   await expect(page.locator("#survivalStartStatus")).toContainText(
     "29 Feb 2024",
   );

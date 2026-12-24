@@ -1,12 +1,15 @@
-import { WorkedExampleLink } from "../components/WorkedExampleLink";
+import { BillsShortcut, UpcomingBills } from "../components/UpcomingBills";
+import { BillOccurrence } from "../components/BillOccurrence";
 import { preferredCurrency, usePlanCurrency } from "../runtime/currency";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { BudgetGrowthChart } from "../components/BudgetGrowthChart";
+import { periodLabel } from "../budget/periodLabel";
+import { goalReport } from "../budget/goalReport";
 import { downloadReport, readPortablePlan } from "../runtime/portableReport";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import {
+  billFrequency,
   calculateBudget,
-  initialBudget,
   emptyBudget,
   monthlyReserve,
   validBudget,
@@ -14,6 +17,7 @@ import {
   type Budget,
 } from "../budget/model";
 
+const steps = ["Income", "Spending", "Bills", "Safety net", "Goal"];
 const storageKey = "intimetec-salary-budget-v1";
 function NumberField({
   label,
@@ -143,7 +147,18 @@ export function BudgetPage() {
   const freshPlan = useRef(plan);
   const [saved, setSaved] = useState("");
   const [notice, setNotice] = useState("");
-  const [tab, setTab] = useState<"plan" | "outlook" | "actual">("plan");
+  const [step, setStep] = useState(0);
+  const navigation = useRef<HTMLElement>(null);
+  const guided = typeof window !== "undefined";
+  function moveTo(index: number) {
+    setStep(index);
+    requestAnimationFrame(() => {
+      navigation.current?.scrollIntoView({ block: "start" });
+      navigation.current
+        ?.querySelector<HTMLButtonElement>('[aria-current="step"]')
+        ?.focus({ preventScroll: true });
+    });
+  }
   const result = calculateBudget(plan);
   const expenseTotal = result.needs + result.wants;
   const expensesOverSalary = expenseTotal - plan.salary > 1e-7;
@@ -179,6 +194,74 @@ export function BudgetPage() {
       currency: plan.currency,
       maximumFractionDigits: 0,
     }).format(n);
+  const rate = result.savingsRate;
+  const savingsHeading =
+    rate === null
+      ? "Your monthly savings rate"
+      : "Planned savings: " +
+        (result.savingsGap > 0 && rate >= 19.95
+          ? "just under 20"
+          : Number(rate.toFixed(1))) +
+        "% of income";
+  const savingsMessage =
+    rate === null
+      ? "Enter your income to compare your plan with the 20% savings guideline."
+      : result.remainder < 0
+        ? (result.savingsGap > 0 ? "Below the 20% guideline. " : "") +
+          "Your plan exceeds your income by " +
+          money(-result.remainder) +
+          ". Resolve the shortfall before relying on this rate."
+        : result.savingsGap > 0
+          ? "Below the 20% guideline. You’d need " +
+            money(Math.ceil(result.savingsGap - 1e-7)) +
+            " more per month to reach it."
+          : "Your plan meets the 20% savings guideline.";
+  const monthsLeft = result.emergencyTime;
+  const duration = periodLabel(monthsLeft ?? 0);
+  const arrival = result.goalReachedMonth;
+  const today = new Date();
+  const estimatedDate =
+    arrival === 0
+      ? "Already funded"
+      : arrival === null
+        ? "No date within 50 years"
+        : new Date(
+            today.getFullYear(),
+            today.getMonth() + arrival,
+            1,
+          ).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const difference = (arrival ?? 0) - plan.goalMonths;
+  const late = arrival === null || difference > 0;
+  const timing =
+    arrival === 0
+      ? "Your existing savings cover this goal."
+      : arrival === null
+        ? result.monthlyInvestment === 0 &&
+          (plan.goalSaved === 0 || plan.annualReturn <= 0)
+          ? "Add monthly savings or increase the amount already saved to reach this goal."
+          : "The projected balance stays below your goal for 50 years. Try increasing the monthly investment."
+        : periodLabel(arrival) +
+          " from now · " +
+          (difference === 0
+            ? "On your deadline"
+            : periodLabel(Math.abs(difference)) +
+              (difference > 0
+                ? " later than planned"
+                : " earlier than planned"));
+  const timeline = !result.emergencyCosts.some((c) => c.selected)
+    ? "Choose at least one cost to set a target."
+    : result.emergencyTarget === 0
+      ? "Enter amounts for the selected costs in sections 2 or 3."
+      : monthsLeft === 0
+        ? "Your current savings cover this target."
+        : monthsLeft === null
+          ? "Enter a monthly emergency saving to see how long it will take."
+          : "Time to target at " +
+            money(plan.emergencyMonthly) +
+            " per month: " +
+            duration +
+            (monthsLeft >= 12 ? " (" + monthsLeft + " monthly deposits)" : "") +
+            ".";
   const percent = (n: number) =>
     result.income > 0 ? Math.round((n / result.income) * 100) : 0;
   function update<K extends keyof Budget>(key: K, value: Budget[K]) {
@@ -193,7 +276,7 @@ export function BudgetPage() {
   useEffect(() => {
     // Keep the last edited snapshot for the loan planner; never restore it here.
     if (plan === freshPlan.current) {
-      setSaved("Starts at zero each visit · Import report to resume");
+      setSaved("Starts at zero each visit · Keep reports private · Import report to resume");
       return;
     }
     try {
@@ -212,8 +295,8 @@ export function BudgetPage() {
       )
     ) {
       setPlan(emptyBudget(plan.currency));
+      setStep(0);
       setNotice("");
-      setTab("plan");
     }
   }
   async function importFile(file: File | undefined) {
@@ -221,9 +304,8 @@ export function BudgetPage() {
     try {
       const value = await readPortablePlan(file, "budget");
       if (!validBudget(value))
-        throw Error("Choose a valid salary budget report or JSON plan.");
+        throw Error("Choose a valid salary budget HTML report.");
       setPlan(upgradeBudget(value));
-      setTab("plan");
       setNotice("Your salary budget was restored.");
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not read this plan.");
@@ -242,6 +324,9 @@ export function BudgetPage() {
           rows: [
             ["Take-home salary", money(plan.salary)],
             ["Other income", money(plan.otherIncome)],
+            ["Monthly savings and investments", money(result.future)],
+            ["20% of monthly income", money(result.savingsTarget)],
+            [savingsHeading, savingsMessage],
             ["Allocated", money(result.allocated)],
             ["Unassigned / shortfall", money(result.remainder)],
             ["Available after expenses and reserves", money(result.available)],
@@ -249,27 +334,47 @@ export function BudgetPage() {
             ["Cash buffer", money(plan.buffer)],
             ["Emergency saving per month", money(plan.emergencyMonthly)],
             [
+              "Emergency coverage",
+              result.emergencyCosts
+                .filter((c) => c.selected)
+                .map((c) => c.name)
+                .join(", ") || "None",
+            ],
+            [
+              "Emergency fund target (" + plan.emergencyMonths + " months)",
+              money(result.emergencyTarget),
+            ],
+            ["Emergency savings today", money(plan.emergencySaved)],
+            ["Still to save", money(result.emergencyGap)],
+            ["Emergency fund timeline", timeline],
+            [
               "Required monthly investment for goal (constant contributions)",
               money(result.goal),
             ],
+            ...(plan.goalAmount > 0
+              ? [
+                  [
+                    "Goal",
+                    (plan.goalName.trim() || "My goal") +
+                      " · " +
+                      money(plan.goalAmount),
+                  ],
+                  ["Estimated goal date", estimatedDate + " · " + timing],
+                ]
+              : []),
             ["Projected goal balance", money(result.goalEnd.corpus)],
+            ["Assumed annual inflation", result.annualInflation + "%"],
+            ["Goal balance in today’s money", money(result.goalEnd.realValue)],
             ["Goal shortfall at deadline", money(result.goalGap)],
             ["Annual contribution step-up", `${plan.goalStepUp ?? 0}%`],
-            [
-              "Goal timeline",
-              `${Math.floor(plan.goalMonths / 12)} years, ${plan.goalMonths % 12} months`,
-            ],
+            ["Goal timeline", periodLabel(plan.goalMonths)],
             ["Expected annual return", `${plan.annualReturn}%`],
           ],
         },
         {
           title: "Expenses",
-          headers: ["Category", "Planned", "Actual"],
-          rows: plan.expenses.map((e) => [
-            e.name,
-            money(e.planned),
-            e.actual === null ? "Not recorded" : money(e.actual),
-          ]),
+          headers: ["Category", "Planned"],
+          rows: plan.expenses.map((e) => [e.name, money(e.planned)]),
         },
         {
           title: "Upcoming bills",
@@ -285,43 +390,19 @@ export function BudgetPage() {
             money(b.amount),
             money(b.reserved),
             b.months,
-            b.intervalMonths
-              ? b.intervalMonths === 1
-                ? "Monthly"
-                : `Every ${b.intervalMonths} months`
-              : "One-time payment",
-          ]),
-        },
-        {
-          title: "One-year investment outlook",
-          headers: [
-            "Month",
-            "Contribution",
-            "Total invested",
-            "Growth / loss",
-            "Corpus",
-          ],
-          rows: result.projection.map((r) => [
-            r.month,
-            money(r.contribution),
-            money(r.invested),
-            money(r.gain),
-            money(r.corpus),
+            billFrequency(b),
           ]),
         },
       ],
-      "One-year outlook: 12 month-end contributions from zero. Goal: existing savings and the same monthly investment grow over the goal timeline, using one effective annual return. Annual step-ups start in month 13 and need extra future income; a goal is not a second allocation. No tax, fees or inflation. Returns are assumptions, not guarantees. Amounts are in the selected currency without conversion.",
-    );
+      "Existing goal savings and monthly investments grow over the goal timeline. Annual increases start in month 13 and need extra future income. Only the balance in today’s money adjusts for inflation. Taxes and fees are excluded. Returns are assumptions, not guarantees. Amounts are in the selected currency without conversion.",
+      goalReport(plan, result, money, today, estimatedDate, timing),
+    ).catch((error) => setNotice(error.message));
   }
-  function patchExpense(
-    id: string,
-    key: "planned" | "actual",
-    value: number | null,
-  ) {
+  function patchExpense(id: string, value: number) {
     setPlan((p) => ({
       ...p,
       expenses: p.expenses.map((e) =>
-        e.id === id ? { ...e, [key]: value } : e,
+        e.id === id ? { ...e, planned: value } : e,
       ),
     }));
   }
@@ -358,13 +439,10 @@ export function BudgetPage() {
             return `${b.color} ${start}% ${offset}%`;
           })
           .join(",");
-  const rowScale = Math.max(
-    ...result.projection.map((r) => Math.max(r.corpus, r.invested)),
-    1,
-  );
   return (
-    <main className="planner-page budget-app">
-
+    <main
+      className={"planner-page budget-app" + (guided ? " budget-guided" : "")}
+    >
       <PlannerHeader
         kind="budget"
         controls={{
@@ -376,52 +454,6 @@ export function BudgetPage() {
           onReset: resetPlan,
         }}
       />
-      <div className="budget-toolbar">
-        <div className="budget-tabs" role="group" aria-label="Budget views">
-          {(
-            [
-              ["plan", "01", "Monthly plan"],
-              ["outlook", "02", "One-year outlook"],
-              ["actual", "03", "Spending check-in"],
-            ] as const
-          ).map(([key, number, label]) => (
-            <button
-              key={key}
-              aria-pressed={tab === key}
-              onClick={() => setTab(key)}
-            >
-              <span>{number}</span>
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="budget-example-button"
-          onClick={() => {
-            if (
-              (result.income > 0 ||
-                result.allocated > 0 ||
-                plan.emergencySaved > 0 ||
-                plan.goalSaved > 0) &&
-              !window.confirm(
-                "Replace your current budget with an example plan?",
-              )
-            )
-              return;
-            setPlan({
-              ...structuredClone(initialBudget),
-              currency: plan.currency,
-            });
-            setTab("plan");
-            setNotice(
-              "Example plan loaded. Replace these amounts with your own, or choose Reset to start from zero.",
-            );
-          }}
-        >
-          Load example plan
-        </button>
-      </div>
       {notice && (
         <p className="budget-save" role="status">
           {notice}
@@ -430,846 +462,698 @@ export function BudgetPage() {
       <p className="budget-save" role="status">
         {saved}
       </p>
+      {guided && (
+        <nav
+          className="budget-steps"
+          ref={navigation}
+          aria-label="Salary planning steps"
+        >
+          {steps.map((label, index) => (
+            <button
+              key={label}
+              type="button"
+              aria-current={index === step ? "step" : undefined}
+              onClick={() => moveTo(index)}
+            >
+              <span aria-hidden="true">{index + 1}</span>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="budget-workspace">
         <div className="budget-editor">
-          {tab === "plan" && (
-            <>
-              <section
-                className="budget-panel"
-                aria-labelledby="budget-income-title"
-              >
-                <div className="budget-panel-heading">
-                  <div>
-                    <h2 id="budget-income-title">Your payday, on paper.</h2>
-                  </div>
-                  <span className="budget-step" aria-hidden="true">
-                    01
+          <section
+            className="budget-panel"
+            hidden={guided && step !== 0}
+            aria-labelledby="budget-income-title"
+          >
+            <div className="budget-panel-heading">
+              <div>
+                <h2 id="budget-income-title">Your payday, on paper.</h2>
+              </div>
+              <span className="budget-step" aria-hidden="true">
+                01
+              </span>
+            </div>
+            <p className="budget-help">
+              Enter income after tax. If it varies, use a dependable amount.
+            </p>
+            <div className="budget-fields">
+              <NumberField
+                label={`Take-home salary (${plan.currency})`}
+                value={plan.salary}
+                onChange={(n) => update("salary", n)}
+              />
+              <NumberField
+                label={`Other monthly income (${plan.currency})`}
+                value={plan.otherIncome}
+                onChange={(n) => update("otherIncome", n)}
+              />
+              <NumberField
+                label="Cash buffer (optional)"
+                value={plan.buffer}
+                onChange={(n) => update("buffer", n)}
+                hint="For surprises this month. Leave at zero if Miscellaneous already covers them."
+                info="This reduces what you can invest this month. It does not build your emergency fund."
+              />
+            </div>
+          </section>
+          <section
+            className="budget-panel"
+            hidden={guided && step !== 1}
+            aria-labelledby="budget-expenses-title"
+          >
+            <div className="budget-panel-heading">
+              <div>
+                <h2 id="budget-expenses-title">Where your money goes.</h2>
+              </div>
+              <span className="budget-step" aria-hidden="true">
+                02
+              </span>
+            </div>
+            <p className="budget-help">
+              Include minimum debt payments. Count card purchases or their bill,
+              never both. Use Miscellaneous for planned spending that doesn’t
+              fit another category.
+            </p>
+            <BillsShortcut total={money(result.bills)} open={() => moveTo(2)} />
+            {(["needs", "wants"] as const).map((group) => (
+              <div className="budget-expense-group" key={group}>
+                <div className="budget-group-title">
+                  <h3>
+                    {group === "needs"
+                      ? "The essentials"
+                      : "Life & the little extras"}
+                  </h3>
+                  <span>
+                    {money(group === "needs" ? result.needs : result.wants)} /
+                    mo
                   </span>
                 </div>
-                <p className="budget-help">
-                  Enter income after tax. If it varies, use a dependable amount.
-                </p>
-                <div className="budget-fields">
-                  <NumberField
-                    label={`Take-home salary (${plan.currency})`}
-                    value={plan.salary}
-                    onChange={(n) => update("salary", n)}
-                  />
-                  <NumberField
-                    label={`Other monthly income (${plan.currency})`}
-                    value={plan.otherIncome}
-                    onChange={(n) => update("otherIncome", n)}
-                  />
-                  <NumberField
-                    label="Keep some Cash aside from Salary"
-                    value={plan.buffer}
-                    onChange={(n) => update("buffer", n)}
-                    hint="For small, unexpected expenses."
-                    info="Isn’t included in the investment growth projection."
-                  />
-                </div>
-              </section>
-              <section
-                className="budget-panel"
-                aria-labelledby="budget-expenses-title"
-              >
-                <div className="budget-panel-heading">
-                  <div>
-                    <h2 id="budget-expenses-title">Where your money goes.</h2>
-                  </div>
-                  <span className="budget-step" aria-hidden="true">
-                    02
-                  </span>
-                </div>
-                <p className="budget-help">
-                  Include minimum debt payments. Count card purchases or their
-                  bill, never both.
-                </p>
-                {(["needs", "wants"] as const).map((group) => (
-                  <div className="budget-expense-group" key={group}>
-                    <div className="budget-group-title">
-                      <h3>
-                        {group === "needs"
-                          ? "The essentials"
-                          : "Life & the little extras"}
-                      </h3>
-                      <span>
-                        {money(group === "needs" ? result.needs : result.wants)}{" "}
-                        / mo
-                      </span>
+                {plan.expenses
+                  .filter((e) => e.group === group)
+                  .map((e) => (
+                    <div className="budget-expense-row" key={e.id}>
+                      <span
+                        className={`budget-category-dot ${group}`}
+                        aria-hidden="true"
+                      />
+                      <NumberField
+                        label={e.name}
+                        value={e.planned}
+                        onChange={(n) => patchExpense(e.id, n)}
+                      />
                     </div>
-                    {plan.expenses
-                      .filter((e) => e.group === group)
-                      .map((e) => (
-                        <div className="budget-expense-row" key={e.id}>
-                          <span
-                            className={`budget-category-dot ${group}`}
-                            aria-hidden="true"
-                          />
-                          <NumberField
-                            label={e.name}
-                            value={e.planned}
-                            onChange={(n) => patchExpense(e.id, "planned", n)}
-                          />
-                        </div>
-                      ))}
-                  </div>
-                ))}
-                <div
-                  className={`budget-expense-total${expensesOverSalary ? " is-over" : ""}`}
-                  aria-live="polite"
-                >
-                  <div>
-                    <span>Total monthly expenses</span>
-                    <strong data-testid="budget-expense-total">
-                      {money(expenseTotal)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Take-home salary</span>
-                    <span>{money(plan.salary)}</span>
-                  </div>
-                  <p>
-                    {expensesOverSalary
-                      ? `Expenses exceed your salary by ${money(expenseTotal - plan.salary)}.`
-                      : `${money(Math.max(0, plan.salary - expenseTotal))} of your salary remains after these expenses.`}
-                  </p>
-                  <small>
-                    Excludes upcoming bills, savings and cash set aside.
-                  </small>
-                </div>
-              </section>
-              <section
-                className="budget-panel"
-                aria-labelledby="budget-bills-title"
-              >
-                <div className="budget-panel-heading">
-                  <div>
-                    <h2 id="budget-bills-title">
-                      Future bills. Monthly pieces.
-                    </h2>
-                  </div>
-                  <span className="budget-step" aria-hidden="true">
-                    03
-                  </span>
-                </div>
-                <p className="budget-help">
-                  Split larger bills into monthly savings. Don’t count them in
-                  expenses above too.
-                </p>
-                {plan.bills.map((bill, index) => {
-                  const patch = (key: string, value: string | number) =>
-                    update(
-                      "bills",
-                      plan.bills.map((b) =>
-                        b.id === bill.id ? { ...b, [key]: value } : b,
-                      ),
-                    );
-                  return (
-                    <fieldset className="budget-bill" key={bill.id}>
-                      <legend>Upcoming bill {index + 1}</legend>
-                      <label className="budget-field">
-                        <span>Bill name</span>
-                        <input
-                          value={bill.name}
-                          maxLength={80}
-                          onChange={(e) => patch("name", e.target.value)}
-                        />
-                      </label>
-                      <label className="budget-field">
-                        <span>Payment frequency</span>
-                        <select
-                          aria-label="Payment frequency"
-                          value={bill.intervalMonths ?? 0}
-                          onChange={(e) => {
-                            const intervalMonths = Number(e.target.value);
-                            update(
-                              "bills",
-                              plan.bills.map((b) =>
-                                b.id === bill.id
-                                  ? {
-                                      ...b,
-                                      intervalMonths,
-                                      months: intervalMonths || b.months,
-                                    }
-                                  : b,
-                              ),
-                            );
-                          }}
-                        >
-                          <option value={0}>One-time payment</option>
-                          {Array.from({ length: 12 }, (_, i) => i + 1).map(
-                            (months) => (
-                              <option key={months} value={months}>
-                                {months === 1
-                                  ? "Monthly"
-                                  : months === 12
-                                    ? "Yearly (every 12 months)"
-                                    : `Every ${months} months`}
-                              </option>
+                  ))}
+              </div>
+            ))}
+            <div
+              className={`budget-expense-total${expensesOverSalary ? " is-over" : ""}`}
+              aria-live="polite"
+            >
+              <div>
+                <span>Total monthly expenses</span>
+                <strong data-testid="budget-expense-total">
+                  {money(expenseTotal)}
+                </strong>
+              </div>
+              <div>
+                <span>Take-home salary</span>
+                <span>{money(plan.salary)}</span>
+              </div>
+              <p>
+                {expensesOverSalary
+                  ? `Expenses exceed your salary by ${money(expenseTotal - plan.salary)}.`
+                  : `${money(Math.max(0, plan.salary - expenseTotal))} of your salary remains after these expenses.`}
+              </p>
+              <small>
+                Excludes upcoming bills, savings and cash set aside.
+              </small>
+            </div>
+          </section>
+          <section
+            className="budget-panel"
+            hidden={guided && step !== 2}
+            aria-labelledby="budget-bills-title"
+          >
+            <div className="budget-panel-heading">
+              <div>
+                <h2 id="budget-bills-title">Plan upcoming bills</h2>
+              </div>
+              <span className="budget-step" aria-hidden="true">
+                03
+              </span>
+            </div>
+            <p className="budget-help">
+              Enter each bill once. Adjust the first due date if needed.
+            </p>
+            <UpcomingBills
+              bills={plan.bills}
+              change={(bills) => update("bills", bills)}
+              total={result.bills}
+              money={money}
+            >
+              {(bill, index, save) => {
+                const patch = (
+                  key: "name" | "amount" | "reserved" | "months",
+                  value: string | number,
+                ) => save({ ...bill, [key]: value });
+                return (
+                  <fieldset className="budget-bill" key={bill.id}>
+                    <legend>Upcoming bill {index + 1}</legend>
+                    <label className="budget-field">
+                      <span>Bill name</span>
+                      <input
+                        value={bill.name}
+                        maxLength={80}
+                        onChange={(e) => patch("name", e.target.value)}
+                      />
+                    </label>
+                    <div className="budget-fields budget-occurrence">
+                      <BillOccurrence bill={bill} onChange={save} />
+                    </div>
+                    <div className="budget-fields">
+                      <NumberField
+                        label="Bill amount"
+                        value={bill.amount}
+                        onChange={(n) => patch("amount", n)}
+                      />
+                      <NumberField
+                        label="Already reserved"
+                        value={bill.reserved}
+                        onChange={(n) => patch("reserved", n)}
+                      />
+                      <NumberField
+                        label="Next Payment after (Months)"
+                        value={bill.months}
+                        onChange={(n) => patch("months", n)}
+                        min={1}
+                        max={120}
+                        integer
+                      />
+                      <div className="budget-bill-total">
+                        <small>SET ASIDE EACH MONTH</small>
+                        <strong>
+                          {money(
+                            monthlyReserve(
+                              bill.amount,
+                              bill.reserved,
+                              bill.months,
                             ),
                           )}
-                        </select>
-                      </label>
-                      <div className="budget-fields">
-                        <NumberField
-                          label="Bill amount"
-                          hint="Amount for one payment."
-                          value={bill.amount}
-                          onChange={(n) => patch("amount", n)}
-                        />
-                        <NumberField
-                          label="Already reserved"
-                          value={bill.reserved}
-                          onChange={(n) => patch("reserved", n)}
-                        />
-                        <NumberField
-                          label="Next Payment after (Months)"
-                          value={bill.months}
-                          onChange={(n) => patch("months", n)}
-                          min={1}
-                          max={120}
-                          integer
-                        />
-                        <div className="budget-bill-total">
-                          <small>SET ASIDE EACH MONTH</small>
-                          <strong>
-                            {money(
-                              monthlyReserve(
-                                bill.amount,
-                                bill.reserved,
-                                bill.months,
-                              ),
-                            )}
-                          </strong>
-                        </div>
-                      </div>
-                      <p className="budget-help">
-                        {bill.intervalMonths
-                          ? `After the next payment: ${money(bill.amount / bill.intervalMonths)} per month for repeat bills.`
-                          : "One-time bill: savings cover the next payment only."}{" "}
-                        Reserved money applies once.
-                      </p>
-                      <button
-                        className="budget-text-button"
-                        onClick={() =>
-                          update(
-                            "bills",
-                            plan.bills.filter((b) => b.id !== bill.id),
-                          )
-                        }
-                        aria-label={`Remove bill ${index + 1}`}
-                      >
-                        Remove bill
-                      </button>
-                    </fieldset>
-                  );
-                })}
-                <button
-                  className="budget-add"
-                  disabled={plan.bills.length >= 20}
-                  onClick={() =>
-                    update("bills", [
-                      ...plan.bills,
-                      {
-                        id: crypto.randomUUID(),
-                        name: "",
-                        amount: 0,
-                        reserved: 0,
-                        months: 12,
-                        intervalMonths: 12,
-                      },
-                    ])
-                  }
-                >
-                  ＋ Add an upcoming bill
-                </button>
-              </section>
-              <section
-                className="budget-panel"
-                aria-labelledby="budget-future-title"
-              >
-                <div className="budget-panel-heading">
-                  <div>
-                    <h2 id="budget-future-title">
-                      Protection. Progress. Possibility.
-                    </h2>
-                  </div>
-                  <span className="budget-step" aria-hidden="true">
-                    04
-                  </span>
-                </div>
-                <div className="budget-subsection">
-                  <h3>Your emergency cushion</h3>
-                  <p className="budget-help">
-                    Cover essentials and bill reserves. Existing savings stay
-                    separate from monthly contributions.
-                  </p>
-                  <div className="budget-fields">
-                    <NumberField
-                      label="Emergency savings today"
-                      hint="Your current balance, not a monthly expense."
-                      value={plan.emergencySaved}
-                      onChange={(n) => update("emergencySaved", n)}
-                    />
-                    <NumberField
-                      label="Months of essentials to cover"
-                      min={1}
-                      max={120}
-                      integer
-                      value={plan.emergencyMonths}
-                      onChange={(n) => update("emergencyMonths", n)}
-                    />
-                    <NumberField
-                      label="Monthly emergency saving"
-                      value={plan.emergencyMonthly}
-                      onChange={(n) => update("emergencyMonthly", n)}
-                    />
-                    <div className="budget-bill-total" aria-live="polite">
-                      <small>EMERGENCY FUND TARGET</small>
-                      <strong data-testid="emergency-fund-target">
-                        {money(result.emergencyTarget)}
-                      </strong>
-                      <p className="budget-help">
-                        ({money(result.needs)} essentials +{" "}
-                        {money(result.bills)} bill reserves) ×{" "}
-                        {plan.emergencyMonths} months.
-                      </p>
-                      <p
-                        className="budget-help"
-                        data-testid="emergency-fund-gap"
-                      >
-                        {result.emergencyGap === 0
-                          ? "Your current savings cover this target."
-                          : `${money(result.emergencyGap)} still to save after your current savings.`}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </section>
-              <section
-                className="budget-panel budget-goal-planner"
-                aria-labelledby="budget-growth-title"
-                id="budget-growth"
-              >
-                <div
-                  className={`budget-investable${result.available < 0 ? " is-short" : ""}`}
-                >
-                  <div>
-                    <h2 id="budget-growth-title">
-                      {result.available < 0
-                        ? "Your expenses need attention first."
-                        : "You have room to grow."}
-                    </h2>
-                    <p>
-                      {result.available < 0
-                        ? "Monthly gap before investing"
-                        : "Available to invest each month"}
-                    </p>
-                    <strong data-testid="available-to-invest">
-                      {money(Math.abs(result.available))}
-                    </strong>
-                  </div>
-                  <details>
-                    <summary>See how this is calculated</summary>
-                    <dl>
-                      <div>
-                        <dt>Monthly income</dt>
-                        <dd>{money(result.income)}</dd>
-                      </div>
-                      <div>
-                        <dt>Living expenses</dt>
-                        <dd>− {money(expenseTotal)}</dd>
-                      </div>
-                      <div>
-                        <dt>Bill reserves</dt>
-                        <dd>− {money(result.bills)}</dd>
-                      </div>
-                      <div>
-                        <dt>Emergency saving</dt>
-                        <dd>− {money(plan.emergencyMonthly)}</dd>
-                      </div>
-                      <div>
-                        <dt>Cash set aside</dt>
-                        <dd>− {money(plan.buffer)}</dd>
-                      </div>
-                    </dl>
-                  </details>
-                </div>
-                <div className="budget-investment-controls">
-                  {result.remainder < 0 && (
-                    <p className="budget-warning">
-                      Your budget is short by {money(-result.remainder)} per
-                      month. The graph assumes the contributions are made;
-                      adjust income, expenses or the investment amount before
-                      relying on it.
-                    </p>
-                  )}
-                  <label className="budget-use-remaining">
-                    <input
-                      type="checkbox"
-                      checked={plan.investmentMode !== "custom"}
-                      onChange={(e) =>
-                        update(
-                          "investmentMode",
-                          e.target.checked ? "available" : "custom",
-                        )
-                      }
-                    />
-                    Invest the full available amount
-                  </label>
-                  <div className="budget-fields">
-                    {plan.investmentMode === "custom" ? (
-                      <NumberField
-                        label="Monthly investment"
-                        value={Number(plan.investment.toFixed(2))}
-                        onChange={updateInvestment}
-                      />
-                    ) : (
-                      <div className="budget-auto-investment">
-                        <span>Monthly investment</span>
-                        <strong data-testid="automatic-monthly-investment">
-                          {money(result.monthlyInvestment)}
                         </strong>
-                        <small>Updates with your income and expenses.</small>
                       </div>
-                    )}
-                    <NumberField
-                      label="Expected annual return (%)"
-                      min={-99}
-                      max={100}
-                      value={plan.annualReturn}
-                      onChange={updateExpectedReturn}
-                      hint="Assumed return, not guaranteed."
-                    />
-                  </div>
-                </div>
-                <div className="budget-goal-inputs">
-                  <h3>Will it get you to your goal?</h3>
-                  <p className="budget-help">
-                    Test this same investment against a target. No extra budget
-                    allocation is added.
-                  </p>
-                  <label className="budget-field">
-                    <span>Goal name</span>
-                    <input
-                      value={plan.goalName}
-                      maxLength={80}
-                      onChange={(e) => update("goalName", e.target.value)}
-                    />
-                  </label>
-                  <div className="budget-fields">
-                    <NumberField
-                      label="Goal amount"
-                      value={plan.goalAmount}
-                      onChange={(n) => update("goalAmount", n)}
-                    />
-                    <NumberField
-                      label="Already saved for goal"
-                      value={plan.goalSaved}
-                      onChange={(n) => update("goalSaved", n)}
-                    />
-                    <NumberField
-                      label="Years to reach goal"
-                      max={50}
-                      integer
-                      value={Math.floor(plan.goalMonths / 12)}
-                      onChange={(n) =>
-                        update(
-                          "goalMonths",
-                          Math.max(
-                            1,
-                            Math.min(600, n * 12 + (plan.goalMonths % 12)),
-                          ),
-                        )
-                      }
-                    />
-                    <NumberField
-                      label="Additional months"
-                      max={Math.floor(plan.goalMonths / 12) === 50 ? 0 : 11}
-                      integer
-                      value={plan.goalMonths % 12}
-                      onChange={(n) =>
-                        update(
-                          "goalMonths",
-                          Math.max(
-                            1,
-                            Math.floor(plan.goalMonths / 12) * 12 + n,
-                          ),
-                        )
-                      }
-                      hint="0–11 extra months. Total must be at least 1 month."
-                    />
-                  </div>
-                </div>
-                <div className="budget-growth-results" aria-live="polite">
-                  <div>
-                    <span>Projected balance</span>
-                    <strong data-testid="goal-projected-balance">
-                      {money(result.goalEnd.corpus)}
-                    </strong>
-                    <small>
-                      After {plan.goalMonths} months at {plan.annualReturn}%
-                    </small>
-                  </div>
-                  <div>
-                    <span>Your money contributed</span>
-                    <strong>{money(result.goalEnd.invested)}</strong>
-                    <small>
-                      Includes {money(plan.goalSaved)} already saved
-                    </small>
-                  </div>
-                  <div>
-                    <span>
-                      Projected {result.goalEnd.gain < 0 ? "loss" : "growth"}
-                    </span>
-                    <strong>{money(result.goalEnd.gain)}</strong>
-                    <small>Separate from your contributions</small>
-                  </div>
-                </div>
-                <BudgetGrowthChart
-                  rows={result.goalProjection}
-                  flatRows={result.flatGoalProjection}
-                  goal={plan.goalAmount}
-                  currency={plan.currency}
-                  money={money}
-                  stepUp={plan.goalStepUp ?? 0}
-                />
-                {plan.goalAmount > 0 ? (
-                  <div
-                    className={`budget-goal-verdict${result.goalGap > 1e-7 ? " is-behind" : ""}`}
-                    role="status"
-                    data-testid="goal-verdict"
-                  >
-                    <h3>
-                      {result.goalGap > 1e-7
-                        ? "Your goal needs a little more."
-                        : "You’re on track for your goal."}
-                    </h3>
-                    <p>
-                      {result.goalGap > 1e-7
-                        ? `At month ${plan.goalMonths}, the projected balance is ${money(result.goalGap)} below your ${money(plan.goalAmount)} target.`
-                        : `Your projected balance covers the ${money(plan.goalAmount)} target by month ${plan.goalMonths}.${result.goalReachedMonth !== null ? ` First reached at month ${result.goalReachedMonth}.` : ""}`}
+                    </div>
+                    <p className="budget-help">
+                      {bill.intervalMonths
+                        ? `After the next payment: ${money(bill.amount / bill.intervalMonths)} per month.`
+                        : "One-time bill: savings cover the next payment only."}{" "}
+                      Reserved money applies once.
                     </p>
-                    {result.goalExtraMonthly > 1e-7 &&
-                      result.goalGap > 1e-7 && (
-                        <div className="budget-goal-alternatives">
-                          <p>
-                            <strong>
-                              Add {money(result.goalExtraMonthly)} more each
-                              month
-                            </strong>
-                            <br />
-                            Total: {money(result.goal)}/month, with no step-up.
-                            Allow room for the extra in your budget.
-                          </p>
-                          {result.goalStepUpNeeded !== null &&
-                          result.goalStepUpNeeded > 0 ? (
-                            <p>
-                              <strong>
-                                Or increase contributions by{" "}
-                                {Math.ceil(result.goalStepUpNeeded * 10) / 10}%
-                                each year
-                              </strong>
-                              <br />
-                              Start at {money(result.monthlyInvestment)}/month.
-                              Increase every 12 months; future income must cover
-                              it.
-                              <br />
-                              <button
-                                type="button"
-                                className="budget-text-button"
-                                onClick={() =>
-                                  update(
-                                    "goalStepUp",
-                                    Math.ceil(
-                                      (result.goalStepUpNeeded ?? 0) * 10,
-                                    ) / 10,
-                                  )
-                                }
-                              >
-                                Preview this annual step-up
-                              </button>
-                            </p>
-                          ) : (
-                            <p>
-                              A yearly step-up alone won’t close this gap within
-                              the selected timeline (up to 100% a year). Try a
-                              larger starting amount, a lower goal, or more
-                              time.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                  </div>
-                ) : (
-                  <p className="budget-help">
-                    Add a goal amount to check progress and any gap.
-                  </p>
-                )}
-                <details className="budget-stepup-settings">
-                  <summary>Try an annual step-up</summary>
-                  <p className="budget-help">
-                    Increase the monthly contribution once a year, starting in
-                    month 13. Future increases aren’t deducted from today’s
-                    salary.
-                  </p>
-                  <NumberField
-                    label="Annual contribution step-up (%)"
-                    value={plan.goalStepUp ?? 0}
-                    max={100}
-                    onChange={(n) => update("goalStepUp", n)}
-                  />
-                  <p className="budget-help">
-                    Monthly investment in the final year:{" "}
-                    {money(result.goalEnd.contribution)}. Check that future
-                    income can cover it.
-                  </p>
-                </details>
-                <details className="budget-growth-method">
-                  <summary>How this projection works</summary>
-                  <p>
-                    Existing goal savings grow from today. New investments
-                    arrive at month end. The effective annual return is
-                    converted to a monthly rate. A 0% return gives a cash-saving
-                    plan; negative returns are supported. Taxes, fees and
-                    inflation aren’t included. Returns vary and losses are
-                    possible. A goal is a target for this investment, not a
-                    second budget allocation.
-                  </p>
-                </details>
-              </section>
-            </>
-          )}
-          {tab === "outlook" && (
-            <section
-              className="budget-panel"
-              aria-labelledby="budget-outlook-title"
-            >
-              <div className="budget-panel-heading">
-                <div>
-                  <h2 id="budget-outlook-title">
-                    What a year could look like.
-                  </h2>
-                </div>
-                <span className="budget-step" aria-hidden="true">
-                  ↗
-                </span>
+                  </fieldset>
+                );
+              }}
+            </UpcomingBills>
+          </section>
+          <section
+            className="budget-panel"
+            hidden={guided && step !== 3}
+            aria-labelledby="budget-future-title"
+          >
+            <div className="budget-panel-heading">
+              <div>
+                <h2 id="budget-future-title">
+                  Protection. Progress. Possibility.
+                </h2>
               </div>
+              <span className="budget-step" aria-hidden="true">
+                04
+              </span>
+            </div>
+            <div className="budget-subsection">
+              <h3>Your emergency cushion</h3>
               <p className="budget-help">
-                Twelve monthly investments, starting from zero. Excludes
-                expenses, bill reserves and cash savings.
+                If your income stopped, which costs would you still need to pay?
+                Your choices change the target without deducting these costs
+                again.
               </p>
+              <fieldset className="budget-coverage">
+                <legend>Costs to cover each month</legend>
+                <div>
+                  {result.emergencyCosts.map((cost) => (
+                    <label key={cost.key}>
+                      <input
+                        type="checkbox"
+                        checked={cost.selected}
+                        aria-label={"Cover " + cost.name}
+                        onChange={(event) => {
+                          const emergencyCover = event.currentTarget.checked;
+                          setPlan((p) => ({
+                            ...p,
+                            expenses: p.expenses.map((e) =>
+                              "expense-" + e.id === cost.key
+                                ? { ...e, emergencyCover }
+                                : e,
+                            ),
+                            bills: p.bills.map((b) =>
+                              "bill-" + b.id === cost.key
+                                ? { ...b, emergencyCover }
+                                : b,
+                            ),
+                          }));
+                        }}
+                      />
+                      <span>{cost.name}</span>
+                      <b>{money(cost.amount)}</b>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <div className="budget-fields">
                 <NumberField
-                  label="Monthly investment"
-                  value={Number(result.monthlyInvestment.toFixed(2))}
-                  onChange={updateInvestment}
+                  label="Emergency savings today"
+                  hint="Your current balance, not a monthly expense."
+                  value={plan.emergencySaved}
+                  onChange={(n) => update("emergencySaved", n)}
                 />
                 <NumberField
-                  label="Expected annual return (%)"
-                  value={plan.annualReturn}
-                  min={-99}
-                  max={100}
-                  onChange={updateExpectedReturn}
+                  label="Months of essentials to cover"
+                  min={1}
+                  max={120}
+                  integer
+                  value={plan.emergencyMonths}
+                  onChange={(n) => update("emergencyMonths", n)}
                 />
+                <NumberField
+                  label="Monthly emergency saving"
+                  hint="Assumes equal monthly deposits and no interest. The last deposit can be smaller."
+                  value={plan.emergencyMonthly}
+                  onChange={(n) => update("emergencyMonthly", n)}
+                />
+                <div className="budget-bill-total" aria-live="polite">
+                  <small>EMERGENCY FUND TARGET</small>
+                  <strong data-testid="emergency-fund-target">
+                    {money(result.emergencyTarget)}
+                  </strong>
+                  <p className="budget-help">
+                    {money(result.emergencyBase)} per month ×{" "}
+                    {plan.emergencyMonths}{" "}
+                    {plan.emergencyMonths === 1 ? "month" : "months"} of
+                    coverage.
+                  </p>
+                  {result.emergencyGap > 0 && (
+                    <p className="budget-help" data-testid="emergency-fund-gap">
+                      {money(result.emergencyGap)} still to save after your
+                      current savings.
+                    </p>
+                  )}
+                  <p
+                    className="budget-timeline"
+                    data-testid="emergency-fund-time"
+                  >
+                    {timeline}
+                  </p>
+                </div>
               </div>
+            </div>
+          </section>
+          <section
+            className="budget-panel budget-goal-planner"
+            hidden={guided && step !== 4}
+            aria-labelledby="budget-growth-title"
+            id="budget-growth"
+          >
+            <div
+              className={`budget-investable${result.available < 0 ? " is-short" : ""}`}
+            >
+              <div>
+                <h2 id="budget-growth-title">
+                  {result.available < 0
+                    ? "Your expenses need attention first."
+                    : "You have room to grow."}
+                </h2>
+                <p>
+                  {result.available < 0
+                    ? "Monthly gap before investing"
+                    : "Available to invest each month"}
+                </p>
+                <strong data-testid="available-to-invest">
+                  {money(Math.abs(result.available))}
+                </strong>
+              </div>
+              <details>
+                <summary>See how this is calculated</summary>
+                <dl>
+                  <div>
+                    <dt>Monthly income</dt>
+                    <dd>{money(result.income)}</dd>
+                  </div>
+                  <div>
+                    <dt>Living expenses</dt>
+                    <dd>− {money(expenseTotal)}</dd>
+                  </div>
+                  <div>
+                    <dt>Bill reserves</dt>
+                    <dd>− {money(result.bills)}</dd>
+                  </div>
+                  <div>
+                    <dt>Emergency saving</dt>
+                    <dd>− {money(plan.emergencyMonthly)}</dd>
+                  </div>
+                  <div>
+                    <dt>Cash set aside</dt>
+                    <dd>− {money(plan.buffer)}</dd>
+                  </div>
+                </dl>
+              </details>
+            </div>
+            <div className="budget-investment-controls">
               {result.remainder < 0 && (
-                <p className="budget-warning" role="status">
+                <p className="budget-warning">
                   Your budget is short by {money(-result.remainder)} per month.
-                  This projection assumes every investment is made; adjust the
-                  plan to make it affordable.
+                  The graph assumes the contributions are made; adjust income,
+                  expenses or the investment amount before relying on it.
                 </p>
               )}
-              <div className="budget-outlook-stats">
-                <div>
-                  <span>YOU INVEST</span>
-                  <strong data-testid="year-invested">
-                    {money(result.end.invested)}
-                  </strong>
-                  <small>Across 12 months</small>
-                </div>
-                <div>
-                  <span>
-                    PROJECTED {result.end.gain < 0 ? "LOSS" : "GROWTH"}
-                  </span>
-                  <strong data-testid="year-gain">
-                    {money(result.end.gain)}
-                  </strong>
-                  <small>At {plan.annualReturn}% annual return</small>
-                </div>
-                <div>
-                  <span>PROJECTED CORPUS</span>
-                  <strong data-testid="year-corpus">
-                    {money(result.end.corpus)}
-                  </strong>
-                  <small>At the end of month 12</small>
-                </div>
+              <label className="budget-use-remaining">
+                <input
+                  type="checkbox"
+                  checked={plan.investmentMode !== "custom"}
+                  onChange={(e) =>
+                    update(
+                      "investmentMode",
+                      e.target.checked ? "available" : "custom",
+                    )
+                  }
+                />
+                Invest the full available amount
+              </label>
+              <div className="budget-fields">
+                {plan.investmentMode === "custom" ? (
+                  <NumberField
+                    label="Monthly investment"
+                    value={Number(plan.investment.toFixed(2))}
+                    onChange={updateInvestment}
+                  />
+                ) : (
+                  <div className="budget-auto-investment">
+                    <span>Monthly investment</span>
+                    <strong data-testid="automatic-monthly-investment">
+                      {money(result.monthlyInvestment)}
+                    </strong>
+                    <small>Updates with your income and expenses.</small>
+                  </div>
+                )}
+                <NumberField
+                  label="Expected annual return (%)"
+                  min={-99}
+                  max={100}
+                  value={plan.annualReturn}
+                  onChange={updateExpectedReturn}
+                  hint="Assumed return, not guaranteed."
+                />
               </div>
-              <div className="budget-chart-title">
-                <h3>Your year, building month by month.</h3>
-                <span>
-                  <i />
-                  Invested <i />
-                  Projected corpus
-                </span>
+            </div>
+            <div className="budget-goal-inputs">
+              <h3>Will it get you to your goal?</h3>
+              <p className="budget-help">
+                Test this same investment against a target. No extra budget
+                allocation is added.
+              </p>
+              <label className="budget-field">
+                <span>Goal name</span>
+                <input
+                  value={plan.goalName}
+                  maxLength={80}
+                  onChange={(e) => update("goalName", e.target.value)}
+                />
+              </label>
+              <div className="budget-fields">
+                <NumberField
+                  label="Goal amount"
+                  value={plan.goalAmount}
+                  onChange={(n) => update("goalAmount", n)}
+                />
+                <NumberField
+                  label="Already saved for goal"
+                  value={plan.goalSaved}
+                  onChange={(n) => update("goalSaved", n)}
+                />
+                <NumberField
+                  label="Years to reach goal"
+                  max={50}
+                  integer
+                  value={Math.floor(plan.goalMonths / 12)}
+                  onChange={(n) =>
+                    update(
+                      "goalMonths",
+                      Math.max(
+                        1,
+                        Math.min(600, n * 12 + (plan.goalMonths % 12)),
+                      ),
+                    )
+                  }
+                />
+                <NumberField
+                  label="Additional months"
+                  max={Math.floor(plan.goalMonths / 12) === 50 ? 0 : 11}
+                  integer
+                  value={plan.goalMonths % 12}
+                  onChange={(n) =>
+                    update(
+                      "goalMonths",
+                      Math.max(1, Math.floor(plan.goalMonths / 12) * 12 + n),
+                    )
+                  }
+                  hint="0–11 extra months. Total must be at least 1 month."
+                />
               </div>
-              <div
-                className="budget-projection-chart"
-                role="img"
-                aria-label={`12-month investment projection. Invested ${money(result.end.invested)}, projected corpus ${money(result.end.corpus)}.`}
+            </div>
+            {plan.goalAmount > 0 && (
+              <section
+                className={late ? "budget-arrival is-late" : "budget-arrival"}
+                aria-label="Estimated goal date"
+                data-testid="goal-arrival"
               >
-                {result.projection.map((row) => (
-                  <div className="budget-chart-column" key={row.month}>
-                    <div className="budget-bar-pair">
-                      <i
-                        style={{
-                          height: `${(row.invested / rowScale) * 100}%`,
-                        }}
-                      />
-                      <i
-                        style={{ height: `${(row.corpus / rowScale) * 100}%` }}
-                      />
-                    </div>
-                    <span>M{row.month}</span>
-                  </div>
-                ))}
-              </div>
-              <details className="budget-schedule">
-                <summary>See the month-by-month numbers</summary>
-                <div className="budget-table-scroll">
-                  <table>
-                    <caption>Investment projection · {plan.currency}</caption>
-                    <thead>
-                      <tr>
-                        <th>Month</th>
-                        <th>Added</th>
-                        <th>Total invested</th>
-                        <th>Growth this month</th>
-                        <th>Corpus</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.projection.map((r) => (
-                        <tr key={r.month}>
-                          <th>{r.month}</th>
-                          <td>{money(r.contribution)}</td>
-                          <td>{money(r.invested)}</td>
-                          <td>{money(r.growth)}</td>
-                          <td>{money(r.corpus)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-              <details className="planner-explanation budget-method">
-                <summary>How the one-year estimate works</summary>
-                <p>
-                  Contributions arrive at the end of each month. Monthly return
-                  = (1 + annual return)^(1/12) − 1. The first contribution has
-                  11 months of growth; the last has none. Returns are constant
-                  in this illustration. Taxes, fees and inflation are excluded;
-                  actual markets vary and losses are possible.
-                </p>
-                <p>
-                  Monthly allocations stay unchanged in this scenario. Review
-                  your budget after a bill is paid or a goal is funded.
-                  Emergency and goal savings earn no assumed interest here.
-                </p>
-              </details>
-            </section>
-          )}
-          {tab === "actual" && (
-            <section
-              className="budget-panel"
-              aria-labelledby="budget-check-title"
-            >
-              <div className="budget-panel-heading">
-                <div>
-                  <h2 id="budget-check-title">The plan meets real life.</h2>
-                </div>
-                <span className="budget-step" aria-hidden="true">
-                  ✓
-                </span>
-              </div>
-              <p className="budget-help">
-                Compare spending with your plan. Leave unrecorded amounts blank;
-                use 0 for no spending. Excludes savings and investment
-                transfers.
-              </p>
-              <div className="budget-actual-summary">
-                <div>
-                  <small>RECORDED SPENDING</small>
-                  <strong>{money(result.actual)}</strong>
+                <div aria-live="polite" aria-atomic="true">
+                  <small>ESTIMATED GOAL DATE</small>
+                  <h3>{estimatedDate}</h3>
+                  <p>
+                    {late && (
+                      <strong>
+                        {arrival === null
+                          ? "Review your savings plan. "
+                          : "You need more time. "}
+                      </strong>
+                    )}
+                    {timing}
+                  </p>
                 </div>
                 <div>
-                  <small>VS PLAN FOR RECORDED CATEGORIES</small>
                   <strong>
-                    {result.actual > result.recordedPlan ? "+" : ""}
-                    {money(result.actual - result.recordedPlan)}
+                    {plan.goalName.trim() || "My goal"} ·{" "}
+                    {money(plan.goalAmount)}
                   </strong>
+                  <p>
+                    {money(plan.goalSaved)} saved +{" "}
+                    {money(result.monthlyInvestment)}/month at{" "}
+                    {plan.annualReturn}% annual return
+                    {plan.goalStepUp
+                      ? " with a " +
+                        plan.goalStepUp +
+                        "% annual increase in deposits"
+                      : ""}
+                    .
+                  </p>
+                  {result.remainder < 0 && arrival !== 0 && (
+                    <p>
+                      Your plan is short by {money(-result.remainder)} per
+                      month. Check whether you can afford this contribution.
+                    </p>
+                  )}
                 </div>
+              </section>
+            )}
+            <div className="budget-growth-results" aria-live="polite">
+              <div>
+                <span>Projected balance</span>
+                <strong data-testid="goal-projected-balance">
+                  {money(result.goalEnd.corpus)}
+                </strong>
+                <small>
+                  After {periodLabel(plan.goalMonths)} at {plan.annualReturn}%
+                </small>
               </div>
-              <p className="budget-help">
-                {result.recordedCount} of {plan.expenses.length} categories
-                recorded. Totals are partial until all are entered.
-              </p>
-              <div className="budget-actual-head">
-                <span>Expense category</span>
-                <span>Planned</span>
-                <span>Actual</span>
+              <div>
+                <span>Your money contributed</span>
+                <strong>{money(result.goalEnd.invested)}</strong>
+                <small>Includes {money(plan.goalSaved)} already saved</small>
               </div>
-              {plan.expenses.map((e) => (
-                <div className="budget-actual-row" key={e.id}>
-                  <div>
-                    <strong>{e.name}</strong>
-                    <div className="budget-mini-bars" aria-hidden="true">
-                      <i
-                        style={{
-                          width: `${(e.planned / Math.max(e.planned, e.actual || 0, 1)) * 100}%`,
-                        }}
-                      />
-                      <i
-                        style={{
-                          width: `${((e.actual || 0) / Math.max(e.planned, e.actual || 0, 1)) * 100}%`,
-                        }}
-                      />
-                    </div>
+              <div>
+                <span>
+                  Projected {result.goalEnd.gain < 0 ? "loss" : "growth"}
+                </span>
+                <strong>{money(result.goalEnd.gain)}</strong>
+                <small>Separate from your contributions</small>
+              </div>
+            </div>
+            <div className="budget-purchasing-power">
+              <div>
+                <span>Balance in today’s money</span>
+                <strong data-testid="goal-real-value">
+                  {money(result.goalEnd.realValue)}
+                </strong>
+                <small>
+                  What your projected balance could buy at today’s prices.
+                </small>
+              </div>
+              <NumberField
+                label="Annual inflation (%)"
+                value={result.annualInflation}
+                max={20}
+                onChange={(n) => update("annualInflation", n)}
+              />
+            </div>
+            <BudgetGrowthChart
+              rows={result.chartRows}
+              deadline={plan.goalMonths}
+              arrival={arrival}
+              flatRows={result.flatGoalProjection}
+              goal={plan.goalAmount}
+              currency={plan.currency}
+              money={money}
+              stepUp={plan.goalStepUp ?? 0}
+            />
+            {plan.goalAmount > 0 ? (
+              <div
+                className={`budget-goal-verdict${result.goalGap > 1e-7 ? " is-behind" : ""}`}
+                role="status"
+                data-testid="goal-verdict"
+              >
+                <h3>
+                  {result.goalGap > 1e-7
+                    ? "Your goal needs a little more."
+                    : "You’re on track for your goal."}
+                </h3>
+                <p>
+                  {result.goalGap > 1e-7
+                    ? `After ${periodLabel(plan.goalMonths)}, the projected balance is ${money(result.goalGap)} below your ${money(plan.goalAmount)} target.`
+                    : `After ${periodLabel(plan.goalMonths)}, your projected balance covers the ${money(plan.goalAmount)} target.`}
+                </p>
+                {result.goalExtraMonthly > 1e-7 && result.goalGap > 1e-7 && (
+                  <div className="budget-goal-alternatives">
+                    <p>
+                      <strong>
+                        Add {money(result.goalExtraMonthly)} more each month
+                      </strong>
+                      <br />
+                      Total: {money(result.goal)}/month, with no step-up. Allow
+                      room for the extra in your budget.
+                    </p>
+                    {result.goalStepUpNeeded !== null &&
+                    result.goalStepUpNeeded > 0 ? (
+                      <p>
+                        <strong>
+                          Or increase contributions by{" "}
+                          {Math.ceil(result.goalStepUpNeeded * 10) / 10}% each
+                          year
+                        </strong>
+                        <br />
+                        Start at {money(result.monthlyInvestment)}/month.
+                        Increase every 12 months; future income must cover it.
+                        <br />
+                        <button
+                          type="button"
+                          className="budget-text-button"
+                          onClick={() =>
+                            update(
+                              "goalStepUp",
+                              Math.ceil((result.goalStepUpNeeded ?? 0) * 10) /
+                                10,
+                            )
+                          }
+                        >
+                          Preview this annual step-up
+                        </button>
+                      </p>
+                    ) : (
+                      <p>
+                        A yearly step-up alone won’t close this gap within the
+                        selected timeline (up to 100% a year). Try a larger
+                        starting amount, a lower goal, or more time.
+                      </p>
+                    )}
                   </div>
-                  <span>{money(e.planned)}</span>
-                  <label>
-                    <span className="budget-sr-only">Actual {e.name}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={1e9}
-                      step="any"
-                      inputMode="decimal"
-                      placeholder="Not entered"
-                      value={e.actual ?? ""}
-                      onChange={(event) =>
-                        patchExpense(
-                          e.id,
-                          "actual",
-                          event.target.value === ""
-                            ? null
-                            : Math.max(
-                                0,
-                                Math.min(1e9, Number(event.target.value) || 0),
-                              ),
-                        )
-                      }
-                    />
-                  </label>
-                </div>
-              ))}
-              <p className="budget-chart-key">
-                <i />
-                Planned <i />
-                Actual recorded
+                )}
+              </div>
+            ) : (
+              <p className="budget-help">
+                Add a goal amount to check progress and any gap.
               </p>
-            </section>
+            )}
+            <details className="budget-stepup-settings">
+              <summary>Try an annual step-up</summary>
+              <p className="budget-help">
+                Increase the monthly contribution once a year, starting in month
+                13. Future increases aren’t deducted from today’s salary.
+              </p>
+              <NumberField
+                label="Annual contribution step-up (%)"
+                value={plan.goalStepUp ?? 0}
+                max={100}
+                onChange={(n) => update("goalStepUp", n)}
+              />
+              <p className="budget-help">
+                Monthly investment in the final year:{" "}
+                {money(result.goalEnd.contribution)}. Check that future income
+                can cover it.
+              </p>
+            </details>
+            <details className="budget-growth-method">
+              <summary>How this projection works</summary>
+              <p>
+                Existing goal savings grow from today. New investments arrive at
+                month end. The effective annual return is converted to a monthly
+                rate. A 0% return gives a cash-saving plan. Negative returns are
+                supported. Taxes and fees are excluded. Returns vary and losses
+                are possible.
+              </p>
+              <p>
+                The line in today’s money divides each month’s balance by (1 +
+                annual inflation / 100) raised to the power of months / 12. The
+                goal amount stays fixed, so inflation changes purchasing power
+                without moving the estimated goal date.
+              </p>
+            </details>
+          </section>
+          {guided && (
+            <div className="budget-step-actions">
+              <button
+                type="button"
+                disabled={step === 0}
+                onClick={() => moveTo(step - 1)}
+              >
+                ← Back
+              </button>
+              {step < steps.length - 1 ? (
+                <button
+                  type="button"
+                  className="budget-next"
+                  onClick={() => moveTo(step + 1)}
+                >
+                  Next · {steps[step + 1]} →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="budget-next"
+                  onClick={report}
+                >
+                  Review &amp; download ↓
+                </button>
+              )}
+            </div>
           )}
         </div>
         <aside
@@ -1278,7 +1162,19 @@ export function BudgetPage() {
           aria-label="Live monthly budget summary"
         >
           <section className="budget-summary">
-            <h2>Every bit, accounted for.</h2>
+            <h2>
+              {guided ? "Monthly breakdown" : "Every bit, accounted for."}
+            </h2>
+            {guided && (
+              <div className="budget-salary-bar">
+                <strong>{money(result.income)}</strong>
+                <div
+                  style={{
+                    background: "linear-gradient(to right, " + gradient + ")",
+                  }}
+                />
+              </div>
+            )}
             <div
               className="budget-donut"
               role="img"
@@ -1338,7 +1234,7 @@ export function BudgetPage() {
               </p>
             </div>
           </section>
-          <section className="budget-cushion">
+          <section hidden={guided && step !== 3} className="budget-cushion">
             <h3>A cushion for the unexpected.</h3>
             <div className="budget-cushion-value">
               <strong>{money(plan.emergencySaved)}</strong>
@@ -1350,20 +1246,18 @@ export function BudgetPage() {
               max={Math.max(1, result.emergencyTarget)}
             />
             <p>
-              {result.emergencyTarget === 0 ? (
-                "Add your essential expenses to calculate an emergency savings target."
-              ) : result.emergencyGap === 0 ? (
-                "Your chosen emergency target is covered."
-              ) : (
-                <>
-                  {money(result.emergencyGap)} to go.{" "}
-                  {result.emergencyTime === null
-                    ? "Add a monthly contribution to estimate the time needed."
-                    : `About ${result.emergencyTime} months at your planned contribution.`}
-                </>
-              )}
+              {result.emergencyGap > 0 &&
+                money(result.emergencyGap) + " to go. "}
+              {timeline}
             </p>
           </section>
+          {guided && (
+            <div className="budget-rate-note" aria-live="polite">
+              {savingsHeading}
+              <br />
+              {savingsMessage}
+            </div>
+          )}
           <details className="budget-guideline">
             <summary>A starting point, not a rule.</summary>
             <p>
@@ -1382,7 +1276,7 @@ export function BudgetPage() {
               </div>
               <div>
                 <dt>20% saving</dt>
-                <dd>{money(result.income * 0.2)}</dd>
+                <dd>{money(result.savingsTarget)}</dd>
               </div>
             </dl>
             <p>
@@ -1398,9 +1292,19 @@ export function BudgetPage() {
       >
         <div>
           <span>
-            {result.remainder < 0 ? "Monthly shortfall" : "Left to assign"}
+            {result.remainder < 0
+              ? "Monthly shortfall"
+              : guided
+                ? "Monthly investment"
+                : "Left to assign"}
           </span>
-          <strong>{money(Math.abs(result.remainder))}</strong>
+          <strong>
+            {money(
+              guided && result.remainder >= 0
+                ? result.monthlyInvestment
+                : Math.abs(result.remainder),
+            )}
+          </strong>
         </div>
         <a href="#budget-snapshot">View breakdown ↑</a>
       </div>
@@ -1492,16 +1396,6 @@ export function BudgetPage() {
           {warningKind === "expenses" ? "Review expenses" : "Review my plan"}
         </button>
       </dialog>
-      <footer className="budget-foot">
-        <span>Financial AI Planner / MAKE ROOM FOR YOUR FUTURE</span>
-        <p>
-          A planning illustration using your inputs. No account or bank
-          connection. Your plan is stored in this browser when available;
-          clearing browser data removes it. The JSON export keeps a portable
-          copy.
-        </p>
-      </footer>
-      <WorkedExampleLink route="salary-budget" />
     </main>
   );
 }

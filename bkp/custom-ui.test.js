@@ -18,7 +18,7 @@ const members={assetForm:['assetName','assetType','assetValue','assetReturn','as
 const get=id=>{assert.ok(nodes.has(id),'Missing HTML element '+id);return nodes.get(id);};
 const plan=E.createPlan(new Date(2026,9,19));plan.months=12;plan.assets[0].annualReturn=0;
 const saved=new Map([['intimetec-custom-plan-v1',E.exportPlan(plan)]]),downloads=[],documentListeners={};
-const ctx=vm.createContext({CustomPlan:E,CustomReport:Report,GrowthEngine:Growth,Option:function(name,value){this.name=name;this.value=value;},Blob,
+const ctx=vm.createContext({ReportFiles:{read:file=>file.text(),seal:html=>html},CustomPlan:E,CustomReport:Report,GrowthEngine:Growth,Option:function(name,value){this.name=name;this.value=value;},Blob,
  localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},
  URL:{createObjectURL(blob){downloads.push(blob);return 'download-url';},revokeObjectURL(){}},setTimeout:fn=>fn(),
  document:{getElementById:get,createElement:()=>new Node('download'),body:{append(){}},addEventListener:(type,handler)=>documentListeners[type]=handler}});
@@ -73,15 +73,15 @@ p=read();assert.equal(p.overrides[0].flows[0].assetId,stock.id);assert.equal(E.p
 get('monthlyRows').listeners.change({target:{dataset:{sipMonth:'2026-11'},value:'30000'}});p=read();assert.equal(p.overrides[0].sip,30000);assert.equal(E.project(p).contributions,300000);
 clickAction('edit-flow','0');get('flowAmount').value=60000;submit('flowForm');p=read();assert.equal(p.overrides[0].flows.length,1);assert.equal(p.overrides[0].flows[0].amount,60000);
 const beforeRemove=saved.get('intimetec-custom-plan-v1');clickAction('remove-asset',stock.id);assert.equal(saved.get('intimetec-custom-plan-v1'),beforeRemove);assert.ok(get('error').textContent.includes('Reassign'));
-get('exportReport').onclick();assert.ok(downloads.length);
 async function checkFiles(){
+ await get('exportReport').onclick();assert.ok(downloads.length);
  const exported=Report.read(await downloads[0].text());assert.deepEqual(exported,read());
  get('exportCsv').onclick();const csv=await downloads[1].text();assert.ok(csv.includes('portfolioPayments'));assert.equal(csv.trim().split('\r\n').length,13);
  const before=saved.get('intimetec-custom-plan-v1');get('importFile').files=[{size:12,text:async()=>'{bad json'}];await get('importFile').onchange();assert.equal(saved.get('intimetec-custom-plan-v1'),before);assert.ok(get('error').textContent.includes('Import not applied'));
  exported.name='Future revision';exported.currency='EUR';exported.monthlySip=12345;const text=E.exportPlan(exported);get('importFile').files=[{size:text.length,text:async()=>text}];await get('importFile').onchange();assert.equal(get('importPreview').hidden,false);assert.equal(saved.get('intimetec-custom-plan-v1'),before,'Import must wait for the preview action');assert.ok(get('importDescription').textContent.includes('Future revision'));
  get('confirmImport').onclick();assert.deepEqual(read(),exported);assert.equal(get('importPreview').hidden,true);assert.equal(get('planName').value,'Future revision');
  assert.equal(get('currency').value,'EUR');
- get('exportReport').onclick();const html=await downloads.at(-1).text();assert.ok(html.startsWith('<!doctype html>'));assert.deepEqual(Report.read(html),read());
+ await get('exportReport').onclick();const html=await downloads.at(-1).text();assert.ok(html.startsWith('<!doctype html>'));assert.deepEqual(Report.read(html),read());
  get('importFile').files=[{size:html.length,text:async()=>html}];const beforeReport=saved.get('intimetec-custom-plan-v1');await get('importFile').onchange();
  assert.equal(get('importPreview').hidden,false);assert.equal(saved.get('intimetec-custom-plan-v1'),beforeReport);get('confirmImport').onclick();assert.deepEqual(read(),exported);
  get('importFile').files=[{size:20,text:async()=>'<html>Other report</html>'}];await get('importFile').onchange();assert.equal(saved.get('intimetec-custom-plan-v1'),beforeReport);assert.ok(get('error').textContent.includes('not an importable'));
@@ -129,7 +129,7 @@ async function checkFiles(){
  const destination=read().assets.find(a=>a.name==='Live SIP destination');live('sipTarget',destination.id,'change');assert.equal(read().sipAssetId,destination.id);
  get('monthlyRows').listeners.change({target:{dataset:{sipMonth:'2026-07'},value:'1234'}});live('startMonth','2026-07','change');
  assert.equal(read().startMonth,'2026-07');assert.equal(read().months,2);assert.equal(read().overrides[0].month,'2026-07');assert.equal(read().overrides[0].sip,1234);
- get('exportReport').onclick();assert.deepEqual(Report.read(await downloads.at(-1).text()),read());
+ await get('exportReport').onclick();assert.deepEqual(Report.read(await downloads.at(-1).text()),read());
  // Record salary allocations by account and retain their exact transaction history.
  get('resetPlan').onclick();get('startMonth').value='2026-06';get('endMonth').value='2027-05';live('defaultSip',75000);
  for(const [name,type] of [['My stocks','Stocks'],['My gold ETF','Gold ETF'],['My silver ETF','Silver ETF']]){get('assetName').value=name;get('assetType').value=type;get('assetValue').value=0;get('assetReturn').value=0;get('assetLiquid').value='yes';submit('assetForm');}
@@ -150,7 +150,7 @@ async function checkFiles(){
  assert.equal(monthInput('2026-06',true),undefined);assert.ok(monthInput('2026-06',false).includes('placeholder="75000"'));assert.ok(!monthInput('2026-06',false).includes('readonly'));
  get('transactionDate').value='2030-01-15';get('transactionAsset').value=read().assets.find(a=>a.id===silver.id).name;get('transactionAmount').value=1000;get('transactionNote').value='=SUM(1,2)';submit('transactionForm');get('transactionClearFilters').onclick();assert.ok(get('transactionRows').innerHTML.includes('Outside plan'));
  get('transactionCsv').onclick();const historyCsv=await downloads.at(-1).text();assert.ok(historyCsv.includes('2030-01-15'));assert.ok(historyCsv.includes("'="));
- get('exportReport').onclick();const transactionReport=await downloads.at(-1).text();assert.ok(transactionReport.includes('Investment transaction history'));const transactionPlan=Report.read(transactionReport);assert.deepEqual(transactionPlan.transactions,read().transactions);
+ await get('exportReport').onclick();const transactionReport=await downloads.at(-1).text();assert.ok(transactionReport.includes('Investment transaction history'));const transactionPlan=Report.read(transactionReport);assert.deepEqual(transactionPlan.transactions,read().transactions);
  get('importFile').files=[{size:transactionReport.length,text:async()=>transactionReport}];await get('importFile').onchange();get('confirmImport').onclick();assert.deepEqual(read(),transactionPlan);
  // Free-text investment names create accounts inline and reuse existing names.
  get('transactionAsset').value='My new silver fund';get('transactionAsset').oninput();assert.equal(get('transactionNewFields').hidden,false);
@@ -160,7 +160,7 @@ async function checkFiles(){
  get('transactionAsset').value='  MY NEW SILVER FUND  ';get('transactionAsset').oninput();assert.equal(get('transactionNewFields').hidden,true);get('transactionAmount').value=500;submit('transactionForm');assert.equal(read().assets.length,accountCount+1);assert.equal(read().transactions.filter(t=>t.assetId===inlineAccount.id).length,2);
  const beforeBadAccount=saved.get('intimetec-custom-plan-v1');get('transactionAsset').value='Invalid-date new fund';get('transactionAsset').oninput();get('transactionDate').value='2026-02-30';get('transactionAmount').value=100;submit('transactionForm');assert.equal(saved.get('intimetec-custom-plan-v1'),beforeBadAccount);assert.ok(!read().assets.some(a=>a.name==='Invalid-date new fund'));
  get('transactionAsset').value='';submit('transactionForm');assert.ok(get('transactionError').textContent.includes('where you invested'));
- get('exportReport').onclick();assert.deepEqual(Report.read(await downloads.at(-1).text()),read());
+ await get('exportReport').onclick();assert.deepEqual(Report.read(await downloads.at(-1).text()),read());
  // Plain text entry has no browser datalist; Reset clears persisted records and all new form state.
  const plainPage=fs.readFileSync('custom-plan.html','utf8');assert.ok(!plainPage.includes('transactionAccountSuggestions'));assert.ok(!plainPage.includes('transactionCategorySuggestions'));
  assert.match(plainPage,/<input id="transactionAsset" type="text"[^>]*autocomplete="off"/);

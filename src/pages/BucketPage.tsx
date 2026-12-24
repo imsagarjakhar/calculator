@@ -1,4 +1,3 @@
-import { WorkedExampleLink } from "../components/WorkedExampleLink";
 import { DateInput } from "../components/DateInput";
 import { memo } from "react";
 import { PlannerHeader } from "../components/PlannerHeader";
@@ -760,7 +759,6 @@ export const BucketPage = memo(function BucketPage() {
           Financial AI Planner retirement lab · Independent prototype · No
           changes to your other plans
         </footer>
-        <WorkedExampleLink route="bucket-plan" />
     </main>
     </div>
   );

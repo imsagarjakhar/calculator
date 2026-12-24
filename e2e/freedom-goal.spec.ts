@@ -1,3 +1,4 @@
+import { downloadedReport } from "./report-fixture";
 import { test, expect } from "./test";
 import { readFile } from "node:fs/promises";
 const base = process.env.VITE_BASE_PATH || "/";
@@ -82,7 +83,7 @@ test("freedom offers corpus percentage and monthly income with matching annual c
   );
   expect(snapshot.inputs.withdrawalRate).toBe(6);
   await page.locator("#f-withdrawalRate").fill("2");
-  await page.locator("#freedomImportFile").setInputFiles(file!);
+  await page.locator("#freedomImportFile").setInputFiles(await downloadedReport(file!));
   await expect(page.locator("#f-withdrawalRate")).toHaveValue("6");
   await page.getByLabel("About monthly investment", { exact: true }).click();
   await expect(page.locator("#investmentHelp")).toBeVisible();

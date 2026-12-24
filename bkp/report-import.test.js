@@ -1,4 +1,6 @@
 'use strict';
+// Exercise input validation separately from the browser file envelope.
+globalThis.ReportFiles={read:file=>file.text()};
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const R=require('./calculator-report'),B=require('./bucket-engine'),F=require('./freedom-engine'),G=require('./growth-engine'),S=require('./survival-engine'),Life=require('./life-events'),Custom=require('./custom-engine'),CR=require('./custom-report');
 const canonical=value=>JSON.parse(JSON.stringify(value));

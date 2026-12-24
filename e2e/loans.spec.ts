@@ -1,3 +1,4 @@
+import { downloadedReport } from "./report-fixture";
 import { test, expect } from "./test";
 import { readFile } from "node:fs/promises";
 import { initialBudget } from "../src/budget/model";
@@ -85,7 +86,7 @@ test("loan planner compares fair paths, provides a guide and restores exported p
   await page
     .getByRole("button", { name: "Review my inputs", exact: true })
     .click();
-  await page.locator("#loan-file").setInputFiles(file);
+  await page.locator("#loan-file").setInputFiles(await downloadedReport(file!));
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("25000");
@@ -214,7 +215,7 @@ test("loan planner works with storage unavailable and rejects malformed imports"
     mimeType: "application/json",
     buffer: Buffer.from('{"plan":{"salary":-1}}'),
   });
-  await expect(page.locator(".loan-notice")).toContainText("Check the income");
+  await expect(page.locator(".loan-notice")).toContainText("Cannot import this file");
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("25000");
@@ -433,6 +434,7 @@ test("original loan inputs calculate EMI and remaining balance, restore reports 
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(exported)),
   });
+  await expect(page.locator(".loan-notice")).toContainText("Cannot import this file");
   await expect(first.getByTestId("loan-calculated-emi")).toHaveText(emiText!);
   await expect(first.getByTestId("loan-calculated-months")).toHaveText("5");
   await page.reload();

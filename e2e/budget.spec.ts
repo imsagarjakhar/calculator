@@ -1,12 +1,235 @@
+import { seal } from "./report-fixture";
+import { downloadedReport } from "./report-fixture";
 import { test, expect, type Page } from "./test";
 import { initialBudget } from "../src/budget/model";
+import { readFile } from "node:fs/promises";
 const base = process.env.VITE_BASE_PATH || "/";
+async function showStep(
+  page: Page,
+  name: "Income" | "Spending" | "Bills" | "Safety net" | "Goal",
+) {
+  await page
+    .locator(".budget-steps")
+    .getByRole("button", { name, exact: true })
+    .click();
+}
+test("spending shortcut opens independent bills with a shared monthly reserve", async ({
+  page,
+}) => {
+  await page.goto(base + "salary-budget/");
+  const shortcut = page.getByRole("button", { name: /Go to bills/ });
+  await expect(shortcut).toHaveCount(0);
+  await page.locator(".budget-steps").getByText("Spending").click();
+  await shortcut.click();
+  const amount = page.getByLabel("Bill amount", { exact: true });
+  await amount.fill("12000");
+  await page.getByRole("button", { name: /Add an upcoming bill/ }).click();
+  await page.getByLabel("Bill name", { exact: true }).fill("School fees");
+  await amount.fill("6000");
+  await page.getByLabel("Occurrence").selectOption("month");
+  await page.getByLabel("Repeat every").selectOption("3");
+  await expect(page.locator(".bill-actions")).toContainText("₹3,000/mo");
+  const save = page.getByRole("button", { name: "Save bill" });
+  await save.click();
+  await expect(amount).toHaveCount(0);
+  await expect(page.locator(".bill-row")).toHaveCount(2);
+  await expect(page.locator(".bill-row").last()).toContainText("₹2,000/mo");
+  await page.getByRole("button", { name: "Edit Gym Membership" }).click();
+  await expect(amount).toHaveValue("12000");
+  await save.click();
+  await page.locator(".budget-steps").getByText("Spending").click();
+  await expect(shortcut).toContainText("₹3,000/mo");
+  await shortcut.click();
+  await reopenWithReport(page);
+  await showStep(page, "Bills");
+  await expect(page.locator(".bill-row")).toHaveCount(2);
+  await page.getByRole("button", { name: "Edit School fees" }).click();
+  await expect(page.getByLabel("Bill name", { exact: true })).toHaveValue(
+    "School fees",
+  );
+  await page.getByRole("button", { name: "Remove bill 2" }).click();
+  await expect(page.locator(".bill-actions")).toContainText("₹1,000/mo");
+  await page.getByRole("button", { name: "Remove bill 1" }).click();
+  await expect(page.locator(".bill-actions")).toContainText("₹0/mo");
+});
+test("real value line follows inflation, month selection and report import", async ({
+  page,
+}) => {
+  await page.goto(base + "salary-budget/");
+
+  await page.getByLabel("Take-home salary (INR)", { exact: true }).fill("1000");
+  await showStep(page, "Goal");
+  await page
+    .getByLabel("Expected annual return (%)", { exact: true })
+    .fill("0");
+  await page.getByLabel("Already saved for goal", { exact: true }).fill("9000");
+  const inflation = page.getByLabel("Annual inflation (%)", { exact: true });
+  const real = page.getByTestId("goal-real-value");
+  await expect(real).toHaveText("₹20,000");
+  const line = page.locator(".budget-growth-real");
+  await expect(line).toBeVisible();
+  const before = await line.getAttribute("d");
+  await inflation.fill("0");
+  await expect(line).not.toHaveAttribute("d", before!);
+  await expect(real).toHaveText("₹21,000");
+  await inflation.fill("20");
+  await expect(real).toHaveText("₹17,500");
+  await expect(page.getByTestId("goal-projected-balance")).toHaveText(
+    "₹21,000",
+  );
+  await page
+    .getByRole("slider", { name: "Explore projection month" })
+    .press("Home");
+  await expect(page.locator(".budget-growth-chart figcaption")).toContainText(
+    "In today’s money ₹9,000",
+  );
+  await reopenWithReport(page);
+  await showStep(page, "Goal");
+  await expect(inflation).toHaveValue("20");
+  await expect(real).toHaveText("₹17,500");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+test("offline goal report compares annual increases without changing the plan", async ({ page }) => {
+  await page.goto(base + "salary-budget/");
+  await page.getByLabel("Take-home salary (INR)", { exact: true }).fill("10000");
+  await showStep(page, "Goal");
+  await page.getByLabel("Expected annual return (%)", { exact: true }).fill("0");
+  await page.getByLabel("Goal amount", { exact: true }).fill("250000");
+  const offline = await page.context().newPage();
+  async function download() {
+    const event = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Review & download/ }).click();
+    const path = (await (await event).path())!;
+    await offline.setContent(await readFile(path,"utf8"));
+    return path;
+  }
+  await download();
+  const summary = offline.locator(".goal");
+  await expect(summary).toContainText("The first increase comes after your deadline");
+  await page.getByLabel("Years to reach goal", { exact: true }).fill("2");
+  const file = await download();
+  await expect(summary).toContainText("2 years and 1 month from now");
+  await expect(summary).toContainText("8.4% annual step-up");
+  await expect(summary).toContainText("1 month sooner");
+  await expect(summary.locator("svg polyline")).toHaveCount(4);
+  await expect(summary.locator("h2")).toHaveText(
+    await page.getByTestId("goal-arrival").locator("h3").innerText(),
+  );
+  expect(await summary.evaluate(el=>el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.locator('.projection-files input[type="file"]').setInputFiles(await downloadedReport(file!));
+  await showStep(page, "Goal");
+  await expect(page.getByTestId("goal-arrival")).toContainText("2 years and 1 month from now");
+});
+
+test("chart automatically includes the goal date and supports pointer exploration", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto(base + "salary-budget/");
+
+  await page
+    .getByLabel("Take-home salary (INR)", { exact: true })
+    .fill("10000");
+  await showStep(page, "Goal");
+  await page
+    .getByLabel("Expected annual return (%)", { exact: true })
+    .fill("0");
+  await page.getByLabel("Goal amount", { exact: true }).fill("250000");
+  const card = page.getByTestId("goal-arrival");
+  await expect(card).toContainText("2 years and 1 month from now");
+  await expect(card).toContainText("1 year and 1 month later than planned");
+  const years = page.getByLabel("Years to reach goal", { exact: true });
+  const extra = page.getByLabel("Additional months", { exact: true });
+  await years.fill("2");
+  await expect(card).toContainText("You need more time");
+  await expect(card).toContainText("1 month later than planned");
+  await expect(card.getByRole("heading")).toHaveCSS(
+    "color",
+    "rgb(255, 133, 142)",
+  );
+  await extra.fill("1");
+  await expect(card).toContainText("On your deadline");
+  await expect(card.getByRole("heading")).toHaveCSS(
+    "color",
+    "rgb(181, 237, 110)",
+  );
+  await extra.fill("2");
+  await expect(card).not.toContainText("You need more time");
+  await expect(card).toContainText("1 month earlier than planned");
+  await years.fill("1");
+  await extra.fill("0");
+  const date = await page.evaluate(() => {
+    const d = new Date();
+    return new Date(d.getFullYear(), d.getMonth() + 25, 1).toLocaleDateString(
+      "en-US",
+      { month: "long", year: "numeric" },
+    );
+  });
+  await expect(card.getByRole("heading")).toHaveText(date);
+  await expect(page.getByTestId("goal-projected-balance")).toHaveText(
+    "₹1,20,000",
+  );
+  await showStep(page, "Spending");
+  await page.getByLabel("Rent / home", { exact: true }).fill("5000");
+  await showStep(page, "Goal");
+  await expect(card).toContainText("4 years and 2 months from now");
+  await expect(card.getByRole("button")).toHaveCount(0);
+  const slider = page.getByLabel("Explore projection month", { exact: true });
+  await expect(slider).toHaveAttribute("max", "50");
+  await expect(page.locator(".budget-milestones")).toContainText(
+    "Deadline · 1 year · ₹60,000",
+  );
+  await expect(page.locator(".budget-milestones")).toContainText(
+    "Goal reached · 4 years and 2 months · ₹2,50,000",
+  );
+  await expect(page.getByTestId("goal-projected-balance")).toHaveText(
+    "₹60,000",
+  );
+  const plot = page.locator(".budget-plot svg");
+  await plot.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
+  const box = (await plot.boundingBox())!;
+  const x = box.x + 76 + (box.width - 92) / 2;
+  const y = box.y + box.height / 2;
+  if (isMobile) {
+    await page.touchscreen.tap(x, y);
+  } else {
+    await page.mouse.move(x, y);
+    await expect(page.locator(".budget-plot-tip")).toContainText("₹1,25,000");
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 16, y);
+    await expect(slider).toHaveValue("50");
+    await page.mouse.move(x, y);
+    await page.mouse.up();
+  }
+  await expect(slider).toHaveValue("25");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^2 years and 1 month:/);
+  await expect(page.locator(".budget-growth-chart figcaption")).toContainText(
+    "₹1,25,000",
+  );
+  await page
+    .getByLabel("Already saved for goal", { exact: true })
+    .fill("250000");
+  await expect(card).toContainText("Already funded");
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});
 async function importBudget(page: Page, plan: unknown) {
   await page.locator('.projection-files input[type="file"]').setInputFiles({
-    name: "budget.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify({ plan })),
+    name: "budget.html",
+    mimeType: "text/html",
+    buffer: Buffer.from(await seal('<!doctype html><html><body><script id="money-planner-restore-data" class="restore-data" type="application/json">' +
+      JSON.stringify({schema: "money-planner-portable-report", version: 1, kind: "budget", plan}) + '</script></body></html>')),
   });
+  await expect(
+    page.getByText("Your salary budget was restored."),
+  ).toBeVisible();
 }
 async function reopenWithReport(page: Page) {
   const download = page.waitForEvent("download");
@@ -16,16 +239,26 @@ async function reopenWithReport(page: Page) {
     .click();
   const path = await (await download).path();
   await page.reload();
+
   await expect(
     page.getByLabel("Take-home salary (INR)", { exact: true }),
   ).toHaveValue("");
-  await page.locator('.projection-files input[type="file"]').setInputFiles(path!);
+  await page
+    .locator('.projection-files input[type="file"]')
+    .setInputFiles(await downloadedReport(path!));
 }
 
 test("fresh budget starts at zero and waits for income before warning", async ({
   page,
 }) => {
   await page.goto(`${base}salary-budget/`);
+  await expect(page.getByRole("button", { name: "All steps" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Load example plan" }),
+  ).toHaveCount(0);
+  const controls = await page.locator(".projection-files").boundingBox();
+  const banner = await page.locator(".page-banner").boundingBox();
+  expect(banner!.y - controls!.y - controls!.height).toBeGreaterThanOrEqual(13);
   await expect(
     page.getByLabel("Take-home salary (INR)", { exact: true }),
   ).toHaveValue("");
@@ -34,20 +267,26 @@ test("fresh budget starts at zero and waits for income before warning", async ({
   );
   expect(p).toBeNull();
   await expect(
-    page.getByText("START WITH YOUR INCOME", { exact: true }),
+    page
+      .getByText("Enter your income to compare your plan", { exact: false })
+      .filter({ visible: true }),
   ).toBeVisible();
+  await showStep(page, "Spending");
   await page.getByLabel("Rent / home", { exact: true }).fill("1000");
   await page.waitForTimeout(800);
   await expect(page.getByRole("dialog")).not.toBeVisible();
+  await showStep(page, "Income");
   await page.getByLabel("Take-home salary (INR)", { exact: true }).fill("500");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByLabel("Take-home salary (INR)", { exact: true }).fill("2000");
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.reload();
+
   await expect(
     page.getByLabel("Take-home salary (INR)", { exact: true }),
   ).toHaveValue("");
+  await showStep(page, "Spending");
   await expect(page.getByLabel("Rent / home", { exact: true })).toHaveValue("");
   const snapshot = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("intimetec-salary-budget-v1")!),
@@ -62,6 +301,7 @@ test("fresh budget starts at zero and waits for income before warning", async ({
   await expect(
     page.getByLabel("Take-home salary (INR)", { exact: true }),
   ).toHaveValue("");
+  await showStep(page, "Spending");
   await expect(page.getByLabel("Rent / home", { exact: true })).toHaveValue("");
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });
@@ -80,7 +320,9 @@ test("older plans retain goal inputs and start the new forecast at 12 percent", 
     goalMonths: 40,
   };
   await page.goto(`${base}salary-budget/`);
+
   await importBudget(page, legacy);
+  await showStep(page, "Goal");
   await expect(
     page.getByLabel("Expected annual return (%)", { exact: true }),
   ).toHaveValue("12");
@@ -112,12 +354,12 @@ test("available money forecasts a goal once and previews an affordable starting 
   page,
 }, info) => {
   await page.goto(`${base}salary-budget/`);
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+
+  await importBudget(page, initialBudget);
   await page
     .getByLabel("Take-home salary (INR)", { exact: true })
     .fill("60000");
+  await showStep(page, "Goal");
   const available = page.getByTestId("available-to-invest");
   await expect(available).toHaveText("₹16,000");
   await expect(
@@ -137,11 +379,9 @@ test("available money forecasts a goal once and previews an affordable starting 
     .getByLabel("Expected annual return (%)", { exact: true })
     .fill("0");
   await expect(result).toHaveText("₹6,45,000");
-  await page.getByRole("button", { name: /One-year outlook/ }).click();
   await page
     .getByLabel("Expected annual return (%)", { exact: true })
     .fill("12");
-  await page.getByRole("button", { name: /Monthly plan/ }).click();
   await expect(result).toHaveText(withReturn!);
   await page
     .getByRole("button", { name: "Preview this annual step-up" })
@@ -152,9 +392,10 @@ test("available money forecasts a goal once and previews an affordable starting 
   const withStepUp = await result.textContent();
   await page.getByLabel("Explore projection month", { exact: true }).fill("12");
   await expect(page.locator(".budget-growth-chart figcaption")).toContainText(
-    "Month 12",
+    "1 year",
   );
   await reopenWithReport(page);
+  await showStep(page, "Goal");
   await expect(result).toHaveText(withStepUp!);
   await expect(
     page.getByLabel("Years to reach goal", { exact: true }),
@@ -178,7 +419,9 @@ test("available money forecasts a goal once and previews an affordable starting 
   await page
     .getByRole("checkbox", { name: "Invest the full available amount" })
     .check();
+  await showStep(page, "Spending");
   await page.getByLabel("Rent / home", { exact: true }).fill("13000");
+  await showStep(page, "Goal");
   await expect(available).toHaveText("₹15,000");
 });
 
@@ -186,22 +429,42 @@ test("emergency target follows essential costs and bills while existing savings 
   page,
 }) => {
   await page.goto(`${base}salary-budget/`);
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+
+  await importBudget(page, initialBudget);
   await page
     .getByLabel("Other monthly income (INR)", { exact: true })
     .fill("100000");
+  await showStep(page, "Safety net");
   const saved = page.getByLabel("Emergency savings today", { exact: true });
   const target = page.getByTestId("emergency-fund-target");
+  const time = page.getByTestId("emergency-fund-time");
+  const choices = page.locator(".budget-coverage");
+  await expect(choices.locator("input:checked")).toHaveCount(2);
+  await expect(choices.getByLabel("Cover Rent / home")).toBeChecked();
+  await expect(choices.getByLabel("Cover Food (Groceries)")).toBeChecked();
+  await expect(target).toHaveText("₹1,02,000");
+  await expect(time).toContainText("1 year and 8 months");
+  for (const name of [
+    "Utilities & bills",
+    "Transport",
+    "Health & insurance",
+    "Minimum EMIs",
+    "Gym Membership reserve",
+  ]) {
+    await choices.getByLabel("Cover " + name).check();
+  }
   await expect(target).toHaveText("₹1,68,000");
+  await showStep(page, "Spending");
   await page.getByLabel("Rent / home", { exact: true }).fill("14000");
+  await showStep(page, "Safety net");
   await expect(target).toHaveText("₹1,80,000");
   await expect(saved).toHaveValue("25000");
+  await showStep(page, "Bills");
   await page
     .getByRole("group", { name: "Upcoming bill 1", exact: true })
     .getByLabel("Next Payment after (Months)", { exact: true })
     .fill("6");
+  await showStep(page, "Safety net");
   await expect(target).toHaveText("₹1,98,000");
   await page
     .getByLabel("Months of essentials to cover", { exact: true })
@@ -210,7 +473,19 @@ test("emergency target follows essential costs and bills while existing savings 
   await saved.fill("50000");
   await expect(target).toHaveText("₹99,000");
   await expect(page.getByTestId("emergency-fund-gap")).toContainText("₹49,000");
+  const monthly = page.getByLabel("Monthly emergency saving", { exact: true });
+  await monthly.fill("5000");
+  await expect(time).toContainText("10 months");
+  await monthly.fill("0");
+  await expect(time).toContainText("Enter a monthly");
+  await saved.fill("99000");
+  await expect(time).toContainText("cover this target");
+  expect(await choices.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await showStep(page, "Spending");
   await page.getByLabel("Dining & enjoyment", { exact: true }).fill("8000");
+  await showStep(page, "Safety net");
   await expect(target).toHaveText("₹99,000");
 });
 
@@ -218,9 +493,9 @@ test("month inputs can be cleared and replaced without changing the plan mid-edi
   page,
 }) => {
   await page.goto(`${base}salary-budget/`);
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+
+  await importBudget(page, initialBudget);
+  await showStep(page, "Bills");
   const bill = page.getByRole("group", {
     name: "Upcoming bill 1",
     exact: true,
@@ -235,9 +510,11 @@ test("month inputs can be cleared and replaced without changing the plan mid-edi
   await expect(bill.locator(".budget-bill-total strong")).toHaveText("₹3,000");
   await months.press("Tab");
   await expect(months).toHaveValue("12");
+  await showStep(page, "Income");
   await page
     .getByLabel("Other monthly income (INR)", { exact: true })
     .fill("100000");
+  await showStep(page, "Bills");
   await months.fill("");
   await months.pressSequentially("3");
   await expect(months).toHaveValue("3");
@@ -251,6 +528,7 @@ test("month inputs can be cleared and replaced without changing the plan mid-edi
   await expect(bill.locator(".budget-bill-total strong")).toHaveText("₹3,000");
   await months.press("Tab");
   await expect(months).toHaveValue("1");
+  await showStep(page, "Safety net");
   const emergencyMonths = page.getByLabel("Months of essentials to cover", {
     exact: true,
   });
@@ -264,19 +542,20 @@ test("recurring bills reserve for the next payment and retain frequency", async 
   page,
 }, info) => {
   await page.goto(`${base}salary-budget/`);
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+
+  await importBudget(page, initialBudget);
   await page
     .getByLabel("Other monthly income (INR)", { exact: true })
     .fill("100000");
+  await showStep(page, "Bills");
   const bill = page.getByRole("group", {
     name: "Upcoming bill 1",
     exact: true,
   });
   await bill.getByLabel("Bill name", { exact: true }).fill("Gym fees");
   await bill.getByLabel("Bill amount", { exact: true }).fill("6000");
-  await bill.getByLabel("Payment frequency", { exact: true }).selectOption("3");
+  await bill.getByLabel("Occurrence").selectOption("month");
+  await bill.getByLabel("Repeat every").selectOption("3");
   await expect(
     bill.getByLabel("Next Payment after (Months)", { exact: true }),
   ).toHaveValue("3");
@@ -288,9 +567,10 @@ test("recurring bills reserve for the next payment and retain frequency", async 
   await expect(bill.locator(".budget-bill-total strong")).toHaveText("₹5,000");
   await expect(bill).toContainText("After the next payment: ₹2,000 per month");
   await reopenWithReport(page);
-  await expect(
-    bill.getByLabel("Payment frequency", { exact: true }),
-  ).toHaveValue("3");
+  await showStep(page, "Bills");
+  await expect(bill.getByLabel("Repeat every", { exact: true })).toHaveValue(
+    "3",
+  );
   await expect(
     bill.getByLabel("Next Payment after (Months)", { exact: true }),
   ).toHaveValue("1");
@@ -301,20 +581,16 @@ test("recurring bills reserve for the next payment and retain frequency", async 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await bill.getByLabel("Payment frequency", { exact: true }).selectOption("1");
+  await bill.getByLabel("Repeat every", { exact: true }).selectOption("1");
   await expect(
     bill.getByLabel("Next Payment after (Months)", { exact: true }),
   ).toHaveValue("1");
-  await bill
-    .getByLabel("Payment frequency", { exact: true })
-    .selectOption("12");
+  await bill.getByLabel("Repeat every", { exact: true }).selectOption("12");
   await expect(
     bill.getByLabel("Next Payment after (Months)", { exact: true }),
   ).toHaveValue("12");
-  await bill.getByLabel("Payment frequency", { exact: true }).selectOption("0");
-  await expect(
-    bill.getByLabel("Payment frequency", { exact: true }),
-  ).toHaveValue("0");
+  await bill.getByLabel("Occurrence").selectOption("once");
+  await expect(bill.getByLabel("Repeat every")).toHaveCount(0);
   await expect(
     bill.getByLabel("Next Payment after (Months)", { exact: true }),
   ).toHaveValue("12");
@@ -334,7 +610,9 @@ test("expense total warns once when spending crosses the salary limit", async ({
     })),
   };
   await page.goto(`${base}salary-budget/`);
+
   await importBudget(page, plan);
+  await showStep(page, "Spending");
   const total = page.getByTestId("budget-expense-total");
   const rent = page.getByLabel("Rent / home", { exact: true });
   const dialog = page.getByRole("dialog", {
@@ -388,11 +666,13 @@ test("salary planner opens from homepage, saves a budget and projects twelve dep
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base);
-  await page.locator("#explore").getByRole("link", { name: "Salary Plan", exact: true }).click();
-  await expect(page).toHaveURL(/salary-budget\/$/);
   await page
-    .getByRole("button", { name: "Load example plan", exact: true })
+    .locator("#explore")
+    .getByRole("link", { name: "Salary Plan", exact: true })
     .click();
+  await expect(page).toHaveURL(/salary-budget\/$/);
+
+  await importBudget(page, initialBudget);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Salary budget calculator · Plan every rupee",
   );
@@ -435,35 +715,9 @@ test("salary planner opens from homepage, saves a budget and projects twelve dep
     .getByRole("dialog", { name: "Your monthly plan has a shortfall" })
     .getByRole("button", { name: "Review my plan" })
     .click();
-  await page.getByRole("button", { name: /One-year outlook/ }).click();
-  await page.getByLabel("Monthly investment", { exact: true }).fill("1000");
-  await page
-    .getByLabel("Expected annual return (%)", { exact: true })
-    .fill("0");
-  await expect(page.getByTestId("year-invested")).toHaveText("₹12,000");
-  await expect(page.getByTestId("year-corpus")).toHaveText("₹12,000");
-  await page
-    .getByLabel("Expected annual return (%)", { exact: true })
-    .fill("-20");
-  await expect(page.getByTestId("year-gain")).toContainText("-");
-  await page
-    .getByText("See the month-by-month numbers", { exact: true })
-    .click();
-  await expect(page.locator("tbody tr")).toHaveCount(12);
-  await page.screenshot({
-    path: info.outputPath("salary-outlook.png"),
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: /Spending check-in/ }).click();
-  await page.getByLabel("Actual Rent / home", { exact: true }).fill("13000");
-  await expect(page.getByText(/1 of 10 categories recorded/)).toBeVisible();
-  await page.getByLabel("Actual Groceries", { exact: true }).fill("0");
-  await expect(page.getByText(/2 of 10 categories recorded/)).toBeVisible();
-  await page.screenshot({
-    path: info.outputPath("salary-actual.png"),
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: /Monthly plan/ }).click();
+  await expect(page.getByRole("navigation", { name: "Salary planning steps" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Budget views" })).toHaveCount(0);
+  await showStep(page, "Bills");
   await page.getByRole("button", { name: /Add an upcoming bill/ }).click();
   const bill = page.getByRole("group", { name: "Upcoming bill 2" });
   await bill.getByLabel("Bill name", { exact: true }).fill("School fees");
@@ -495,9 +749,9 @@ test("bill due time explains a whole-plan shortfall and resets after it is fixed
   page,
 }, info) => {
   await page.goto(`${base}salary-budget/`);
-  await page
-    .getByRole("button", { name: "Load example plan", exact: true })
-    .click();
+
+  await importBudget(page, initialBudget);
+  await showStep(page, "Bills");
   const bill = page.getByRole("group", {
     name: "Upcoming bill 1",
     exact: true,
@@ -526,9 +780,104 @@ test("bill due time explains a whole-plan shortfall and resets after it is fixed
   await months.fill("2");
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
+  await showStep(page, "Income");
   await page
     .getByLabel("Other monthly income (INR)", { exact: true })
     .fill("9000");
   await expect(page.getByTestId("budget-remainder")).toHaveText("₹0");
   await expect(dialog).not.toBeVisible();
+});
+
+test("savings guideline updates and the final download restores the plan", async ({
+  page,
+}) => {
+  await page.goto(base + "salary-budget/");
+
+  await showStep(page, "Goal");
+  const check = page.locator(".budget-rate-note");
+  await expect(page.getByRole("button", { name: "Download my plan" })).toHaveCount(0);
+  await expect(check).toContainText("Enter your income");
+  await showStep(page, "Income");
+  await page
+    .getByLabel("Take-home salary (INR)", { exact: true })
+    .fill("50000");
+  await showStep(page, "Spending");
+  const rent = page.getByLabel("Rent / home", { exact: true });
+  await rent.fill("42000");
+  await showStep(page, "Goal");
+  await expect(check).toContainText("16% of income");
+  await expect(check).toContainText("₹2,000 more per month");
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Review & download/ }).click();
+  const path = await (await file).path();
+  await showStep(page, "Spending");
+  await rent.fill("40000");
+  await showStep(page, "Goal");
+  await expect(check).toContainText("meets the 20%");
+  await page
+    .locator('.projection-files input[type="file"]')
+    .setInputFiles(await downloadedReport(path!));
+  await expect(check).toContainText("16% of income");
+
+  expect(await check.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await showStep(page, "Spending");
+  await expect(rent).toHaveValue("42000");
+});
+
+test("guided bills support month and year intervals without losing a custom due date", async ({
+  page,
+}) => {
+  await page.goto(base + "salary-budget/");
+  const steps = page.getByRole("navigation", { name: "Salary planning steps" });
+  await page
+    .getByLabel("Take-home salary (INR)", { exact: true })
+    .fill("80000");
+  await page.getByRole("button", { name: /Next · Spending/ }).click();
+  await page.getByLabel("Rent / home", { exact: true }).fill("17000");
+  await page.getByRole("button", { name: /Next · Bills/ }).click();
+  const unit = page.getByLabel("Occurrence", { exact: true });
+  const repeat = page.getByLabel("Repeat every", { exact: true });
+  const due = page.getByLabel("Next Payment after (Months)", { exact: true });
+  await expect(unit).toHaveValue("year");
+  await expect(repeat.locator("option")).toHaveCount(5);
+  await page.getByLabel("Bill amount", { exact: true }).fill("6000");
+  await repeat.selectOption("5");
+  await expect(due).toHaveValue("60");
+  await expect(page.locator(".budget-bill-total:visible strong")).toHaveText(
+    "₹100",
+  );
+  await unit.selectOption("month");
+  await expect(repeat.locator("option")).toHaveCount(12);
+  await repeat.selectOption("2");
+  await expect(due).toHaveValue("2");
+  await expect(page.locator(".budget-bill-total:visible strong")).toHaveText(
+    "₹3,000",
+  );
+  await due.fill("1");
+  await unit.selectOption("year");
+  await repeat.selectOption("5");
+  await expect(due).toHaveValue("1");
+  await expect(page.locator(".budget-bill")).toContainText(
+    "After the next payment: ₹100",
+  );
+  await page.getByRole("button", { name: /Next · Safety net/ }).click();
+  await page.getByRole("button", { name: /Next · Goal/ }).click();
+  await expect(page.getByTestId("available-to-invest")).toHaveText("₹57,000");
+  await expect(
+    page.getByRole("button", { name: /Review & download/ }),
+  ).toBeVisible();
+  await steps.getByRole("button", { name: "Bills", exact: true }).click();
+  await expect(repeat).toHaveValue("5");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await reopenWithReport(page);
+  await showStep(page, "Bills");
+  await expect(unit).toHaveValue("year");
+  await expect(repeat).toHaveValue("5");
+  await expect(due).toHaveValue("1");
 });

@@ -1,3 +1,4 @@
+import { downloadedReport } from "./report-fixture";
 import { test, expect } from "./test";
 const base = process.env.VITE_BASE_PATH || "/";
 
@@ -134,7 +135,7 @@ test("privacy notice follows page content and salary ignores stored drafts", asy
   await expect(
     page.getByLabel("Take-home salary (INR)", { exact: true }),
   ).toHaveValue("");
-  await page.locator('.projection-files input[type="file"]').setInputFiles(path!);
+  await page.locator('.projection-files input[type="file"]').setInputFiles(await downloadedReport(path!));
   await expect(
     page.getByLabel("Take-home salary (INR)", { exact: true }),
   ).toHaveValue("60000");

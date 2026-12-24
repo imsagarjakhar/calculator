@@ -4,3 +4,11 @@ declare module "planner:controller:*" {
   ) => void;
   export default mount;
 }
+
+declare module "planner:engine:report-files" {
+  const files: {
+    seal(html: string): Promise<string>;
+    read(file: File): Promise<string>;
+  };
+  export default files;
+}

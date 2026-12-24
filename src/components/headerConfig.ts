@@ -19,7 +19,7 @@ function reactHeader(kind: string, title: string, description: string) {
       {
         id: `${kind}-import`,
         text: "Import report",
-        title: "Import an original HTML report or saved JSON plan",
+        title: "Import an original, unedited HTML report from this planner",
         description: null,
       },
 
@@ -99,7 +99,7 @@ export const headerConfig = {
 
         text: "Import report",
 
-        title: "Import an original HTML report or saved JSON plan",
+        title: "Import an original, unedited HTML report from this planner",
 
         description: null,
       },
@@ -171,7 +171,7 @@ export const headerConfig = {
 
         text: "Import report",
 
-        title: "Import an original HTML report or saved JSON plan",
+        title: "Import an original, unedited HTML report from this planner",
 
         description: null,
       },
@@ -242,7 +242,7 @@ export const headerConfig = {
 
         text: "Import report",
 
-        title: "Import an original HTML report or saved JSON plan",
+        title: "Import an original, unedited HTML report from this planner",
 
         description: null,
       },
@@ -317,7 +317,7 @@ export const headerConfig = {
 
         text: "Import report",
 
-        title: "Import an original HTML report or saved JSON plan",
+        title: "Import an original, unedited HTML report from this planner",
 
         description: null,
       },
@@ -388,7 +388,7 @@ export const headerConfig = {
 
         text: "Import report",
 
-        title: "Import an original HTML report or saved JSON plan",
+        title: "Import an original, unedited HTML report from this planner",
 
         description: null,
       },

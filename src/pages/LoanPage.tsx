@@ -1,4 +1,3 @@
-import { WorkedExampleLink } from "../components/WorkedExampleLink";
 import { DateInput } from "../components/DateInput";
 import {
   originalLoanSchedule,
@@ -504,7 +503,7 @@ export function LoanPage() {
         })),
       ],
       "Fixed assumptions, not instructions to sell, keep or invest. Repayment/investment paths include net asset earnings, retained assets and spare cash. Asset-sale paths remove the sold asset and its earnings, settle the linked loan, deduct entered sale costs/taxes and repay eligible debt before investing remaining proceeds and monthly surplus. Emergency savings stay protected; spare savings must exclude them. Retained asset values exclude future liquidation costs/taxes. Imports restore inputs and recalculate.",
-    );
+    ).catch((error) => setNotice(error.message));
   }
   const totalDebt = plan.loans.reduce((s, l) => s + Math.max(0, l.balance), 0);
   const nonAmortizing = valid
@@ -1615,7 +1614,6 @@ export function LoanPage() {
           Reset to example
         </button>
       </footer>
-      <WorkedExampleLink route="loan-payoff" />
     </main>
   );
 }

@@ -1,4 +1,3 @@
-import { WorkedExampleLink } from "../components/WorkedExampleLink";
 import { DateInput } from "../components/DateInput";
 import { memo } from "react";
 import { PlannerHeader } from "../components/PlannerHeader";
@@ -765,7 +764,7 @@ export const CustomPage = memo(function CustomPage() {
             transaction costs are modelled.
           </p>
           <p>
-            Exported JSON contains your starting inputs, asset and loan details,
+            The downloaded HTML report contains your starting inputs, asset and loan details,
             monthly SIP overrides and dated cash flows. Imported files are
             validated and previewed before use. Calculated results are
             regenerated. Keep your saved file private. Browser saving is a
@@ -811,7 +810,6 @@ export const CustomPage = memo(function CustomPage() {
           Calculations run in your browser · Separate from Growth and Survival ·
           No account needed
         </footer>
-        <WorkedExampleLink route="custom-plan" />
     </main>
     </div>
   );

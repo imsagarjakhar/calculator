@@ -103,7 +103,7 @@
     LifeEvents.save('survival',a.currency,events);projectionStart=start;restore(a);
     eventsEditor?.reset({currency:a.currency,months:(a.endAge-a.age)*12,inflation:a.inflation,age:a.age});update();
   }});
-  get('survivalReport').onclick=()=>{if(!last)return;try{CalculatorReport.download(CalculatorReport.survival(last),'survival',last.a.currency);get('survivalReportStatus').textContent='Report downloaded. Open the HTML file offline or print it as PDF.';}catch(e){get('survivalError').textContent='Report could not be created. '+e.message;}};
+  get('survivalReport').onclick=async()=>{if(!last)return;try{await CalculatorReport.download(CalculatorReport.survival(last),'survival',last.a.currency);get('survivalReportStatus').textContent='Report downloaded. Open the HTML file offline or print it as PDF.';}catch(e){get('survivalError').textContent='Report could not be created. '+e.message;}};
   get('survivalExport').onclick=()=>{
     if(!last)return;const {a,o}=last;
     const rows=[['Age at start','Opening corpus ('+a.currency+')','Monthly SWP budget','Funded withdrawals','Return or loss','Life expenses due','Life expenses funded','Event shortfall','Closing corpus','Funded days'],...o.rows.map(r=>[r.age,r.opening,r.budget,r.withdrawals,r.growth,r.expenseDue,r.expense,r.shortfall,r.balance,r.days].map(n=>Number(n.toFixed(2))))];

@@ -1,4 +1,3 @@
-import { WorkedExampleLink } from "../components/WorkedExampleLink";
 import { memo, useState, type ReactNode } from "react";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { usePlanner } from "../runtime/usePlanner";
@@ -626,7 +625,6 @@ export const FreedomPage = memo(function FreedomPage() {
         <footer>
           EDUCATIONAL ILLUSTRATION · NOT INVESTMENT ADVICE · NO RETURN GUARANTEE
         </footer>
-        <WorkedExampleLink route="freedom" />
       </main>
     </div>
   );

@@ -1,3 +1,4 @@
+import { downloadedReport } from "./report-fixture";
 import { test, expect } from "./test";
 import { readFile } from "node:fs/promises";
 const base = process.env.VITE_BASE_PATH || "/";
@@ -58,7 +59,7 @@ for (const item of [
     expect(await report.locator("body").innerText()).not.toContain('"schema"');
     await report.close();
     await page.getByLabel(item.label, { exact: true }).fill("99000");
-    await page.locator(`#${item.kind}-file`).setInputFiles(file!);
+    await page.locator(`#${item.kind}-file`).setInputFiles(await downloadedReport(file!));
     await expect(page.getByLabel(item.label, { exact: true })).toHaveValue(
       "65000",
     );

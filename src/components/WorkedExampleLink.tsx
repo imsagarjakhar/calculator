@@ -1,31 +1,7 @@
-import { plannerHref, type PlannerRoute } from "../runtime/routes";
+import { plannerHref } from "../runtime/routes";
 import { guideChapters } from "../content/planningExamples";
-import { articles, articleKeys } from "../content/search.mjs";
 import "../styles/worked-example-links.css";
 
-export function WorkedExampleLink({ route }: { route: PlannerRoute }) {
-  const story = articleKeys.find((key) => articles[key].planner === route);
-  const chapter =
-    guideChapters.find((c) => c.route === route) ?? guideChapters[4];
-  return (
-    <section
-      className="planner-worked-example"
-      aria-label="Worked example for this planner"
-    >
-      <span aria-hidden="true">↗</span>
-      <div>
-        <h2>Understand the result</h2>
-        <p>{chapter.summary}</p>
-        <a href={plannerHref("guides") + "#" + chapter.id}>{chapter.title} →</a>
-        {story && (
-          <div>
-            <a href={plannerHref(story)}>{articles[story].name} →</a>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
 export function WorkedGuidesPreview() {
   return (
     <section
