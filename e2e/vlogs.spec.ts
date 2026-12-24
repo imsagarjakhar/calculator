@@ -87,10 +87,9 @@ test("blogs are loaded at runtime, searchable and readable without login", async
     page.getByRole("button", { name: "Login", exact: false }),
   ).toBeVisible();
   await expect(page.locator(".vlog-message")).toHaveCount(0);
-  await page
-    .locator(".vlog-choice")
-    .screenshot({ path: info.outputPath("vlog-entry.png") });
-  await (await mainMenu(page)).getByRole("link", { name: "Blog", exact: true }).click();
+  const blogLink = (await mainMenu(page)).getByRole("link", { name: "Blog", exact: true });
+  await blogLink.screenshot({ path: info.outputPath("vlog-entry.png") });
+  await blogLink.click();
   await expect(page).toHaveURL(/#vlogs$/);
   await expect(page.locator("#homeScreen")).toBeHidden();
   await expect(page.locator(".vlog-message")).toHaveCount(7);

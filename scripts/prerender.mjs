@@ -25,7 +25,7 @@ try {
     file,
     html.replace('<div id="root"></div>', `<div id="root">${content}</div>`),
   );
-  const { searchPages, canonicalUrl, calculatorPages } = await server.ssrLoadModule(
+  const { searchPages, canonicalUrl, calculatorPages, articles } = await server.ssrLoadModule(
     "/src/content/search.mts",
   );
   const pages = {
@@ -51,12 +51,12 @@ try {
     const page = `dist/${route}/index.html`;
     const source = await readFile(page, "utf8");
     const worksheet = calculatorPages[route];
-    const name = worksheet ? "CalculatorsPage" : pages[route];
+    const name = route === "blog" || route in articles ? "BlogPage" : worksheet ? "CalculatorsPage" : pages[route];
     if (!name) throw new Error(`No public renderer for ${route}`);
     const module = await server.ssrLoadModule(`/src/pages/${name}.tsx`);
     const element = createElement(
       module[name],
-      worksheet ? { route } : name === "TrustPage" ? { page: route } : {},
+      worksheet || name === "BlogPage" ? { route } : name === "TrustPage" ? { page: route } : {},
     );
     const pageContent =
       route === "growth" || route === "survival"
@@ -70,7 +70,8 @@ try {
       createElement(
         "div",
         null,
-        route !== "learn" &&
+        name !== "BlogPage" &&
+          route !== "learn" &&
           route !== "guides" &&
           name !== "TrustPage" &&
           createElement(

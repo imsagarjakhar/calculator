@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { strict as assert } from "node:assert";
 import {
   searchPages,
+  articles,
   calculatorPages,
   canonicalUrl,
   previewImage,
@@ -175,6 +176,17 @@ for (const [page, info] of Object.entries(searchPages)) {
     );
   }
   const webpage = graph.find((node) => node["@type"] === "WebPage");
+  if (page in articles) {
+    const post = graph.find(node => node["@type"] === "BlogPosting");
+    assert.equal(post?.headline, info.name);
+    assert.equal(post.author.url, canonicalUrl("about"));
+    assert.match(html, /<article>/);
+    assert.match(html, /<input[^>]+type="range"/);
+    assert.ok(html.includes("/" + info.planner + '/"'));
+  }
+  if (page === "blog") {
+    for (const key of Object.keys(articles)) assert.ok(html.includes("/" + key + '/"'));
+  }
   if (page === "guides") {
     assert.ok(
       graph.some((node) => node["@type"] === "LearningResource"),

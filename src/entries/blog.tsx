@@ -1,0 +1,10 @@
+import { mountPage } from "../runtime/mountPage";
+import { BlogPage } from "../pages/BlogPage";
+import "../../bkp/custom-plan.css";
+import "../styles/design-system.css";
+import "../styles/worked-guides.css";
+import "../styles/money-studio.css";
+import "../styles/midnight.css";
+import "../styles/blog.css";
+import type { Article } from "../content/search.mjs";
+mountPage(<BlogPage route={document.body.dataset.blog as Article | "blog"} />);

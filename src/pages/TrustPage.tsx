@@ -157,6 +157,13 @@ export function TrustPage({ page }: { page: TrustRoute }) {
                 together. Calculator fixes and educational content changes are
                 tracked in the project history.
               </p>
+              <p>
+                Our <a href={plannerHref("blog")}>interactive case studies</a> use
+                fictional households. Each comparison changes one assumption
+                and starts fresh when you reload. To flag a discrepancy, send
+                the article link, slider setting and expected result through
+                the <a href={plannerHref("contact")}>corrections page</a>.
+              </p>
               <a href={plannerHref("guides")}>
                 Read the worked examples and their check date →
               </a>

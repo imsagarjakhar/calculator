@@ -167,9 +167,11 @@ After deploying:
    questions: SIP step-up, monthly salary budget, loan repayment vs investing,
    SWP, FIRE, retirement buckets and finance terms.
 
-Indexing and rankings are not guaranteed. The blog still uses `#vlogs`;
-individual articles need dedicated, crawlable URLs before treating them as
-separate search landing pages. [Google discourages fragment-based content URLs](https://developers.google.com/search/docs/crawling-indexing/url-structure).
+The /blog/ index links to standalone case studies registered in src/content/search.mts.
+Each ships with readable HTML, a canonical URL, BlogPosting metadata and a social
+preview. Run npm run build and npm run test:e2e -- blog.spec.ts after edits.
+The separate #vlogs reader continues to show runtime posts. Publishing there
+does not automatically create a static article. Indexing and rankings are not guaranteed.
 
 ## Repository layout
 

@@ -21,7 +21,7 @@ test("trust pages are readable, linked and correctly classified without JavaScri
       await page.goto(base + route + "/");
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator(".trust-content")).toBeVisible();
-      await expect(page.locator(".trust-header")).toHaveCSS("display", "block");
+      await expect(page.locator(".trust-header")).toHaveCSS("display", "grid");
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",
         `https://intimetec.org/${route}/`,
@@ -75,7 +75,7 @@ test("header search finds the privacy policy and opens a working page", async ({
     .click();
   await expect(page).toHaveURL(new RegExp("/privacy/$"));
   await expect(page.locator("h1")).toHaveText("Your numbers. Your control.");
-  await expect(page.locator(".trust-header a[aria-current=page]")).toHaveText(
+  await expect(page.locator(".trust-tabs a[aria-current=page]")).toHaveText(
     "Privacy",
   );
 });

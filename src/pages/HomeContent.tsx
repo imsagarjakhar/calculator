@@ -106,6 +106,9 @@ export function HomeContent({ active = true }: { active?: boolean }) {
             homeHref="#"
             account={<VlogAccountButton />}
           />
+          <a className="home-worked-all" href={plannerHref("blog")}>
+            Explore interactive case studies →
+          </a>
           <VlogFeed />
         </section>
       )}

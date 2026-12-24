@@ -14,6 +14,7 @@ const icons = {
   exchange: "M3 7h17l-4-4M21 17H4l4 4",
   learn: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   guides: "M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h4",
+  cases: "M3 6h7l2 2h9v12H3zM8 16v-2m4 2v-5m4 5v-3",
   blog: "M3 4h18v16H3zM7 8h10M7 12h4m-4 4h4m3-4h3v4h-3z",
 };
 type Link = {
@@ -82,6 +83,7 @@ const sections: { title: string; items: Item[] }[] = [
     items: [
       { label: "Learn Finance", route: "learn", icon: "learn" },
       { label: "Worked examples", route: "guides", icon: "guides" },
+      { label: "Case studies", route: "blog", icon: "cases" },
       { label: "Blog", route: "home", hash: "#vlogs", icon: "blog" },
     ],
   },

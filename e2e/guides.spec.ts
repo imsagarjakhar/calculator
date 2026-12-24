@@ -13,7 +13,7 @@ test("worked guides expose readable original examples without JavaScript", async
       "Five money questions. Worked through.",
     );
     await expect(page.locator("article.worked-chapter")).toHaveCount(5);
-    await expect(page.locator(".worked-guide-hero")).toHaveCSS("display", "block");
+    await expect(page.locator(".worked-guide-hero")).toHaveCSS("display", "grid");
     await expect(page.locator("#repay-or-invest table")).toContainText("6%");
     await expect(page.locator("#repay-or-invest table")).toContainText("12%");
     await expect(page.locator(".worked-editorial")).toContainText(
