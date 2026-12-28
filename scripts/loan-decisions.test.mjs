@@ -9,10 +9,64 @@ import {
 } from "../src/loans/model.ts";
 import {
   compareDecisions,
+  recommend,
+  loanTotal,
   netRent,
   decisionScenario,
 } from "../src/loans/decisions.ts";
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
+test("income, upfront payment and fees reconcile from day zero", () => {
+  const p = {
+    ...plan(),
+    budgetSource: "income",
+    salary: 7000,
+    expenses: 5000,
+    infusion: 5050,
+  };
+  p.loans[0].fee = 1;
+  near(cashFlow(p).baseBudget, 2000);
+  const repayment = simulate(p, "avalanche");
+  near(repayment.upfront.principal, 5000);
+  near(repayment.upfront.fees, 50);
+  near(repayment.rows[0].interest, 50);
+  near(loanTotal(repayment), 10000 + repayment.interest + repayment.fees);
+  const paths = compareDecisions(p);
+  const repay = paths.find((s) => s.id === "repay-invest"),
+    invest = paths.find((s) => s.id === "invest");
+  near(invest.rows[0].net - repay.rows[0].net, 50);
+  near(invest.rows[0].liquid, p.lumpSum + p.infusion);
+  near(
+    repay.rows.reduce((sum, row) => sum + row.paid + row.fees, 0),
+    loanTotal(repayment),
+  );
+  p.loans[0].lock = 1;
+  near(simulate(p, "avalanche").upfront.invested, 5050);
+});
+test("debt preference changes the recommendation and unfunded strategies are excluded", () => {
+  const p = plan();
+  p.loans[0].rate = 2;
+  const run = () =>
+    ["avalanche", "invest", "snowball"].map((s) => simulate(p, s));
+  assert.equal(recommend(run(), "wealth").pick.strategy, "invest");
+  assert.equal(recommend(run(), "debt").pick.strategy, "avalanche");
+  p.repaymentBudget = 0;
+  p.infusion = 10000;
+  const choice = recommend(run(), "wealth");
+  assert.equal(choice.pick.debtFree, 0);
+  assert.equal(choice.invest, undefined);
+  near(loanTotal(choice.pick), 10000);
+  p.infusion = 9000;
+  assert.equal(recommend(run(), "debt").pick, undefined);
+});
+test("wizard rejects invalid financial assumptions on import", () => {
+  for (const patch of [
+    { priority: "fast" },
+    { budgetSource: "auto" },
+    { infusion: -10 },
+    { inflation: Infinity },
+  ])
+    assert.ok(validateLoanPlan({ ...plan(), ...patch }).length);
+});
 const plan = () => ({
   ...structuredClone(initialLoanPlan),
   fundingMode: "manual",

@@ -1,0 +1,375 @@
+.loan-app {
+  --invest-line: light-dark(#176b52, #86e5b2);
+  --repay-line: light-dark(#285dab, #86baff);
+  --sale-line: light-dark(#975314, #ffc179);
+}
+#loan-wizard {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 24px 0 0;
+  outline: none;
+  scroll-margin-top: 16px;
+}
+#loan-wizard button,
+.loan-app .loan-mode button,
+.loan-app .loan-priority button,
+.loan-app .loan-actions button {
+  font: 600 15px/1.35 var(--font-ui);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--studio-rule);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  cursor: pointer;
+  min-width: 0;
+  min-height: 46px;
+}
+#loan-wizard button:disabled {
+  color: var(--studio-muted);
+  cursor: default;
+  background: transparent;
+  opacity: 1;
+}
+#loan-wizard span {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--studio-tint);
+  font: 700 14px var(--font-ui);
+  flex: none;
+}
+#loan-wizard button[aria-current],
+.loan-app :is(.loan-mode, .loan-priority) button[aria-pressed="true"] {
+  border-color: var(--lime);
+  background: color-mix(in srgb, var(--lime) 9%, var(--studio-surface));
+  color: var(--lime);
+}
+#loan-wizard button:not(:disabled) span,
+.loan-app .loan-actions .loan-next {
+  background: var(--studio-highlight);
+  color: rgb(18 32 25);
+  border-color: transparent;
+}
+.loan-app .loan-actions .loan-next {
+  margin-left: auto;
+}
+.loan-app .loan-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.loan-app :is(.loan-actions, .loan-priority, .loan-mode) button:hover,
+#loan-wizard button:enabled:hover {
+  border-color: var(--lime);
+  filter: brightness(1.06);
+}
+.loan-app .budget-save {
+  margin: 7px 0 12px;
+  font-size: 12px;
+}
+.loan-app .loan-workspace {
+  align-items: start;
+  gap: 22px;
+}
+.loan-app .loan-workspace :is(.budget-panel, .budget-summary) {
+  padding: clamp(18px, 2vw, 30px);
+}
+.loan-app .loan-workspace .budget-panel h2,
+.loan-app .loan-verdict h2 {
+  font: 700 clamp(22px, 2vw, 30px) / 1.2 var(--font-ui);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.loan-app .budget-step {
+  display: none;
+}
+.loan-app .budget-help,
+.loan-app .budget-field small,
+.loan-app .loan-choice-details summary,
+.loan-app .budget-breakdown,
+.loan-app .budget-balance p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--studio-muted);
+}
+.loan-app .budget-field > span,
+.loan-app .budget-breakdown :is(dd, dt) {
+  font-size: 14px;
+}
+.loan-app .loan-workspace .budget-help {
+  margin: 8px 0 15px;
+}
+.loan-app .budget-field input,
+.loan-app .budget-field select {
+  min-height: 44px;
+  font-size: 16px;
+}
+.loan-app .loan-asof {
+  flex-direction: row;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.loan-app .loan-asof input {
+  width: 210px;
+}
+.loan-app .loan-editor {
+  padding: 18px;
+  margin: 12px 0;
+  border: 1px solid var(--studio-rule);
+  border-radius: 14px;
+}
+.loan-app .loan-editor legend {
+  color: var(--lime);
+  font-weight: 650;
+  font-size: 14px;
+  padding: 0 6px;
+}
+.loan-app .loan-editor .loan-input-method {
+  margin: 0;
+}
+.loan-app .loan-editor > .budget-fields {
+  margin: 0;
+}
+.loan-app .loan-editor .loan-editor-heading {
+  margin-bottom: 0;
+}
+.loan-app .loan-calculated {
+  margin: 12px 0;
+}
+.loan-app .budget-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.loan-app .loan-mini {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.loan-app .loan-mini span {
+  color: var(--studio-muted);
+}
+.loan-app .loan-mode,
+.loan-app .loan-priority {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 18px 0 24px;
+  gap: 10px;
+}
+.loan-app .loan-mode button {
+  justify-content: center;
+  padding: 10px;
+}
+.loan-app .loan-priority button {
+  align-items: stretch;
+  flex-direction: column;
+  text-align: left;
+  gap: 6px;
+  padding: 20px;
+}
+.loan-app .loan-priority strong {
+  font-size: 18px;
+}
+.loan-app .loan-priority span {
+  font: 400 15px/1.5 var(--font-ui);
+  color: var(--studio-muted);
+}
+.loan-app .loan-stage-1 .budget-panel > .budget-field {
+  margin: 16px 0;
+}
+.loan-app .loan-stage-3 {
+  display: block;
+}
+.loan-stage-3 .budget-sidebar {
+  position: static;
+  margin: 20px 0;
+}
+.loan-verdict {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--studio-hero);
+  border: 1px solid var(--studio-rule);
+  padding: clamp(18px, 2vw, 30px);
+  border-radius: 18px;
+  gap: 32px;
+  font: 400 16px/1.5 var(--font-ui);
+  color: var(--studio-ink);
+  overflow-wrap: anywhere;
+}
+.loan-verdict-copy > span {
+  display: block;
+  text-transform: uppercase;
+  color: var(--lime);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.loan-verdict-copy p {
+  margin: 12px 0;
+  font: inherit;
+}
+.loan-verdict-copy a {
+  color: var(--lime);
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.loan-verdict-links {
+  display: flex;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+.loan-orders {
+  font-size: 14px;
+  margin: 15px 0;
+}
+.loan-orders summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.loan-app #loan-comparison {
+  scroll-margin-top: 20px;
+}
+.loan-app .loan-downside,
+.loan-verdict-numbers small {
+  font: 400 14px/1.5 var(--font-ui);
+  color: var(--studio-muted);
+}
+.loan-result-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.loan-result-grid div {
+  display: contents;
+}
+.loan-result-grid :is(b, span) {
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--studio-rule);
+}
+.loan-result-grid b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.loan-result-grid > b:first-of-type {
+  color: var(--repay-line);
+}
+.loan-result-grid > b:last-of-type {
+  color: var(--invest-line);
+}
+.loan-app .loan-guide > section {
+  margin-top: 18px;
+}
+.loan-app .loan-choice-card {
+  overflow-wrap: anywhere;
+}
+.loan-app .loan-outcome-chart .loan-time-plot svg text {
+  fill: var(--studio-muted);
+}
+@media (min-width: 700px) {
+  .loan-app .loan-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+  }
+  .loan-app .loan-editor > :not(.loan-editor-heading, .loan-input-method) {
+    grid-column: 1/-1;
+  }
+  .loan-app .loan-editor .loan-editor-heading {
+    align-items: end;
+  }
+  .loan-app .loan-editor .loan-terms,
+  .loan-app .loan-editor .loan-calculated,
+  .loan-app .loan-editor .budget-help {
+    margin: 0;
+  }
+}
+@media (max-width: 950px) {
+  .loan-verdict {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  #loan-wizard button {
+    font-size: 14px;
+    padding: 10px;
+    gap: 8px;
+  }
+}
+.loan-app .loan-assets-panel summary {
+  font: 600 16px var(--font-ui);
+  color: var(--studio-ink);
+  cursor: pointer;
+}
+.loan-app .loan-chart-tabs {
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .loan-app .loan-chart-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .loan-app .loan-assumptions .budget-fields {
+    grid-template-columns: 1fr;
+  }
+  #loan-wizard {
+    gap: 4px;
+    margin-top: 14px;
+  }
+  #loan-wizard button {
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 1px;
+    font-size: clamp(10px, 2.7vw, 13px);
+    border-radius: 9px;
+  }
+  .loan-app .loan-asof {
+    display: grid;
+    gap: 5px;
+  }
+  .loan-app .loan-asof input {
+    width: 100%;
+  }
+  .loan-app .loan-editor {
+    padding: 12px;
+  }
+  .loan-app .loan-priority {
+    grid-template-columns: 1fr;
+  }
+  .loan-app .loan-priority button {
+    padding: 14px;
+  }
+  .loan-app .loan-mode button,
+  .loan-app .loan-actions button {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .loan-result-grid {
+    font-size: 12px;
+  }
+  .loan-app .loan-workspace .budget-sidebar {
+    grid-template-columns: 1fr;
+  }
+  .loan-app .loan-workspace .budget-field > span {
+    font-size: 13px;
+  }
+  .loan-app .loan-verdict {
+    font-size: 15px;
+  }
+  .loan-app .loan-stage-3 .loan-choice-panel {
+    padding: 12px;
+  }
+}

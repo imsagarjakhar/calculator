@@ -4,13 +4,14 @@ import { protectedSavingsAt, type LoanPlan } from "../loans/model";
 import { LoanPaymentOverview } from "./LoanPaymentOverview";
 import { InfoTooltip } from "./InfoTooltip";
 
-type Field = "net" | "debt" | "liquid";
+type Field = "net" | "debt" | "liquid" | "paid";
 type Path = { decision: Decision; color: string; label: string };
-const colors = ["#176b52", "#467cbd", "#ad7131"];
+const colors = ["var(--invest-line)", "var(--repay-line)", "var(--sale-line)"];
 const chartLabels: Record<Field, string> = {
   net: "Total wealth",
   debt: "Loan balance",
   liquid: "Cash & investments",
+  paid: "Paid to lenders",
 };
 
 function ChoiceIcon({ kind }: { kind: number }) {
@@ -43,7 +44,7 @@ function ChoiceIcon({ kind }: { kind: number }) {
 }
 
 function OutcomeChart({
-  paths,
+  paths: originalPaths,
   selectedId,
   plan,
   money,
@@ -70,6 +71,23 @@ function OutcomeChart({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  // Ledger rows show monthly flows. Plot cumulative lender payments, including fees.
+  const paths =
+    field !== "paid"
+      ? originalPaths
+      : originalPaths.map((path) => {
+          let total = 0;
+          return {
+            ...path,
+            decision: {
+              ...path.decision,
+              rows: path.decision.rows.map((row) => {
+                total += row.paid + row.fees;
+                return { ...row, paid: total };
+              }),
+            },
+          };
+        });
   const end = plan.horizon,
     active = Math.min(month ?? end, end);
   const values = paths.flatMap(({ decision }) =>
@@ -78,7 +96,7 @@ function OutcomeChart({
   const min = Math.min(...values),
     max = Math.max(...values);
   const padding = Math.max(1, (max - min) * 0.08);
-  const low = field === "debt" ? 0 : min - padding,
+  const low = field === "debt" || field === "paid" ? 0 : min - padding,
     high = max + padding;
   const x = (m: number) => 76 + (m / Math.max(1, end)) * (width - 98);
   const y = (n: number) => 260 - ((n - low) / Math.max(1, high - low)) * 224;
@@ -112,7 +130,7 @@ function OutcomeChart({
   const highlighted =
     paths.find((path) => path.decision.id === selectedId) ?? paths[0];
   return (
-    <figure className="loan-outcome-chart">
+    <figure className="loan-outcome-chart" id="loan-comparison" tabIndex={-1}>
       <div className="loan-outcome-chart-header">
         <div className="loan-chart-heading">
           <h3>Your choices, over time</h3>
@@ -126,7 +144,7 @@ function OutcomeChart({
           </InfoTooltip>
         </div>
         <div className="loan-chart-tabs" role="group" aria-label="Chart amount">
-          {(["net", "debt", "liquid"] as Field[]).map((key) => (
+          {(["net", "debt", "liquid", "paid"] as Field[]).map((key) => (
             <button
               key={key}
               type="button"
@@ -141,9 +159,11 @@ function OutcomeChart({
       <p className="budget-help">
         {field === "debt"
           ? "Lower means less debt. Zero means your loans are cleared."
-          : field === "net"
-            ? "Higher means more projected wealth, after debt and entered costs."
-            : "Investments after gains tax, plus spare cash. Property values are separate."}
+          : field === "paid"
+            ? "Total principal, interest and fees paid since the start, including payments made today."
+            : field === "net"
+              ? "Higher means more projected wealth, after debt and entered costs."
+              : "Investments after gains tax, plus spare cash. Property values are separate."}
       </p>
       <div className="loan-time-plot">
         <svg
@@ -304,19 +324,27 @@ function OutcomeChart({
 }
 
 export function LoanDecisionLab({
+  repayment,
+  startInvesting,
   plan,
   money,
   when,
   onReturnChange,
 }: {
+  repayment: "snowball" | "avalanche";
+  startInvesting: boolean;
   plan: LoanPlan;
   money: (n: number) => string;
   when: (month: number | null) => string;
   onReturnChange: (n: number) => void;
 }) {
-  const scenarios = compareDecisions(plan);
-  const [choice, setChoice] = useState("invest"),
+  const scenarios = compareDecisions(plan, repayment);
+  const [choice, setChoice] = useState(startInvesting ? "invest" : "repay"),
     [assetId, setAssetId] = useState("");
+  useEffect(
+    () => setChoice(startInvesting ? "invest" : "repay"),
+    [startInvesting],
+  );
   const [visible, setVisible] = useState(12);
   useEffect(() => setVisible(12), [choice, assetId, plan.horizon]);
   const assets = plan.assets ?? [],
@@ -339,7 +367,10 @@ export function LoanDecisionLab({
       key: "repay",
       title: "Clear loans faster",
       label: "Repay faster",
-      description: "Pay EMIs + extra. Invest the money released after payoff.",
+      description:
+        (repayment === "snowball"
+          ? "Smallest balance first. "
+          : "Highest effective rate first. ") + "Invest released payments.",
       decision: repay,
     },
     {
@@ -370,7 +401,7 @@ export function LoanDecisionLab({
   const selectedAsset = assets.find((asset) => asset.id === saleId);
   const cashInvestedFromSale =
     sale?.investment?.contributed !== undefined
-      ? sale.rows[0].liquid - (plan.lumpSum ?? 0)
+      ? sale.rows[0].liquid - (plan.lumpSum ?? 0) - (plan.infusion ?? 0)
       : 0;
   return (
     <section className="loan-decision-lab loan-choice-workspace">
@@ -380,8 +411,7 @@ export function LoanDecisionLab({
       >
         <header className="loan-choice-header">
           <div>
-            <p className="budget-eyebrow">YOUR MONEY. THREE POSSIBILITIES.</p>
-            <h2 id="loan-choices-title">Choose how your money works.</h2>
+            <h2 id="loan-choices-title">Compare the paths</h2>
             <p className="budget-help">
               Same monthly budget. Same finish date: {when(plan.horizon)}.
             </p>
@@ -543,7 +573,8 @@ export function LoanDecisionLab({
                   loans. Remaining sale proceeds are invested today. Monthly
                   surplus is invested after regular EMIs. The sold asset no
                   longer counts toward wealth or earns income; replacement costs
-                  are included. Spare savings stay separate.
+                  are included. Spare savings stay separate. Any one-time
+                  investment stays invested.
                 </InfoTooltip>
               </>
             )}
@@ -581,12 +612,15 @@ export function LoanDecisionLab({
                   : "Wealth vs investing surplus"}
               </span>
               <strong className="loan-wealth-difference">
-                {money(
-                  final.net -
-                    (choice === "invest"
-                      ? repay.rows.at(-1)!.net
-                      : baseline.net),
-                )}
+                {selected.fundingGap > 1e-7 ||
+                (choice === "invest" ? repay : invest).fundingGap > 1e-7
+                  ? "Funding gap"
+                  : money(
+                      final.net -
+                        (choice === "invest"
+                          ? repay.rows.at(-1)!.net
+                          : baseline.net),
+                    )}
               </strong>
             </div>
           </div>
@@ -599,7 +633,7 @@ export function LoanDecisionLab({
           </p>
         )}
         <OutcomeChart
-          paths={paths}
+          paths={valid}
           selectedId={selected?.id ?? invest.id}
           plan={plan}
           money={money}
@@ -630,6 +664,19 @@ export function LoanDecisionLab({
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <th>Total paid to lenders including fees</th>
+                  {paths.map(({ decision }) => (
+                    <td key={decision.id}>
+                      {money(
+                        decision.rows.reduce(
+                          (sum, r) => sum + r.paid + r.fees,
+                          0,
+                        ),
+                      )}
+                    </td>
+                  ))}
+                </tr>
                 <tr>
                   <th>Loan interest paid</th>
                   {paths.map((path) => (

@@ -3,6 +3,7 @@ import { plannerHref, type PlannerRoute } from "../runtime/routes";
 import "../styles/topic-directory.css";
 
 const icons = {
+  books: "M3 4h4v16H3zM7 4h4v16H7zM13 5l4-1 4 15-4 1zM3 8h8",
   growth: "M3 4v16h18M6 15l5-5 4 3 6-8m-6 0h6v6",
   retirement: "M3 20h18M4 10h16M3 7l9-4 9 4M6 10v7m6-7v7m6-7v7",
   salary: "M3 6h18v14H3zM3 6l13-4 1 4m4 5h-6v4h6",
@@ -82,6 +83,7 @@ const sections: { title: string; items: Item[] }[] = [
     title: "Learning",
     items: [
       { label: "Learn Finance", route: "learn", icon: "learn" },
+      { label: "Book summaries", route: "book-summaries", icon: "books" },
       { label: "Worked examples", route: "guides", icon: "guides" },
       { label: "Case studies", route: "blog", icon: "cases" },
       { label: "Blog", route: "home", hash: "#vlogs", icon: "blog" },

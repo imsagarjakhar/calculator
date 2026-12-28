@@ -1,12 +1,23 @@
+import { LoanRecommendation } from "../components/LoanRecommendation";
 import { DateInput } from "../components/DateInput";
 import {
   originalLoanSchedule,
   resolveLoanPlan as resolveLoanInputs,
 } from "../loans/origination";
-import { currencyMoney, exactMoney, preferredCurrency, usePlanCurrency } from "../runtime/currency";
+import {
+  currencyMoney,
+  exactMoney,
+  preferredCurrency,
+  usePlanCurrency,
+} from "../runtime/currency";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { LoanDecisionLab } from "../components/LoanDecisionLab";
-import { compareDecisions, netRent } from "../loans/decisions";
+import {
+  compareDecisions,
+  netRent,
+  recommend,
+  loanTotal,
+} from "../loans/decisions";
 import { assetValueAt, assetIncomeYield } from "../loans/assets";
 import { loanPaymentTimeline } from "../loans/paymentTimeline";
 import { downloadReport, readPortablePlan } from "../runtime/portableReport";
@@ -16,16 +27,13 @@ import {
   loanComparisonHorizon,
   withRepaymentBudget,
   compare,
-  breakEven,
   initialLoanPlan,
   payment,
-  simulate,
   strategies,
   validateLoanPlan,
   type Loan,
   type LoanPlan,
   type Strategy,
-  type Simulation,
   type LoanAsset,
 } from "../loans/model";
 const storageKey = "intimetec-loan-payoff-v1";
@@ -35,6 +43,22 @@ function resolveLoanPlan(plan: LoanPlan): LoanPlan {
   const resolved = resolveLoanInputs(plan);
   return { ...resolved, horizon: loanComparisonHorizon(resolved) };
 }
+const steps = ["Your loans", "Your budget", "Assumptions", "Results"];
+const blankLoan: Loan = {
+  id: "first",
+  name: "Loan 1",
+  inputMode: "original",
+  originalAmount: 0,
+  firstEmiMonth: "",
+  lastEmiMonth: "",
+  balance: 0,
+  rate: 0,
+  months: 1,
+  emi: 0,
+  fee: 0,
+  lock: 0,
+  taxRelief: 0,
+};
 function example() {
   const p = structuredClone(initialLoanPlan);
   const d = new Date();
@@ -141,13 +165,16 @@ export function LoanPage() {
     return { ...saved, currency: preferredCurrency() ?? saved.currency };
   });
   usePlanCurrency(plan, setPlan);
-  const [view, setView] = useState<"setup" | "compare" | "guide">("setup");
-  const [selected, setSelected] = useState<Strategy>("avalanche");
+  const [step, setStep] = useState(0);
+  const [attempted, setAttempted] = useState(false);
+  const [guide, setGuide] = useState<Strategy>();
   const [notice, setNotice] = useState("");
   const [saved, setSaved] = useState("");
   const [visibleMonths, setVisibleMonths] = useState(12);
-  useEffect(() => setVisibleMonths(12), [selected, plan.horizon]);
   const comparison = useMemo(() => compare(plan), [plan]);
+  const advice = recommend(comparison.results, plan.priority);
+  const selected = guide ?? advice.pick?.strategy ?? "avalanche";
+  useEffect(() => setVisibleMonths(12), [selected, plan.horizon]);
   const valid = validateLoanPlan(plan).length === 0;
   const cash = valid ? cashFlow(plan) : null;
   const monthlyGap = cash
@@ -158,45 +185,61 @@ export function LoanPage() {
     : 0;
   const current = comparison.results.find((r) => r.strategy === selected);
   const base = comparison.results.find((r) => r.strategy === "invest");
-  const best = comparison.results.reduce<Simulation | undefined>(
-    (a, b) => (!a || b.net > a.net + 0.01 ? b : a),
-    undefined,
-  );
-  const efficient = comparison.results.reduce<Simulation | undefined>(
-    (a, b) =>
-      !a ||
-      b.interest + b.fees - b.taxCredit <
-        a.interest + a.fees - a.taxCredit - 0.01
-        ? b
-        : a,
-    undefined,
-  );
-  const winners = best
-    ? comparison.results.filter((r) => Math.abs(r.net - best.net) < 0.01)
-    : [];
-  const crossing = useMemo(
-    () =>
-      view !== "setup" && !comparison.errors.length ? breakEven(plan) : null,
-    [plan, view, comparison.errors.length],
-  );
-  const stress = useMemo(
-    () =>
-      view !== "setup" && !comparison.errors.length
-        ? [-10, 0, Math.max(-99, plan.returns - 5), plan.returns]
-            .filter((v, i, a) => a.indexOf(v) === i)
-            .sort((a, b) => a - b)
-            .map((rate) => ({
-              rate,
-              results: strategies.map((s) => simulate(plan, s.id, rate)),
-            }))
-        : [],
-    [plan, view, comparison.errors.length],
-  );
+  const loans = plan.loans.length ? plan.loans : [blankLoan];
+  const active = plan.loans.filter((l) => l.balance > 0);
+  // Going back must never trap a user behind an error on a later step.
+  const loanErrors = validateLoanPlan({
+    ...initialLoanPlan,
+    start: plan.start,
+    loans: plan.loans,
+  });
+  const loanError = !plan.loans.length
+    ? "Enter your first loan to continue."
+    : loanErrors[0] ||
+      (!active.length
+        ? "Enter at least one outstanding loan."
+        : plan.loans.some((l) => l.inputMode !== "original" && !l.balance)
+          ? "Enter a balance for each current loan or remove it."
+          : "");
+  const budgetError =
+    plan.budgetSource === "income" && plan.expenses > plan.salary
+      ? "Expenses exceed income. Review your monthly costs first."
+      : comparison.errors[0] ||
+        (!advice.pick
+          ? "No repayment path covers every payment. Review the monthly shortfall and future asset earnings."
+          : "");
+  const issue =
+    step === 0
+      ? loanError
+      : step === 1 && !valid
+        ? validateLoanPlan({
+            ...plan,
+            returns: 0,
+            investmentFee: 0,
+            gainsTax: 0,
+            inflation: 0,
+          })[0]
+        : budgetError;
+  function go(next: number) {
+    if (next > step && issue) {
+      setAttempted(true);
+      return;
+    }
+    setAttempted(false);
+    setNotice("");
+    setStep(next);
+    setGuide(undefined);
+    window.requestAnimationFrame(() => {
+      const target = document.getElementById("loan-wizard");
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    });
+  }
   const money = (n: number) => currencyMoney(n, plan.currency);
   const label = (id: Strategy) => strategies.find((s) => s.id === id)!.name;
   const when = (month: number | null) => {
     if (month === null) return "Beyond this horizon";
-    if (month === 0) return "Already clear";
+    if (month === 0) return "Today";
     const [y, m] = plan.start.split("-").map(Number);
     return new Intl.DateTimeFormat("en", {
       month: "short",
@@ -210,7 +253,9 @@ export function LoanPage() {
     setPlan((p) =>
       resolveLoanPlan({
         ...p,
-        loans: p.loans.map((l) => (l.id === id ? { ...l, [key]: value } : l)),
+        loans: (p.loans.length ? p.loans : [blankLoan]).map((l) =>
+          l.id === id ? { ...l, [key]: value } : l,
+        ),
       }),
     );
   }
@@ -251,7 +296,8 @@ export function LoanPage() {
         }),
       );
       setNotice("Your loan plan was restored.");
-      setView("setup");
+      setStep(0);
+      setAttempted(false);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Could not read this plan.");
     }
@@ -262,8 +308,9 @@ export function LoanPage() {
     ) {
       setPlan(example());
       setNotice("");
-      setView("setup");
-      setSelected("avalanche");
+      setStep(0);
+      setAttempted(false);
+      setGuide(undefined);
     }
   }
   function report() {
@@ -285,12 +332,26 @@ export function LoanPage() {
               money(plan.fundingMode === "manual" ? 0 : plan.reserve),
             ],
             ["Protected emergency savings", money(plan.emergency)],
-            ["Funding mode", "Manually entered total repayment budget"],
-            ["Extra monthly budget", money(cash?.availableExtra ?? plan.extra)],
             [
-              "Total monthly repayment budget",
-              money(plan.repaymentBudget ?? 0),
+              "Funding mode",
+              plan.budgetSource === "income"
+                ? "Income less expenses"
+                : "Manually entered total repayment budget",
             ],
+            ...(plan.budgetSource === "income"
+              ? [
+                  ["Income", money(plan.salary)],
+                  ["Expenses", money(plan.expenses)],
+                ]
+              : []),
+            ["One-time investment available", money(plan.infusion ?? 0)],
+            ["Inflation", (plan.inflation ?? 0) + "%"],
+            [
+              "Priority",
+              plan.priority === "debt" ? "Earlier payoff" : "Projected wealth",
+            ],
+            ["Extra monthly budget", money(cash?.availableExtra ?? plan.extra)],
+            ["Total monthly repayment budget", money(cash?.baseBudget ?? 0)],
             [
               "Additional monthly net earnings",
               money(cash?.additionalRent ?? 0),
@@ -327,7 +388,10 @@ export function LoanPage() {
             "Debt-free month",
             "Funding gap / issue",
           ],
-          rows: compareDecisions(plan).map((s) => {
+          rows: compareDecisions(
+            plan,
+            advice.repay?.strategy === "snowball" ? "snowball" : "avalanche",
+          ).map((s) => {
             const end = s.rows.at(-1)!;
             return [
               s.name,
@@ -449,6 +513,9 @@ export function LoanPage() {
             "Investment and repayment alternatives (assets retained and asset earnings included)",
           headers: [
             "Path",
+            "Total paid to lenders",
+            "Upfront payments incl. fees",
+            "Upfront investment",
             "Interest",
             "Fees",
             "Portfolio",
@@ -458,6 +525,9 @@ export function LoanPage() {
           ],
           rows: comparison.results.map((r) => [
             label(r.strategy),
+            money(loanTotal(r)),
+            money(r.upfront.principal + r.upfront.fees),
+            money(r.upfront.invested),
             money(r.interest),
             money(r.fees),
             money(r.portfolio),
@@ -509,7 +579,6 @@ export function LoanPage() {
     : [];
   return (
     <main className="planner-page budget-app loan-app">
-
       <PlannerHeader
         kind="loan"
         controls={{
@@ -522,30 +591,19 @@ export function LoanPage() {
           disabled: !valid,
         }}
       />
-      <div className="budget-toolbar">
-        <div
-          className="budget-tabs"
-          role="group"
-          aria-label="Loan planner views"
-        >
-          {(
-            [
-              ["setup", "01", "Your money & loans"],
-              ["compare", "02", "Compare paths"],
-              ["guide", "03", "Your payoff guide"],
-            ] as const
-          ).map(([id, num, text]) => (
-            <button
-              key={id}
-              aria-pressed={view === id}
-              onClick={() => setView(id)}
-            >
-              <span>{num}</span>
-              {text}
-            </button>
-          ))}
-        </div>
-      </div>
+      <nav id="loan-wizard" tabIndex={-1} aria-label="Loan planner steps">
+        {steps.map((text, i) => (
+          <button
+            key={text}
+            aria-current={i === step ? "step" : undefined}
+            disabled={i > step}
+            onClick={() => go(i)}
+          >
+            <span>{i < step ? "✓" : i + 1}</span>
+            {text}
+          </button>
+        ))}
+      </nav>
       <p className="budget-save" role="status">
         {saved}
       </p>
@@ -554,73 +612,20 @@ export function LoanPage() {
           {notice}
         </p>
       )}
-      <div className="budget-workspace loan-workspace">
+      <div className={`budget-workspace loan-workspace loan-stage-${step}`}>
         <div className="budget-editor">
-          {view === "setup" && (
+          {step === 0 && (
             <>
-              <section
-                className="budget-panel"
-                aria-labelledby="loan-budget-title"
-              >
-                <div className="budget-panel-heading">
-                  <div>
-                    <h2 id="loan-budget-title">
-                      Set your monthly repayment money.
-                    </h2>
-                  </div>
-                  <span className="budget-step" aria-hidden="true">
-                    01
-                  </span>
-                </div>
-                <p className="budget-help">
-                  Enter the total amount you can pay toward your loans each
-                  month. Required EMIs come first; the rest funds extra
-                  payments.
-                </p>
-                <Numeric
-                  label="Monthly repayment budget"
-                  wholeAmount
-                  value={plan.repaymentBudget ?? 0}
-                  onChange={(n) => update("repaymentBudget", n)}
-                  hint="Include your regular EMIs and any extra repayments. Exclude asset earnings entered separately below."
-                />
-                <dl className="loan-funding-summary">
-                  <div>
-                    <dt>Required EMIs</dt>
-                    <dd>{cash ? money(cash.emis) : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Extra available to allocate</dt>
-                    <dd data-testid="loan-declared-extra">
-                      {cash ? money(cash.availableExtra) : "—"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Total monthly money</dt>
-                    <dd data-testid="loan-total-monthly-funding">
-                      {cash ? money(cash.totalFunding) : "—"}
-                    </dd>
-                  </div>
-                </dl>
-                {(plan.assets ?? []).length > 0 && (
-                  <p className="budget-help">
-                    Your entered budget plus{" "}
-                    {cash ? money(cash.additionalRent) : "—"} additional net
-                    rent, after running costs and vacancy. Rent marked as
-                    included is counted once.
-                  </p>
-                )}
-              </section>
               <section
                 className="budget-panel"
                 aria-labelledby="loan-list-title"
               >
                 <div className="budget-panel-heading">
                   <div>
-                    <h2 id="loan-list-title">Know what you owe.</h2>
+                    <h2 id="loan-list-title">Which loans are you repaying?</h2>
                   </div>
                   <span className="budget-step" aria-hidden="true">
-                    02
+                    01
                   </span>
                 </div>
                 <p className="budget-help">
@@ -641,16 +646,7 @@ export function LoanPage() {
                     Before this month’s EMI. Used for every loan below.
                   </small>
                 </label>
-                {plan.loans.length === 0 && (
-                  <div className="loan-empty">
-                    <h3>Start with your first loan.</h3>
-                    <p>
-                      Use the original amount, interest rate and first / final
-                      EMI months. We’ll do the calculations.
-                    </p>
-                  </div>
-                )}
-                {plan.loans.map((l, index) => {
+                {loans.map((l, index) => {
                   const schedule =
                     l.inputMode === "original"
                       ? originalLoanSchedule(l, plan.start)
@@ -669,18 +665,27 @@ export function LoanPage() {
                             }
                           />
                         </label>
-                        <button
-                          className="budget-text-button"
-                          aria-label={`Remove loan ${index + 1}`}
-                          onClick={() =>
-                            update(
-                              "loans",
-                              plan.loans.filter((x) => x.id !== l.id),
-                            )
-                          }
-                        >
-                          Remove
-                        </button>
+                        {plan.loans.length > 0 && (
+                          <button
+                            className="budget-text-button"
+                            aria-label={"Remove loan " + (index + 1)}
+                            onClick={() =>
+                              setPlan((p) =>
+                                resolveLoanPlan({
+                                  ...p,
+                                  loans: p.loans.filter((x) => x.id !== l.id),
+                                  assets: p.assets?.map((a) =>
+                                    a.linkedLoanId === l.id
+                                      ? { ...a, linkedLoanId: "" }
+                                      : a,
+                                  ),
+                                }),
+                              )
+                            }
+                          >
+                            Remove
+                          </button>
+                        )}
                       </div>
                       <label className="budget-field loan-input-method">
                         <span>Loan details available</span>
@@ -808,10 +813,12 @@ export function LoanPage() {
                             </div>
                           </dl>
                           <p className="budget-help" role="status">
-                            {schedule.error ||
-                              (schedule.remainingMonths === 0
-                                ? "This loan is already complete as of the comparison month."
-                                : `${schedule.paidMonths} of ${schedule.originalMonths} scheduled EMIs assumed paid before the comparison month.`)}
+                            {!plan.loans.length
+                              ? "Enter the original loan and EMI dates or use your latest balance."
+                              : schedule.error ||
+                                (schedule.remainingMonths === 0
+                                  ? "This loan is already complete as of the comparison month."
+                                  : `${schedule.paidMonths} of ${schedule.originalMonths} scheduled EMIs assumed paid before the comparison month.`)}
                           </p>
                           <details className="loan-terms">
                             <summary>How is this estimated?</summary>
@@ -879,24 +886,14 @@ export function LoanPage() {
                 })}
                 <button
                   className="budget-add"
-                  disabled={plan.loans.length >= 20}
+                  disabled={plan.loans.length >= 20 || !!loanError}
                   onClick={() =>
                     update("loans", [
                       ...plan.loans,
                       {
+                        ...blankLoan,
                         id: crypto.randomUUID(),
-                        name: `Loan ${plan.loans.length + 1}`,
-                        inputMode: "original",
-                        originalAmount: 0,
-                        firstEmiMonth: "",
-                        lastEmiMonth: "",
-                        balance: 0,
-                        rate: 0,
-                        months: 1,
-                        emi: 0,
-                        fee: 0,
-                        lock: 0,
-                        taxRelief: 0,
+                        name: "Loan " + (plan.loans.length + 1),
                       },
                     ])
                   }
@@ -904,16 +901,107 @@ export function LoanPage() {
                   ＋ Add another loan
                 </button>
               </section>
+            </>
+          )}
+          {step === 1 && (
+            <>
               <section
-                className="budget-panel loan-assets-panel"
-                aria-labelledby="loan-assets-title"
+                className="budget-panel"
+                aria-labelledby="loan-budget-title"
               >
-                <h2 id="loan-assets-title">
-                  What else could change the picture?
-                </h2>
+                <div className="budget-panel-heading">
+                  <div>
+                    <h2 id="loan-budget-title">
+                      How much can you put toward loans?
+                    </h2>
+                  </div>
+                  <span className="budget-step" aria-hidden="true">
+                    02
+                  </span>
+                </div>
                 <p className="budget-help">
-                  Optional: compare using spare savings or selling an asset with
-                  keeping them.
+                  Include your EMIs in the monthly amount. We’ll compare using
+                  the rest for extra payments or investments.
+                </p>
+                <div
+                  className="loan-mode"
+                  role="group"
+                  aria-label="Budget method"
+                >
+                  <button
+                    aria-pressed={plan.budgetSource !== "income"}
+                    onClick={() => update("budgetSource", "direct")}
+                  >
+                    Enter my budget
+                  </button>
+                  <button
+                    aria-pressed={plan.budgetSource === "income"}
+                    onClick={() => update("budgetSource", "income")}
+                  >
+                    Income − expenses
+                  </button>
+                </div>
+                {plan.budgetSource === "income" ? (
+                  <div className="budget-fields">
+                    <Numeric
+                      label="Monthly take-home income"
+                      value={plan.salary}
+                      onChange={(n) => update("salary", n)}
+                    />
+                    <Numeric
+                      label="Monthly expenses"
+                      value={plan.expenses}
+                      onChange={(n) => update("expenses", n)}
+                      hint="Include bills and money set aside. Exclude these loan EMIs."
+                    />
+                  </div>
+                ) : (
+                  <Numeric
+                    label="Monthly repayment budget"
+                    wholeAmount
+                    value={plan.repaymentBudget ?? 0}
+                    onChange={(n) => update("repaymentBudget", n)}
+                    hint="Include your regular EMIs and any extra repayments. Exclude asset earnings entered separately below."
+                  />
+                )}
+                <Numeric
+                  label="Existing investments available now"
+                  value={plan.infusion ?? 0}
+                  onChange={(n) => update("infusion", n)}
+                  hint="Optional one-time amount after withdrawal costs and taxes. Exclude emergency savings and assets listed below."
+                />
+                <dl className="loan-funding-summary">
+                  <div>
+                    <dt>Required EMIs</dt>
+                    <dd>{cash ? money(cash.emis) : "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Extra available to allocate</dt>
+                    <dd data-testid="loan-declared-extra">
+                      {cash ? money(cash.availableExtra) : "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Total monthly money</dt>
+                    <dd data-testid="loan-total-monthly-funding">
+                      {cash ? money(cash.totalFunding) : "—"}
+                    </dd>
+                  </div>
+                </dl>
+                {(plan.assets ?? []).length > 0 && (
+                  <p className="budget-help">
+                    Your entered budget plus{" "}
+                    {cash ? money(cash.additionalRent) : "—"} additional net
+                    rent, after running costs and vacancy. Rent marked as
+                    included is counted once.
+                  </p>
+                )}
+              </section>
+              <details className="budget-panel loan-assets-panel">
+                <summary>Savings and assets (optional)</summary>
+                <p className="budget-help">
+                  Spare cash stays separate in both paths. You can also model
+                  selling an asset.
                 </p>
                 <div className="budget-fields">
                   <Numeric
@@ -921,7 +1009,7 @@ export function LoanPage() {
                     wholeAmount
                     value={plan.lumpSum ?? 0}
                     onChange={(n) => update("lumpSum", n)}
-                    hint="Exclude your emergency fund and reserved bills."
+                    hint="Keep this separate from existing investments and emergency funds."
                   />
                   <Numeric
                     label="Annual cash return after tax (%)"
@@ -1145,51 +1233,66 @@ export function LoanPage() {
                 >
                   Add an asset to compare
                 </button>
-              </section>
-              <div className="loan-compare-action">
-                <button
-                  className="budget-primary"
-                  onClick={() => {
-                    setView("compare");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                >
-                  Compare my options ↗
-                </button>
-              </div>
+              </details>
             </>
           )}
-          {comparison.errors.length > 0 &&
-            (plan.loans.length > 0 || view !== "setup") && (
-              <section className="loan-errors" role="alert">
-                <h2>Let’s make the plan workable first.</h2>
-                {comparison.errors.map((e) => (
-                  <p key={e}>{e}</p>
-                ))}
-                {cash && cash.capacity < 0 && (
-                  <strong>Monthly shortfall: {money(-cash.capacity)}</strong>
-                )}
-                {cash && cash.capacity >= 0 && cash.unassigned < 0 && (
-                  <strong>
-                    Extra allocation exceeds your budget by{" "}
-                    {money(-cash.unassigned)}
-                  </strong>
-                )}
-                {view !== "setup" && (
-                  <button onClick={() => setView("setup")}>
-                    Review my inputs
-                  </button>
-                )}
-              </section>
-            )}
-          {view === "compare" && !comparison.errors.length && best && base && (
-            <>
-              <LoanDecisionLab
-                plan={plan}
-                money={money}
-                when={when}
-                onReturnChange={(n) => update("returns", n)}
-              />
+          {step === 2 && (
+            <section className="budget-panel loan-assumptions">
+              <h2>What matters more to you?</h2>
+              <p className="budget-help">
+                We’ll compare the same money over {plan.horizon} months, through{" "}
+                {when(plan.horizon)}.
+              </p>
+              <div
+                className="loan-priority"
+                role="group"
+                aria-label="Your priority"
+              >
+                <button
+                  aria-pressed={plan.priority === "debt"}
+                  onClick={() => update("priority", "debt")}
+                >
+                  <strong>Be debt-free sooner</strong>
+                  <span>
+                    Debt weighs on me. Favor the earliest payoff, even if
+                    investments could earn more.
+                  </span>
+                </button>
+                <button
+                  aria-pressed={plan.priority !== "debt"}
+                  onClick={() => update("priority", "wealth")}
+                >
+                  <strong>Maximize projected wealth</strong>
+                  <span>
+                    I’m comfortable with EMIs. Compare projected wealth after
+                    fees, tax and debt.
+                  </span>
+                </button>
+              </div>
+              <h3>Review the assumptions</h3>
+              <div className="budget-fields">
+                <Numeric
+                  label="Expected annual return (%)"
+                  value={plan.returns}
+                  min={-99}
+                  max={100}
+                  onChange={(n) => update("returns", n)}
+                  hint="Before annual fees. Investment returns can be negative."
+                />
+                <Numeric
+                  label="Annual inflation (%)"
+                  value={plan.inflation ?? 0}
+                  max={100}
+                  onChange={(n) => update("inflation", n)}
+                  hint="Optional. See the purchasing power of your final wealth today."
+                />
+                <Numeric
+                  label="One-time amount available today"
+                  value={plan.infusion ?? 0}
+                  onChange={(n) => update("infusion", n)}
+                  hint="Same amount as step 2. Either prepay eligible loans today or invest this amount."
+                />
+              </div>
               <details className="loan-terms">
                 <summary>Investment fees & tax (optional)</summary>
                 <div className="budget-fields">
@@ -1208,250 +1311,375 @@ export function LoanPage() {
                   />
                 </div>
               </details>
-            </>
+            </section>
           )}
-          {view === "guide" && current && !comparison.errors.length && (
+          {step === 3 && current && (
             <>
-              <section className="budget-panel">
-                <h2>Your next payment, made clear.</h2>
-                <p className="budget-help">
-                  Includes the monthly budget and net earnings. Savings and
-                  asset-sale schedules are in Compare paths.
-                </p>
-                <label className="budget-field">
-                  <span>Choose the path for your guide</span>
-                  <select
-                    value={selected}
-                    onChange={(e) => setSelected(e.target.value as Strategy)}
-                  >
-                    {strategies.map((s) => (
-                      <option value={s.id} key={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <ol className="loan-checklist">
-                  <li>
-                    <strong>Protect the monthly essentials.</strong>
-                    <span>
-                      {plan.fundingMode === "manual" ? (
-                        "Enter only money available after living costs and protected savings. No additional monthly savings are assumed outside your repayment budget."
-                      ) : (
-                        <>
-                          Keep {money(plan.expenses)} for living costs,{" "}
-                          {money(plan.reserve)} for emergency saving and{" "}
-                          {money(plan.buffer)} as a buffer.
-                        </>
-                      )}{" "}
-                      {cash && cash.unassigned > 0
-                        ? `${money(cash.unassigned)} remains unassigned and outside this comparison.`
-                        : ""}
-                    </span>
-                  </li>
-                  <li>
-                    <strong>Cover every required EMI first.</strong>
-                    <span>
-                      {money(cash!.emis)} in the first month. Check lender due
-                      dates and payment instructions.
-                    </span>
-                  </li>
-                  <li>
-                    <strong>
-                      Give the extra {money(cash?.availableExtra ?? plan.extra)}{" "}
-                      its job.
-                    </strong>
-                    <span>
-                      {current.rows[0].loans.some((l) => l.extra > 0)
-                        ? `First extra payment: ${current.rows[0].loans
-                            .filter((l) => l.extra > 0)
-                            .map((l) => `${money(l.extra)} to ${l.name}`)
-                            .join("; ")}.`
-                        : "No extra loan payments in month one; surplus is invested under this path or while prepayments are locked."}{" "}
-                      {money(current.rows[0].invested)} is invested in month
-                      one, including any modeled tax credit.
-                    </span>
-                  </li>
-                  <li>
-                    <strong>Keep the commitment when a loan closes.</strong>
-                    <span>
-                      Released EMIs fund the next payments or investments.{" "}
-                      {when(current.debtFree) === "Beyond this horizon"
-                        ? "Some debt remains at the end of this horizon."
-                        : `All modeled debt clears ${when(current.debtFree)}.`}
-                    </span>
-                  </li>
-                  <li>
-                    <strong>Review after each statement.</strong>
-                    <span>
-                      Update balances, rates and fees. This plan isn’t linked to
-                      your bank.
-                    </span>
-                  </li>
-                </ol>
-              </section>
-              <section className="budget-panel">
-                <h2>One balance at a time.</h2>
-                <div className="loan-milestones">
-                  {[...plan.loans]
-                    .sort(
-                      (a, b) =>
-                        (current.paidOff[a.id] ?? Infinity) -
-                        (current.paidOff[b.id] ?? Infinity),
-                    )
-                    .map((l) => (
-                      <div key={l.id}>
-                        <span>{l.name}</span>
-                        <strong>
-                          {l.balance === 0
-                            ? "Already clear"
-                            : when(current.paidOff[l.id] ?? null)}
-                        </strong>
-                        <small>Starting balance {money(l.balance)}</small>
-                      </div>
-                    ))}
-                </div>
-              </section>
-              <section className="budget-panel">
-                <h2>Know exactly where it goes.</h2>
-                <p className="budget-help">
-                  Open a month for each loan’s payments. Month-end amounts in{" "}
-                  {plan.currency}, after interest.
-                </p>
-                <div className="loan-schedule">
-                  {current.rows.slice(0, visibleMonths).map((r) => (
-                    <details key={r.month}>
-                      <summary>
-                        <span>{when(r.month)}</span>
+              <LoanRecommendation
+                plan={plan}
+                results={comparison.results}
+                money={money}
+                when={when}
+              />
+              <LoanDecisionLab
+                plan={plan}
+                money={money}
+                when={when}
+                repayment={
+                  advice.repay?.strategy === "snowball"
+                    ? "snowball"
+                    : "avalanche"
+                }
+                startInvesting={advice.pick?.strategy === "invest"}
+                onReturnChange={(n) => {
+                  update("returns", n);
+                }}
+              />
+              <details className="loan-choice-details loan-guide">
+                <summary>Your payoff guide</summary>
+                <section className="budget-panel">
+                  <h2>Your next payment, made clear.</h2>
+                  <p className="budget-help">
+                    Includes your monthly budget and net earnings. Sale
+                    scenarios appear separately above.
+                  </p>
+                  <label className="budget-field">
+                    <span>Choose the path for your guide</span>
+                    <select
+                      value={selected}
+                      onChange={(e) => setGuide(e.target.value as Strategy)}
+                    >
+                      {strategies
+                        .filter((s) =>
+                          comparison.results.some(
+                            (r) => r.strategy === s.id && r.fundingGap < 1e-7,
+                          ),
+                        )
+                        .map((s) => (
+                          <option value={s.id} key={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <ol className="loan-checklist">
+                    <li>
+                      <strong>Protect the monthly essentials.</strong>
+                      <span>
+                        {plan.fundingMode === "manual" ? (
+                          "Enter only money available after living costs and protected savings. No additional monthly savings are assumed outside your repayment budget."
+                        ) : (
+                          <>
+                            Keep {money(plan.expenses)} for living costs,{" "}
+                            {money(plan.reserve)} for emergency saving and{" "}
+                            {money(plan.buffer)} as a buffer.
+                          </>
+                        )}{" "}
+                        {cash && cash.unassigned > 0
+                          ? `${money(cash.unassigned)} remains unassigned and outside this comparison.`
+                          : ""}
+                      </span>
+                    </li>
+                    {!!plan.infusion && (
+                      <li>
+                        <strong>Allocate {money(plan.infusion)} today.</strong>
                         <span>
-                          Pay loans {money(r.required + r.extra + r.fees)}
+                          {current.upfront.payments.map((n, i) =>
+                            n > 0
+                              ? money(n) +
+                                " to " +
+                                plan.loans[i].name +
+                                " (including fees). "
+                              : "",
+                          )}
+                          {money(current.upfront.invested)} invested.
                         </span>
-                        <span>Invest {money(r.invested)}</span>
-                      </summary>
-                      <div className="budget-table-scroll">
-                        <table className="loan-table">
-                          <caption>
-                            Month {r.month}: per-loan payment allocation
-                          </caption>
-                          <thead>
-                            <tr>
-                              <th>Loan</th>
-                              <th>Interest</th>
-                              <th>EMI</th>
-                              <th>Extra principal</th>
-                              <th>Fee</th>
-                              <th>Balance</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {r.loans.map((l) => (
-                              <tr key={l.id}>
-                                <th>{l.name}</th>
-                                <td>{money(l.interest)}</td>
-                                <td>{money(l.required)}</td>
-                                <td>{money(l.extra)}</td>
-                                <td>{money(l.fee)}</td>
-                                <td>{money(l.closing)}</td>
+                      </li>
+                    )}
+                    <li>
+                      <strong>Cover every required EMI first.</strong>
+                      <span>
+                        {money(current.rows[0].required)} in the first month.
+                        Check lender due dates and payment instructions.
+                      </span>
+                    </li>
+                    <li>
+                      <strong>
+                        Give the extra{" "}
+                        {money(
+                          Math.max(
+                            0,
+                            current.rows[0].budget - current.rows[0].required,
+                          ),
+                        )}{" "}
+                        its job.
+                      </strong>
+                      <span>
+                        {current.rows[0].loans.some((l) => l.extra > 0)
+                          ? `First extra payment: ${current.rows[0].loans
+                              .filter((l) => l.extra > 0)
+                              .map((l) => `${money(l.extra)} to ${l.name}`)
+                              .join("; ")}.`
+                          : "No extra loan payments in month one; surplus is invested under this path or while prepayments are locked."}{" "}
+                        {money(current.rows[0].invested)} is invested in month
+                        one, including any modeled tax credit.
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Keep the commitment when a loan closes.</strong>
+                      <span>
+                        Released EMIs fund the next payments or investments.{" "}
+                        {when(current.debtFree) === "Beyond this horizon"
+                          ? "Some debt remains at the end of this horizon."
+                          : `All modeled debt clears ${when(current.debtFree)}.`}
+                      </span>
+                    </li>
+                    <li>
+                      <strong>Review after each statement.</strong>
+                      <span>
+                        Update balances, rates and fees. This plan isn’t linked
+                        to your bank.
+                      </span>
+                    </li>
+                  </ol>
+                </section>
+                <section className="budget-panel">
+                  <h2>One balance at a time.</h2>
+                  <div className="loan-milestones">
+                    {[...plan.loans]
+                      .sort(
+                        (a, b) =>
+                          (current.paidOff[a.id] ?? Infinity) -
+                          (current.paidOff[b.id] ?? Infinity),
+                      )
+                      .map((l) => (
+                        <div key={l.id}>
+                          <span>{l.name}</span>
+                          <strong>
+                            {l.balance === 0
+                              ? "Already clear"
+                              : when(current.paidOff[l.id] ?? null)}
+                          </strong>
+                          <small>Starting balance {money(l.balance)}</small>
+                        </div>
+                      ))}
+                  </div>
+                </section>
+                <section className="budget-panel">
+                  <h2>Know exactly where it goes.</h2>
+                  <p className="budget-help">
+                    Open a month for each loan’s payments. Month-end amounts in{" "}
+                    {plan.currency}, after interest.
+                  </p>
+                  <div className="loan-schedule">
+                    {current.rows.slice(0, visibleMonths).map((r) => (
+                      <details key={r.month}>
+                        <summary>
+                          <span>{when(r.month)}</span>
+                          <span>
+                            Pay loans {money(r.required + r.extra + r.fees)}
+                          </span>
+                          <span>Invest {money(r.invested)}</span>
+                        </summary>
+                        <div className="budget-table-scroll">
+                          <table className="loan-table">
+                            <caption>
+                              Month {r.month}: per-loan payment allocation
+                            </caption>
+                            <thead>
+                              <tr>
+                                <th>Loan</th>
+                                <th>Interest</th>
+                                <th>EMI</th>
+                                <th>Extra principal</th>
+                                <th>Fee</th>
+                                <th>Balance</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <p>
-                        Portfolio growth this month: {money(r.growth)} · Modeled
-                        interest tax credit: {money(r.taxCredit)} · Remaining
-                        debt: {money(r.debt)}
-                      </p>
-                    </details>
-                  ))}
-                </div>
-                {visibleMonths < current.rows.length && (
-                  <button
-                    className="budget-add"
-                    onClick={() => setVisibleMonths((n) => n + 12)}
-                  >
-                    Show next 12 months
-                  </button>
-                )}
-                <p className="budget-help">
-                  Showing {Math.min(visibleMonths, current.rows.length)} of{" "}
-                  {current.rows.length} months.
-                </p>
-              </section>
+                            </thead>
+                            <tbody>
+                              {r.loans.map((l) => (
+                                <tr key={l.id}>
+                                  <th>{l.name}</th>
+                                  <td>{money(l.interest)}</td>
+                                  <td>{money(l.required)}</td>
+                                  <td>{money(l.extra)}</td>
+                                  <td>{money(l.fee)}</td>
+                                  <td>{money(l.closing)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <p>
+                          Portfolio growth this month: {money(r.growth)} ·
+                          Modeled interest tax credit: {money(r.taxCredit)} ·
+                          Remaining debt: {money(r.debt)}
+                        </p>
+                      </details>
+                    ))}
+                  </div>
+                  {visibleMonths < current.rows.length && (
+                    <button
+                      className="budget-add"
+                      onClick={() => setVisibleMonths((n) => n + 12)}
+                    >
+                      Show next 12 months
+                    </button>
+                  )}
+                  <p className="budget-help">
+                    Showing {Math.min(visibleMonths, current.rows.length)} of{" "}
+                    {current.rows.length} months.
+                  </p>
+                </section>
+              </details>
             </>
           )}
+          {attempted && issue && (
+            <div className="loan-errors" role="alert">
+              {issue}
+            </div>
+          )}
+          <div className="loan-actions">
+            {step > 0 && (
+              <button className="loan-back" onClick={() => go(step - 1)}>
+                ← Back
+              </button>
+            )}
+            {step < 3 && (
+              <button className="loan-next" onClick={() => go(step + 1)}>
+                {
+                  [
+                    "Next · Your budget",
+                    "Next · Assumptions",
+                    "Compare my options",
+                  ][step]
+                }{" "}
+                →
+              </button>
+            )}
+          </div>
         </div>
         <aside
           className="budget-sidebar"
           id="loan-monthly-snapshot"
           aria-label="Monthly loan budget"
         >
-          <section className="budget-summary">
-            <h2>A plan that fits real life.</h2>
-            <dl className="budget-breakdown">
-              {(plan.fundingMode === "manual"
-                ? [
-                    ["Entered monthly budget", cash?.baseBudget ?? 0],
-                    ...((plan.assets ?? []).length
-                      ? [["Additional net earnings", cash?.additionalRent ?? 0]]
-                      : []),
-                    ["Total monthly money", cash?.totalFunding ?? 0],
-                    ["Required EMIs", cash?.emis ?? 0],
-                  ]
-                : [
-                    ["Take-home income", plan.salary],
-                    ["Living costs & goals", plan.expenses],
-                    ["Emergency saving", plan.reserve],
-                    ["Cash buffer", plan.buffer],
-                    ["Required EMIs", cash?.emis ?? 0],
-                    ["Chosen extra", cash?.availableExtra ?? plan.extra],
-                  ]
-              ).map(([text, value]) => (
-                <div key={text}>
-                  <dt>{text}</dt>
-                  <dd>{money(Number(value))}</dd>
+          {step === 0 ? (
+            <section className="budget-summary loan-snapshot">
+              <h2>Your loans</h2>
+              <dl className="budget-breakdown">
+                <div>
+                  <dt>Active loans</dt>
+                  <dd>{active.length}</dd>
+                </div>
+                <div>
+                  <dt>Total outstanding</dt>
+                  <dd>{money(totalDebt)}</dd>
+                </div>
+                <div>
+                  <dt>Last scheduled EMI</dt>
+                  <dd>
+                    {active.length && valid && !nonAmortizing.length
+                      ? when(plan.horizon)
+                      : "—"}
+                  </dd>
+                </div>
+              </dl>
+              <div className="budget-balance">
+                <span>MONTHLY EMIs</span>
+                <strong>{cash ? money(cash.emis) : "—"}</strong>
+              </div>
+              {active.map((l) => (
+                <div className="loan-mini" key={l.id}>
+                  <b>{l.name}</b>
+                  <span>
+                    {l.rate}% · {money(l.balance)}
+                  </span>
                 </div>
               ))}
-            </dl>
-            <div
-              className={`budget-balance ${cash && monthlyGap > 0 ? "is-short" : ""}`}
-            >
-              <span>
-                {!cash
-                  ? "COMPLETE YOUR INPUTS"
-                  : monthlyGap > 0
-                    ? "MONTHLY SHORTFALL"
-                    : plan.fundingMode === "manual"
-                      ? "LEFT AFTER EMIs"
-                      : "LEFT UNASSIGNED"}
-              </span>
-              <strong data-testid="loan-monthly-room">
-                {cash
-                  ? money(
-                      monthlyGap > 0
-                        ? monthlyGap
+            </section>
+          ) : (
+            step < 3 && (
+              <section className="budget-summary">
+                <h2>Monthly breakdown</h2>
+                <dl className="budget-breakdown">
+                  {(plan.fundingMode === "manual"
+                    ? [
+                        [
+                          plan.budgetSource === "income"
+                            ? "Income less expenses"
+                            : "Entered monthly budget",
+                          cash?.baseBudget ?? 0,
+                        ],
+                        ...((plan.assets ?? []).length
+                          ? [
+                              [
+                                "Additional net earnings",
+                                cash?.additionalRent ?? 0,
+                              ],
+                            ]
+                          : []),
+                        ["Total monthly money", cash?.totalFunding ?? 0],
+                        ["Required EMIs", cash?.emis ?? 0],
+                      ]
+                    : [
+                        ["Take-home income", plan.salary],
+                        ["Living costs & goals", plan.expenses],
+                        ["Emergency saving", plan.reserve],
+                        ["Cash buffer", plan.buffer],
+                        ["Required EMIs", cash?.emis ?? 0],
+                        ["Chosen extra", cash?.availableExtra ?? plan.extra],
+                      ]
+                  ).map(([text, value]) => (
+                    <div key={text}>
+                      <dt>{text}</dt>
+                      <dd>{money(Number(value))}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div
+                  className={`budget-balance ${cash && monthlyGap > 0 ? "is-short" : ""}`}
+                >
+                  <span>
+                    {!cash
+                      ? "COMPLETE YOUR INPUTS"
+                      : monthlyGap > 0
+                        ? "MONTHLY SHORTFALL"
                         : plan.fundingMode === "manual"
-                          ? cash.availableExtra
-                          : cash.unassigned,
-                    )
-                  : "—"}
-              </strong>
-              <p>
-                {plan.fundingMode === "manual"
-                  ? monthlyGap > 0
-                    ? "Your monthly money does not cover all required EMIs."
-                    : "Available for extra loan payments, repayment fees or investing."
-                  : "Your monthly money covers debt, fees and investing."}
-              </p>
-            </div>
-            {(plan.assets ?? []).length > 0 && (
-              <div className="loan-summary-assets">
-                <span>Assets you own</span>
-                <strong>{money(assetValueAt(plan.assets ?? []))}</strong>
-                <p>Market value, separate from your monthly money.</p>
-              </div>
-            )}
-          </section>
+                          ? "LEFT AFTER EMIs"
+                          : "LEFT UNASSIGNED"}
+                  </span>
+                  <strong data-testid="loan-monthly-room">
+                    {cash
+                      ? money(
+                          monthlyGap > 0
+                            ? monthlyGap
+                            : plan.fundingMode === "manual"
+                              ? cash.availableExtra
+                              : cash.unassigned,
+                        )
+                      : "—"}
+                  </strong>
+                  <p>
+                    {plan.fundingMode === "manual"
+                      ? monthlyGap > 0
+                        ? advice.pick && plan.infusion
+                          ? "This gap is before prepayment. Your one-time amount can bring the EMIs within budget."
+                          : "Your monthly money does not cover all required EMIs."
+                        : "Available for extra loan payments, repayment fees or investing."
+                      : "Your monthly money covers debt, fees and investing."}
+                  </p>
+                </div>
+                {(plan.assets ?? []).length > 0 && (
+                  <div className="loan-summary-assets">
+                    <span>Assets you own</span>
+                    <strong>{money(assetValueAt(plan.assets ?? []))}</strong>
+                    <p>Market value, separate from your monthly money.</p>
+                  </div>
+                )}
+              </section>
+            )
+          )}
           {nonAmortizing.length > 0 && (
             <p className="loan-warning" role="status">
               Check {nonAmortizing.map((l) => l.name).join(", ")}: the required
@@ -1488,37 +1716,13 @@ export function LoanPage() {
             </p>
             <p>
               Emergency cash earns no modeled interest. Asset prices follow the
-              entered growth assumptions. No inflation, changing loan rates,
-              insurance premiums or fresh borrowing is assumed. Total interest
-              and savings refer only to the selected horizon.
+              entered growth assumptions. Inflation discounts final net wealth
+              only. No changing loan rates, insurance premiums or fresh
+              borrowing is assumed. Total interest and savings refer only to the
+              selected horizon.
             </p>
           </details>
         </aside>
-      </div>
-      <div
-        className={`budget-mobile-balance ${cash && monthlyGap > 0 ? "is-short" : ""}`}
-      >
-        <div>
-          <span>
-            {cash && monthlyGap > 0
-              ? "Monthly shortfall"
-              : plan.fundingMode === "manual"
-                ? "Monthly repayment money"
-                : "Left unassigned"}
-          </span>
-          <strong>
-            {cash
-              ? money(
-                  monthlyGap > 0
-                    ? monthlyGap
-                    : plan.fundingMode === "manual"
-                      ? cash.totalFunding
-                      : cash.unassigned,
-                )
-              : "Check inputs"}
-          </strong>
-        </div>
-        <a href="#loan-monthly-snapshot">Monthly breakdown ↑</a>
       </div>
       <details className="loan-reading planner-explanation">
         <summary>Repayment methods & further reading</summary>

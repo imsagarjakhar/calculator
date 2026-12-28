@@ -50,6 +50,10 @@ export type LoanPlan = {
   loans: Loan[];
   fundingMode?: "manual" | "salary";
   repaymentBudget?: number;
+  budgetSource?: "direct" | "income";
+  priority?: "debt" | "wealth";
+  infusion?: number;
+  inflation?: number;
   useAvailable?: boolean;
   lumpSum?: number;
   cashReturn?: number;
@@ -166,10 +170,12 @@ export function cashFlow(p: LoanPlan) {
     .reduce((s, l) => s + payment(l), 0);
   const capacity = p.salary - p.expenses - p.reserve - p.buffer - emis;
   const manual = p.fundingMode === "manual";
+  const monthlyBudget =
+    p.budgetSource === "income" ? p.salary - p.expenses : p.repaymentBudget;
   const available = manual
-    ? p.repaymentBudget === undefined
+    ? monthlyBudget === undefined
       ? p.extra
-      : p.repaymentBudget - emis
+      : monthlyBudget - emis
     : capacity;
   const extra = manual
     ? Math.max(0, available)
@@ -177,9 +183,7 @@ export function cashFlow(p: LoanPlan) {
       ? Math.max(0, capacity)
       : p.extra;
   const baseBudget =
-    manual && p.repaymentBudget !== undefined
-      ? p.repaymentBudget
-      : emis + extra;
+    manual && monthlyBudget !== undefined ? monthlyBudget : emis + extra;
   const additionalRent = additionalRentalFunding(p.assets ?? []);
   const totalFunding = baseBudget + additionalRent;
   return {
@@ -283,6 +287,11 @@ export function validateLoanPlan(value: unknown): string[] {
     (p.fundingMode !== undefined &&
       !["manual", "salary"].includes(p.fundingMode)) ||
     (p.repaymentBudget !== undefined && !amount(p.repaymentBudget)) ||
+    (p.budgetSource !== undefined &&
+      !["income", "direct"].includes(p.budgetSource)) ||
+    (p.priority !== undefined && !["wealth", "debt"].includes(p.priority)) ||
+    (p.infusion !== undefined && !amount(p.infusion)) ||
+    (p.inflation !== undefined && !range(p.inflation, 0, 100)) ||
     (p.useAvailable !== undefined && typeof p.useAvailable !== "boolean") ||
     (p.useSalaryInvestment !== undefined &&
       typeof p.useSalaryInvestment !== "boolean") ||
@@ -360,6 +369,12 @@ export type Month = {
   loans: LoanMonth[];
 };
 export type Simulation = {
+  upfront: {
+    principal: number;
+    fees: number;
+    invested: number;
+    payments: number[];
+  };
   assetValue: number;
   spareCash: number;
   rentReceived: number;
@@ -403,6 +418,61 @@ export function simulate(
   let debtFree: number | null = balances.every((b) => b < 1e-7) ? 0 : null;
   const paidOff: Record<string, number> = Object.create(null);
   const rows: Month[] = [];
+  // Invest the same starting funds that repayment can use today. A lock-in
+  // blocks prepayment today as well as during the specified payment months.
+  const fraction =
+    strategy === "invest" ? 0 : strategy === "split" ? p.split / 100 : 1;
+  function allocate(available: number, month: number, details: LoanMonth[]) {
+    let extraBudget = available * fraction;
+    const order = p.loans
+      .map((l, i) => ({ l, i }))
+      .filter(
+        ({ l, i }) =>
+          balances[i] > 1e-7 && (month === 0 ? !l.lock : month > l.lock),
+      )
+      .sort((a, b) =>
+        strategy === "snowball"
+          ? balances[a.i] - balances[b.i] || a.i - b.i
+          : b.l.rate * (1 - b.l.taxRelief / 100) -
+              a.l.rate * (1 - a.l.taxRelief / 100) ||
+            balances[a.i] - balances[b.i] ||
+            a.i - b.i,
+      );
+    for (const { l, i } of order) {
+      const principal = Math.min(balances[i], extraBudget / (1 + l.fee / 100));
+      const fee = (principal * l.fee) / 100;
+      balances[i] = Math.max(0, balances[i] - principal);
+      if (balances[i] < 1e-7) balances[i] = 0;
+      details[i].extra = principal;
+      details[i].fee = fee;
+      details[i].closing = balances[i];
+      extraBudget = Math.max(0, extraBudget - principal - fee);
+    }
+  }
+  const today = p.loans.map((l) => ({
+    id: l.id,
+    name: l.name,
+    opening: l.balance,
+    interest: 0,
+    required: 0,
+    extra: 0,
+    fee: 0,
+    closing: l.balance,
+  }));
+  if (p.infusion) allocate(p.infusion, 0, today);
+  const principal = today.reduce((sum, l) => sum + l.extra, 0);
+  fees = today.reduce((sum, l) => sum + l.fee, 0);
+  portfolio = contributed = Math.max(0, (p.infusion ?? 0) - principal - fees);
+  const upfront = {
+    principal,
+    fees,
+    invested: portfolio,
+    payments: today.map((l) => l.extra + l.fee),
+  };
+  today.forEach((l) => {
+    if (l.opening > 0 && !l.closing) paidOff[l.id] = 0;
+  });
+  if (balances.every((b) => b < 1e-7)) debtFree = 0;
   for (let month = 1; month <= p.horizon; month++) {
     const additionalRent = additionalRentalFunding(assets, month);
     const budget = baseBudget + additionalRent;
@@ -444,30 +514,7 @@ export function simulate(
     });
     const required = details.reduce((s, l) => s + l.required, 0);
     const available = Math.max(0, budget - required);
-    const fraction =
-      strategy === "invest" ? 0 : strategy === "split" ? p.split / 100 : 1;
-    let extraBudget = available * fraction;
-    const order = p.loans
-      .map((l, i) => ({ l, i }))
-      .filter(({ l, i }) => balances[i] > 1e-7 && month > l.lock)
-      .sort((a, b) =>
-        strategy === "snowball"
-          ? balances[a.i] - balances[b.i] || a.i - b.i
-          : b.l.rate * (1 - b.l.taxRelief / 100) -
-              a.l.rate * (1 - a.l.taxRelief / 100) ||
-            balances[a.i] - balances[b.i] ||
-            a.i - b.i,
-      );
-    for (const { l, i } of order) {
-      const principal = Math.min(balances[i], extraBudget / (1 + l.fee / 100));
-      const fee = (principal * l.fee) / 100;
-      balances[i] = Math.max(0, balances[i] - principal);
-      if (balances[i] < 1e-7) balances[i] = 0;
-      details[i].extra = principal;
-      details[i].fee = fee;
-      details[i].closing = balances[i];
-      extraBudget = Math.max(0, extraBudget - principal - fee);
-    }
+    allocate(available, month, details);
     const extra = details.reduce((s, l) => s + l.extra, 0);
     const monthFees = details.reduce((s, l) => s + l.fee, 0);
     const monthInterest = details.reduce((s, l) => s + l.interest, 0);
@@ -523,6 +570,7 @@ export function simulate(
   const last = rows[rows.length - 1];
   return {
     assetValue: last.assetValue,
+    upfront,
     spareCash,
     rentReceived,
     fundingGap,
@@ -553,7 +601,7 @@ export function compare(p: LoanPlan) {
       results: [] as Simulation[],
     };
   const cash = cashFlow(p);
-  if (cash.capacity + cash.additionalRent < -1e-6)
+  if (cash.capacity + cash.additionalRent < -1e-6 && !p.infusion)
     errors.push(
       p.fundingMode === "manual"
         ? "The total repayment budget does not cover all required EMIs. Increase it or review the loan payments before comparing."

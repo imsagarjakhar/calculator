@@ -27,7 +27,8 @@ the worked sample is available only through an explicit Load example plan
 action. Suppress shortfall dialogs while total income is zero, and show an
 income-entry prompt instead of claiming an empty budget is fully assigned.
 
-The loan planner opens with an empty personal loan list and an optional example.
+The loan planner has four steps for current loans, available money, assumptions
+and results. It opens with a blank first loan and an optional example.
 Its comparison interface has exactly three strategy cards: invest surplus after
 regular EMIs, repay faster then invest released money, and sell one selected
 asset to repay eligible debt and invest the remainder. Use one editable annual
@@ -37,11 +38,10 @@ readouts and keyboard month exploration. Asset selection appears only when the
 user chooses sale and has multiple assets. Detailed schedules and original
 per-loan payment graphs stay expandable. This replaces the older cash-baseline
 comparison interface described below; that engine remains for report compatibility.
-Its primary task is a neutral decision comparison: declare extra/total repayment
-money, list loans, then optionally add spare savings
-and rental assets. Rank interest rates without labeling debt morally. Cash-only
-debt and net-wealth charts use the same starting wealth and non-rental commitment,
-include lost rent and sale/settlement costs, and keep emergency cash protected.
+The recommendation compares keeping assets and investing against paying the
+highest effective rate or smallest balance first. Debt freedom prioritizes
+earlier payoff. The wealth option compares projected net wealth. Exclude
+unfunded paths. Show the sale scenario separately with all settlement costs.
 The main comparison shows a cumulative-payment graph per loan: real calendar
 months on X and money paid on Y. Each loan has its own first/final EMI timeline,
 with principal, total interest and total scheduled payments shown together.
@@ -65,11 +65,13 @@ deducts vacancy, running costs and entered taxes; neither yield includes price
 appreciation or loan payments. A zero asset value shows no yield instead of an
 infinite percentage. Keep stored rent/rentIncluded fields compatible with reports.
 
-Loan funding is one manually entered total repayment budget, covering required
-EMIs first. Fresh plans start at zero. Do not read the salary planner's saved
+Loan funding uses a direct monthly budget or take-home income less non-loan
+expenses. Both include required EMIs. A one-time amount can fund eligible
+prepayments today or stay invested. Keep emergency funds separate.
+Do not read the salary planner's saved
 investment amount or show a salary checkbox. Previously salary-linked budgets
 reset to zero on migration while preserving entered loans and assets. Explicit
-report imports restore their stated amounts as manual budgets.
+report imports restore the funding method and inputs.
 
 New loans use original principal, annual rate, first EMI month and final EMI
 month. Both endpoint months count toward the original term. Calculate the fixed

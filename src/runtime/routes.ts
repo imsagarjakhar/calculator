@@ -12,6 +12,7 @@ export type PlannerRoute =
   | "methodology"
   | "home"
   | "learn"
+  | "book-summaries"
   | "guides"
   | "growth"
   | "survival"

@@ -126,6 +126,12 @@ export const searchPages = {
       "Convert SAR, INR, USD, EUR and other currencies using the latest daily reference rates. See the rate date, swap currencies and calculate privately in your browser.",
     name: "Currency converter",
   },
+  "book-summaries": {
+    title: "Book Summaries | Financial AI Planner",
+    description:
+      "Explore personal finance books through short illustrated stories. Start with Die with Zero by Bill Perkins and plan an experience worth remembering.",
+    name: "Book summaries",
+  },
   guides: {
     title: "Financial Planning Worked Examples | Financial AI Planner",
     description:
@@ -163,37 +169,37 @@ export const searchPages = {
     name: "Finance basics",
   },
   "loan-payoff": {
-    title: "Loan Prepayment vs Investment Calculator | Financial AI Planner",
+    title: "Loan Repayment",
     description:
       "Compare paying multiple loans faster with investing on the same monthly budget. Explore debt payoff order, fees, tax assumptions and a monthly payment guide.",
     name: "Loan Payoff & Investment Planner",
   },
   "salary-budget": {
-    title: "Salary Budget Calculator India | Monthly Expense Planner",
+    title: "Salary Planner",
     description:
       "Split your take-home salary between bills, savings and everyday expenses. Check how much you can spend each month and set aside for annual costs.",
     name: "Monthly Salary & Budget Planner",
   },
   home: {
-    title: "SIP, SWP & Retirement Calculators | Financial AI Planner",
+    title: "Financial AI Planner",
     description:
       "Estimate monthly investments and withdrawals with the SIP and SWP calculator, then explore worked examples and private tools for budgeting and retirement.",
     name: "Financial AI Planner",
   },
   growth: {
-    title: "SIP Calculator with Step-Up | Financial AI Planner",
+    title: "SIP Calculator",
     description:
       "Calculate SIP growth with annual step-ups and extra deposits. Explore investment goals using your own return and inflation assumptions, in your selected currency.",
     name: "SIP & Investment Growth Calculator",
   },
   survival: {
-    title: "SWP & Retirement Calculator | Financial AI Planner",
+    title: "Retirement Planner",
     description:
       "How long will your retirement savings last? Enter your starting balance and monthly withdrawals, then see how inflation and one-off costs change the answer.",
     name: "Retirement & SWP Calculator",
   },
   "custom-plan": {
-    title: "Goal Planning Calculator | Financial AI Planner",
+    title: "Goal Planning",
     description:
       "Set a financial goal and plan monthly investments. Track investment records, calculate loan EMIs and outstanding balances, and project assets, debt and inflation-adjusted net worth.",
     name: "Goal Planning",
@@ -220,6 +226,7 @@ export function isLearningPage(page: string) {
     Object.hasOwn(articles, page) ||
     page === "blog" ||
     page === "learn" ||
+    page === "book-summaries" ||
     page === "guides"
   );
 }
@@ -399,7 +406,9 @@ export function searchGraph(page: SearchPage) {
                           learningResourceType:
                             page === "guides"
                               ? "Worked examples"
-                              : "Interactive glossary",
+                              : page === "book-summaries"
+                                ? "Illustrated book summaries"
+                                : "Interactive glossary",
                           educationalUse: "instruction",
                         }
                       : {

@@ -5,6 +5,7 @@ import {
   protectedSavingsAt,
   validateLoanPlan,
   type LoanPlan,
+  type Simulation,
   type LoanAsset,
 } from "./model.ts";
 import { resolveLoanPlan } from "./origination.ts";
@@ -67,9 +68,9 @@ export function decisionScenario(
         b.loan.rate * (1 - b.loan.taxRelief / 100) -
           a.loan.rate * (1 - a.loan.taxRelief / 100) || a.index - b.index,
     );
-  let cash = p.lumpSum ?? 0,
-    portfolio = 0,
-    contributed = 0,
+  let cash = (p.lumpSum ?? 0) + (investSurplus ? 0 : (p.infusion ?? 0)),
+    portfolio = investSurplus ? (p.infusion ?? 0) : 0,
+    contributed = portfolio,
     initialPayment = 0,
     initialFees = 0,
     saleProceeds = 0;
@@ -128,8 +129,8 @@ export function decisionScenario(
     initialPayment += paid.principal;
     initialFees += paid.fees;
     if (sold && investSurplus) {
-      portfolio = paid.left;
-      contributed = paid.left;
+      portfolio += paid.left;
+      contributed += paid.left;
       cash -= paid.left;
     }
   }
@@ -290,13 +291,18 @@ export function decisionScenario(
     ),
   };
 }
-export function compareDecisions(p: LoanPlan) {
+export function compareDecisions(
+  p: LoanPlan,
+  repayment: "avalanche" | "snowball" = "avalanche",
+) {
   p = resolveLoanPlan(p);
   if (validateLoanPlan(p).length || !p.loans.some((l) => l.balance > 0))
     return [];
   const cash = cashFlow(p);
   if (
-    (cash.capacity < -1e-6 && cash.capacity + cash.additionalRent < -1e-6) ||
+    (!p.infusion &&
+      cash.capacity < -1e-6 &&
+      cash.capacity + cash.additionalRent < -1e-6) ||
     (p.fundingMode !== "manual" && cash.unassigned < -1e-6)
   )
     return [];
@@ -318,9 +324,11 @@ export function compareDecisions(p: LoanPlan) {
     ),
   ];
   // Use the same investment engine as the main repayment-versus-investing view.
-  for (const strategy of ["invest", "avalanche"] as const) {
+  for (const strategy of ["invest", repayment] as const) {
     const investment = simulate(p, strategy);
-    let invested = 0;
+    const initial = investment.upfront;
+    let invested = initial.invested;
+    const start = result[0].rows[0];
     result.push({
       id: strategy === "invest" ? "invest" : "repay-invest",
       name:
@@ -330,9 +338,18 @@ export function compareDecisions(p: LoanPlan) {
       description:
         strategy === "invest"
           ? "Pay regular EMIs first; invest the surplus and released EMIs instead of making extra loan payments."
-          : "Use surplus to repay eligible highest-interest loans first. Only money left after repayments is invested; once loans finish, invest the released monthly money.",
+          : strategy === "snowball"
+            ? "Clear the smallest eligible balance first, then invest released payments."
+            : "Pay the highest effective rate first, then invest released payments.",
       rows: [
-        result[0].rows[0],
+        {
+          ...start,
+          paid: initial.principal,
+          fees: initial.fees,
+          net: start.net - initial.fees,
+          debt: Math.max(0, start.debt - initial.principal),
+          liquid: (p.lumpSum ?? 0) + initial.invested,
+        },
         ...investment.rows.map((row) => {
           invested += row.invested;
           return {
@@ -357,8 +374,8 @@ export function compareDecisions(p: LoanPlan) {
       fees: investment.fees,
       debtFree: investment.debtFree,
       rentReceived: investment.rentReceived,
-      initialPayment: 0,
-      initialFees: 0,
+      initialPayment: initial.principal,
+      initialFees: initial.fees,
       saleProceeds: 0,
       fundingGap: investment.fundingGap,
       error: null,
@@ -403,4 +420,39 @@ export function compareDecisions(p: LoanPlan) {
       ),
     );
   return result;
+}
+
+export const loanTotal = (path: Simulation) =>
+  path.upfront.principal +
+  path.fees +
+  path.rows.reduce((sum, row) => sum + row.required + row.extra, 0);
+
+export function recommend(
+  results: Simulation[],
+  priority: LoanPlan["priority"],
+) {
+  const affordable = results.filter((r) => r.fundingGap < 1e-7);
+  const invest = affordable.find((r) => r.strategy === "invest");
+  const repayments = affordable.filter(
+    (r) => r.strategy === "avalanche" || r.strategy === "snowball",
+  );
+  // Prefer a lower financing cost when both orders finish in the same month.
+  const repay = repayments.sort((a, b) => {
+    if (priority === "debt") {
+      const months = (a.debtFree ?? Infinity) - (b.debtFree ?? Infinity);
+      if (months) return months;
+      if (a.debtFree === null && Math.abs(a.debt - b.debt) > 0.01)
+        return a.debt - b.debt;
+      return (
+        a.interest + a.fees - a.taxCredit - (b.interest + b.fees - b.taxCredit)
+      );
+    }
+    return b.net - a.net;
+  })[0];
+  const difference = invest && repay ? invest.net - repay.net : null;
+  const pick =
+    priority !== "debt" && difference !== null && difference > 0.01
+      ? invest
+      : (repay ?? invest);
+  return { invest, repay, pick, difference };
 }

@@ -4,9 +4,48 @@ import { readFile } from "node:fs/promises";
 import { initialBudget } from "../src/budget/model";
 async function reportData(file: string) {
   const html = await readFile(file, "utf8");
-  return JSON.parse(html.match(/<script id="money-planner-restore-data"[^>]*>([^<]+)<\/script>/)![1]);
+  return JSON.parse(
+    html.match(
+      /<script id="money-planner-restore-data"[^>]*>([^<]+)<\/script>/,
+    )![1],
+  );
 }
 const base = process.env.VITE_BASE_PATH || "/";
+test("income and existing investments support both payoff priorities", async ({
+  page,
+}) => {
+  await page.goto(base + "loan-payoff/");
+  const next = page.locator(".loan-next");
+  await next.click();
+  await expect(page.getByRole("alert")).toContainText("first loan");
+  await page.getByLabel("Loan details available").selectOption("balance");
+  await page.getByLabel("Outstanding balance").fill("120000");
+  await page.getByLabel("Remaining term (months)").fill("12");
+  await next.click();
+  await page.getByRole("button", { name: /Income − expenses/ }).click();
+  await page.getByLabel("Monthly take-home income").fill("50000");
+  await page.getByLabel("Monthly expenses").fill("35000");
+  await page.getByLabel("Existing investments available now").fill("30000");
+  await expect(page.getByTestId("loan-declared-extra")).toHaveText("₹5,000");
+  await next.click();
+  await page.getByLabel("Annual inflation (%)").fill("4");
+  await next.click();
+  await expect(page.locator("#loan-verdict-title")).toContainText("invest");
+  await expect(
+    page.getByRole("link", { name: "Open Investment Planner →" }),
+  ).toHaveAttribute("href", base + "growth/");
+  await expect(page.locator(".loan-verdict")).toContainText("In today’s money");
+  await page.getByRole("button", { name: "Paid to lenders" }).click();
+  await page.locator(".loan-outcome-scrubber input").fill("0");
+  await expect(page.locator(".loan-outcome-readout")).toContainText("₹30,000");
+  await page.locator("#loan-wizard").getByText("Assumptions").click();
+  await page.getByRole("button", { name: /Be debt-free sooner/ }).click();
+  await next.click();
+  await expect(page.locator("#loan-verdict-title")).toHaveText(
+    "Prioritize repayment",
+  );
+  await expect(page.locator(".loan-verdict")).toContainText("6 months sooner");
+});
 test("loan planner compares fair paths, provides a guide and restores exported plans", async ({
   page,
 }, info) => {
@@ -25,13 +64,18 @@ test("loan planner compares fair paths, provides a guide and restores exported p
     }),
   );
   await page.goto(base);
-  await page.locator("#explore").getByRole("link", { name: "Loan payoff planner", exact: true }).click();
+  await page
+    .locator("#explore")
+    .getByRole("link", { name: "Loan payoff planner", exact: true })
+    .click();
   await expect(page).toHaveURL(/loan-payoff\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Loan prepayment vs investment",
   );
-  await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
-  page.once("dialog", dialog => dialog.accept());
+  await expect(
+    page.getByRole("button", { name: "Load example plan" }),
+  ).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#loan-reset").click();
   await expect(
     page.getByRole("group", { name: "Loan 1", exact: true }),
@@ -40,6 +84,8 @@ test("loan planner compares fair paths, provides a guide and restores exported p
     path: info.outputPath("loan-setup.png"),
     fullPage: true,
   });
+  await page.locator(".loan-next").click();
+  await page.locator(".loan-next").click();
   await page.getByRole("button", { name: /Compare my options/ }).click();
   await expect(page.locator(".loan-choice-card")).toHaveCount(3);
   await expect(page.locator(".loan-outcome-chart")).toBeVisible();
@@ -52,7 +98,7 @@ test("loan planner compares fair paths, provides a guide and restores exported p
     path: info.outputPath("loan-comparison.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: /Your payoff guide/ }).click();
+  await page.locator(".loan-guide > summary").click();
   await page
     .getByLabel("Choose the path for your guide")
     .selectOption("avalanche");
@@ -69,7 +115,7 @@ test("loan planner compares fair paths, provides a guide and restores exported p
     .getByRole("button", { name: "Show next 12 months", exact: true })
     .click();
   await expect(page.locator(".loan-schedule > details")).toHaveCount(24);
-  await page.getByRole("button", { name: /Your money & loans/ }).click();
+  await page.locator("#loan-wizard").getByText("Your budget").click();
   const downloadEvent = page.waitForEvent("download");
 
   await page.getByRole("button", { name: "Download report" }).click();
@@ -78,19 +124,18 @@ test("loan planner compares fair paths, provides a guide and restores exported p
   const exported = await reportData(file);
   expect(exported.plan.loans).toHaveLength(2);
   await page.getByLabel("Monthly repayment budget", { exact: true }).fill("1");
-  await page.getByRole("button", { name: /Compare paths/ }).click();
+  await page.locator(".loan-next").click();
   await expect(page.locator(".loan-errors")).toContainText(
     "does not cover all required EMIs",
   );
   await expect(page.locator(".loan-choice-card")).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Review my inputs", exact: true })
-    .click();
   await page.locator("#loan-file").setInputFiles(await downloadedReport(file!));
+  await page.locator(".loan-next").click();
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("25000");
   await page.reload();
+  await page.locator(".loan-next").click();
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("25000");
@@ -123,17 +168,9 @@ test("repayment budget starts empty and ignores the saved salary plan", async ({
   ).toHaveCount(0);
   await expect(page.getByTestId("loan-linked-budget")).toHaveCount(0);
   await expect(
-    page.getByLabel("Monthly repayment budget", { exact: true }),
-  ).toHaveValue("");
-  await expect(
     page.getByLabel("Monthly take-home income", { exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator(".loan-editor")).toHaveCount(0);
   await expect(page.locator(".loan-notice")).toHaveCount(0);
-  await page
-    .getByLabel("Monthly repayment budget", { exact: true })
-    .fill("12000");
-  await page.getByRole("button", { name: /Add another loan/ }).click();
   const loan = page.getByRole("group", { name: "Loan 1", exact: true });
   await loan
     .getByLabel("Loan details available", { exact: true })
@@ -141,8 +178,16 @@ test("repayment budget starts empty and ignores the saved salary plan", async ({
   await loan.getByLabel("Outstanding balance", { exact: true }).fill("120000");
   await loan.getByLabel("Annual loan interest (%)", { exact: true }).fill("0");
   await loan.getByLabel("Remaining term (months)", { exact: true }).fill("12");
+  await page.locator(".loan-next").click();
+  await expect(
+    page.getByLabel("Monthly repayment budget", { exact: true }),
+  ).toHaveValue("");
+  await page
+    .getByLabel("Monthly repayment budget", { exact: true })
+    .fill("12000");
   await expect(page.getByTestId("loan-declared-extra")).toHaveText("₹2,000");
   await page.reload();
+  await page.locator(".loan-next").click();
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("12000");
@@ -160,8 +205,10 @@ test("old salary-linked amounts reset to zero while entered loans are retained",
   page,
 }) => {
   await page.goto(base + "loan-payoff/");
-  await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
-  page.once("dialog", dialog => dialog.accept());
+  await expect(
+    page.getByRole("button", { name: "Load example plan" }),
+  ).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#loan-reset").click();
   const original = await page.evaluate(() => {
     const p = JSON.parse(localStorage.getItem("intimetec-loan-payoff-v1")!);
@@ -171,13 +218,14 @@ test("old salary-linked amounts reset to zero while entered loans are retained",
     return p;
   });
   await page.reload();
+  await expect(page.locator(".loan-editor")).toHaveCount(original.loans.length);
+  await page.locator(".loan-next").click();
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("");
   await expect(
     page.getByRole("checkbox", { name: "Use saved salary budget" }),
   ).toHaveCount(0);
-  await expect(page.locator(".loan-editor")).toHaveCount(original.loans.length);
   const stored = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("intimetec-loan-payoff-v1")!),
   );
@@ -188,6 +236,7 @@ test("old salary-linked amounts reset to zero while entered loans are retained",
     .getByLabel("Monthly repayment budget", { exact: true })
     .fill("30000");
   await page.reload();
+  await page.locator(".loan-next").click();
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("30000");
@@ -204,8 +253,10 @@ test("loan planner works with storage unavailable and rejects malformed imports"
     }),
   );
   await page.goto(base + "loan-payoff/");
-  await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
-  page.once("dialog", dialog => dialog.accept());
+  await expect(
+    page.getByRole("button", { name: "Load example plan" }),
+  ).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#loan-reset").click();
   await expect(page.locator(".budget-save[role=status]")).toContainText(
     "Browser saving unavailable",
@@ -215,10 +266,14 @@ test("loan planner works with storage unavailable and rejects malformed imports"
     mimeType: "application/json",
     buffer: Buffer.from('{"plan":{"salary":-1}}'),
   });
-  await expect(page.locator(".loan-notice")).toContainText("Cannot import this file");
+  await expect(page.locator(".loan-notice")).toContainText(
+    "Cannot import this file",
+  );
+  await page.locator(".loan-next").click();
   await expect(
     page.getByLabel("Monthly repayment budget", { exact: true }),
   ).toHaveValue("25000");
+  await page.locator(".loan-next").click();
   await page.getByRole("button", { name: /Compare my options/ }).click();
   await expect(page.locator(".loan-choice-card")).toHaveCount(3);
 });
@@ -229,15 +284,13 @@ test("three choices compare investments, faster repayment and asset sale with ho
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(base + "loan-payoff/");
-  await expect(page.locator(".loan-editor")).toHaveCount(0);
-  await page
-    .getByLabel("Monthly repayment budget", { exact: true })
-    .fill("20000");
+  await expect(page.locator(".loan-editor")).toHaveCount(1);
   for (const [index, name, balance, rate, months] of [
     [1, "Personal loan", "300000", "14", "48"],
     [2, "Home loan", "180000", "9", "60"],
   ] as const) {
-    await page.getByRole("button", { name: /Add another loan/ }).click();
+    if (index === 2)
+      await page.getByRole("button", { name: /Add another loan/ }).click();
     const loan = page.getByRole("group", {
       name: `Loan ${index}`,
       exact: true,
@@ -254,6 +307,11 @@ test("three choices compare investments, faster repayment and asset sale with ho
       .getByLabel("Remaining term (months)", { exact: true })
       .fill(months);
   }
+  await page.locator(".loan-next").click();
+  await page
+    .getByLabel("Monthly repayment budget", { exact: true })
+    .fill("20000");
+  await page.locator(".loan-assets-panel > summary").click();
   await page
     .getByLabel("Spare savings available now", { exact: true })
     .fill("50000");
@@ -275,6 +333,7 @@ test("three choices compare investments, faster repayment and asset sale with ho
   await asset
     .getByLabel("Loan secured against this asset", { exact: true })
     .selectOption({ label: "Home loan" });
+  await page.locator(".loan-next").click();
   await page.getByRole("button", { name: /Compare my options/ }).click();
   await expect(page.locator(".loan-choice-card")).toHaveCount(3);
   const investmentChart = page.locator(".loan-outcome-chart");
@@ -346,12 +405,16 @@ test("three choices compare investments, faster repayment and asset sale with ho
   ).toBe(true);
   const pending = page.waitForEvent("download");
 
-  await page.getByRole("button", { name: "Download report", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Download report", exact: true })
+    .click();
   const file = await (await pending).path();
   const exported = await reportData(file!);
   expect(exported.plan.assets[0].name).toBe("Shop");
   expect(exported.plan.emergency).toBe(100000);
   await page.reload();
+  await page.locator(".loan-next").click();
+  await page.locator(".loan-assets-panel > summary").click();
   await expect(
     page.getByLabel("Spare savings available now", { exact: true }),
   ).toHaveValue("50000");
@@ -366,12 +429,8 @@ test("original loan inputs calculate EMI and remaining balance, restore reports 
 }, info) => {
   await page.goto(base + "loan-payoff/");
   await page
-    .getByLabel("Monthly repayment budget", { exact: true })
-    .fill("40000");
-  await page
     .getByLabel("Calculate balances as of", { exact: true })
     .fill("2026-07");
-  await page.getByRole("button", { name: /Add another loan/ }).click();
   const first = page.getByRole("group", { name: "Loan 1", exact: true });
   await expect(first.getByLabel("Loan details available")).toHaveValue(
     "original",
@@ -421,7 +480,9 @@ test("original loan inputs calculate EMI and remaining balance, restore reports 
   const emiText = await first.getByTestId("loan-calculated-emi").textContent();
   const event = page.waitForEvent("download");
 
-  await page.getByRole("button", { name: "Download report", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Download report", exact: true })
+    .click();
   const file = (await (await event).path())!;
   const exported = await reportData(file);
   expect(exported.plan.loans[0].originalAmount).toBe(240000);
@@ -434,7 +495,9 @@ test("original loan inputs calculate EMI and remaining balance, restore reports 
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(exported)),
   });
-  await expect(page.locator(".loan-notice")).toContainText("Cannot import this file");
+  await expect(page.locator(".loan-notice")).toContainText(
+    "Cannot import this file",
+  );
   await expect(first.getByTestId("loan-calculated-emi")).toHaveText(emiText!);
   await expect(first.getByTestId("loan-calculated-months")).toHaveText("5");
   await page.reload();
@@ -454,6 +517,11 @@ test("original loan inputs calculate EMI and remaining balance, restore reports 
     path: info.outputPath("original-loan-inputs.png"),
     fullPage: true,
   });
+  await page.locator(".loan-next").click();
+  await page
+    .getByLabel("Monthly repayment budget", { exact: true })
+    .fill("40000");
+  await page.locator(".loan-next").click();
   await page.getByRole("button", { name: /Compare my options/ }).click();
   await expect(page.locator(".loan-individual")).toHaveCount(2);
   expect(
@@ -467,10 +535,6 @@ test("rental assets update monthly funding and the main repayment and wealth gra
   page,
 }) => {
   await page.goto(base + "loan-payoff/");
-  await page
-    .getByLabel("Monthly repayment budget", { exact: true })
-    .fill("1000");
-  await page.getByRole("button", { name: /Add another loan/ }).click();
   const loan = page.getByRole("group", { name: "Loan 1", exact: true });
   await loan
     .getByLabel("Loan details available", { exact: true })
@@ -478,6 +542,11 @@ test("rental assets update monthly funding and the main repayment and wealth gra
   await loan.getByLabel("Outstanding balance", { exact: true }).fill("12000");
   await loan.getByLabel("Annual loan interest (%)", { exact: true }).fill("0");
   await loan.getByLabel("Remaining term (months)", { exact: true }).fill("12");
+  await page.locator(".loan-next").click();
+  await page
+    .getByLabel("Monthly repayment budget", { exact: true })
+    .fill("1000");
+  await page.locator(".loan-assets-panel > summary").click();
   await page
     .getByRole("button", { name: "Add an asset to compare", exact: true })
     .click();
@@ -494,11 +563,10 @@ test("rental assets update monthly funding and the main repayment and wealth gra
   );
   await expect(page.getByTestId("loan-declared-extra")).toHaveText("₹5,000");
   await expect(page.getByTestId("loan-monthly-room")).toHaveText("₹5,000");
+  await page.locator(".loan-next").click();
   await page.getByRole("button", { name: /Compare my options/ }).click();
   await page.locator(".loan-outcome-scrubber input").fill("0");
-  await expect(page.locator(".loan-outcome-readout")).toContainText(
-    "₹34.88 L",
-  );
+  await expect(page.locator(".loan-outcome-readout")).toContainText("₹34.88 L");
   await page.getByText("Explore each loan’s payments", { exact: true }).click();
   await page.getByLabel("Explore Loan 1 by month", { exact: true }).fill("1");
   await expect(page.locator(".loan-individual figcaption")).toContainText(
@@ -510,7 +578,8 @@ test("rental assets update monthly funding and the main repayment and wealth gra
   await expect(page.locator(".loan-individual figcaption")).toContainText(
     "Installments paid: 1 of 12",
   );
-  await page.getByRole("button", { name: /Your money & loans/ }).click();
+  await page.locator("#loan-wizard").getByText("Your budget").click();
+  await page.locator(".loan-assets-panel > summary").click();
   await asset.getByRole("checkbox").check();
   await expect(page.getByTestId("loan-total-monthly-funding")).toHaveText(
     "₹1,000",
@@ -532,19 +601,25 @@ test("rental assets update monthly funding and the main repayment and wealth gra
   await expect(asset.getByTestId("asset-net-yield")).toHaveText("1.37%");
   await expect(asset.getByTestId("asset-gross-yield")).toHaveText("1.71%");
   await page.reload();
+  await page.locator(".loan-next").click();
   await expect(page.getByTestId("loan-total-monthly-funding")).toHaveText(
     "₹10,000",
   );
   const downloadEvent = page.waitForEvent("download");
 
-  await page.getByRole("button", { name: "Download report", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Download report", exact: true })
+    .click();
   const html = await readFile((await (await downloadEvent).path())!, "utf8");
   const monthlyRows = await page.evaluate((html) => {
     const report = new DOMParser().parseFromString(html, "text/html");
-    const table = [...report.querySelectorAll("table")].find(table =>
-      table.tHead?.textContent?.includes("Retained asset value"));
-    const headers = [...(table?.tHead?.rows[0].cells ?? [])].map(cell => cell.textContent);
-    return [...(table?.tBodies[0].rows ?? [])].map(row => [
+    const table = [...report.querySelectorAll("table")].find((table) =>
+      table.tHead?.textContent?.includes("Retained asset value"),
+    );
+    const headers = [...(table?.tHead?.rows[0].cells ?? [])].map(
+      (cell) => cell.textContent,
+    );
+    return [...(table?.tBodies[0].rows ?? [])].map((row) => [
       row.cells[headers.indexOf("Net asset earnings")].textContent,
       row.cells[headers.indexOf("Retained asset value")].textContent,
     ]);

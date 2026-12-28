@@ -203,7 +203,7 @@ test("search engines can read content, links and consistent metadata without Jav
         explanation: "The 50 / 30 / 20 template splits take-home income",
       },
       "loan-payoff/": {
-        input: /Monthly repayment budget/,
+        input: /Original loan amount/,
         summary: "About these comparisons",
         explanation: "Loan interest uses annual nominal rate ÷ 12.",
       },
@@ -248,7 +248,16 @@ test("search engines can read content, links and consistent metadata without Jav
         canonical,
       );
       const title = await staticPage.title();
-      expect(title).toContain("Financial AI Planner");
+      const tabTitles: Record<string, string> = {
+        "": "Financial AI Planner",
+        "growth/": "SIP Calculator",
+        "survival/": "Retirement Planner",
+        "custom-plan/": "Goal Planning",
+        "salary-budget/": "Salary Planner",
+        "loan-payoff/": "Loan Repayment",
+      };
+      if (route in tabTitles) expect(title).toBe(tabTitles[route]);
+      else expect(title).toContain("Financial AI Planner");
       const description = staticPage.locator('meta[name="description"]');
       await expect(description).toHaveCount(1);
       const descriptionText = await description.getAttribute("content");
@@ -313,7 +322,7 @@ test("search metadata follows client navigation and browser history", async ({
   await page.goto(appPath("/"));
   const homeTitle = await page.title();
   await page.locator(".growth-choice").click();
-  await expect(page).toHaveTitle(/SIP Calculator with Step-Up/);
+  await expect(page).toHaveTitle("SIP Calculator");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     "https://intimetec.org/social/growth.png",
@@ -329,7 +338,7 @@ test("search metadata follows client navigation and browser history", async ({
   await (await mainMenu(page)).getByText("Retirement",{exact:true}).click();
   await (await mainMenu(page)).getByRole("link",{name:"FIRE",exact:true}).click();
   await page.locator(".retirement-nav").getByRole("link", { name: "Savings lifespan", exact: true }).click();
-  await expect(page).toHaveTitle(/SWP & Retirement Calculator/);
+  await expect(page).toHaveTitle("Retirement Planner");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     "https://intimetec.org/social/survival.png",
@@ -337,7 +346,7 @@ test("search metadata follows client navigation and browser history", async ({
   await page.goBack();
   await expect(page).toHaveURL(url => url.pathname === appPath("/freedom/"));
   await page.goBack();
-  await expect(page).toHaveTitle(/SIP Calculator with Step-Up/);
+  await expect(page).toHaveTitle("SIP Calculator");
   await page.goBack();
   await expect(page).toHaveTitle(homeTitle);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(

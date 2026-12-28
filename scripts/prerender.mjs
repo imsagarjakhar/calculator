@@ -40,6 +40,7 @@ try {
     "salary-budget": "BudgetPage",
     "loan-payoff": "LoanPage",
     learn: "LearnPage",
+    "book-summaries": "BooksPage",
     guides: "GuidesPage",
     about: "TrustPage",
     contact: "TrustPage",
@@ -72,6 +73,7 @@ try {
         null,
         name !== "BlogPage" &&
           route !== "learn" &&
+          route !== "book-summaries" &&
           route !== "guides" &&
           name !== "TrustPage" &&
           createElement(

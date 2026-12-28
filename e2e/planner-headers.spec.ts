@@ -24,11 +24,14 @@ for (const item of [
   }, info) => {
     await page.goto(`${base}${item.route}/`);
     if (item.kind === "loan") {
-      await expect(page.getByRole("button", { name: "Load example plan" })).toHaveCount(0);
-      page.once("dialog", dialog => dialog.accept());
+      await expect(
+        page.getByRole("button", { name: "Load example plan" }),
+      ).toHaveCount(0);
+      page.once("dialog", (dialog) => dialog.accept());
       await page.locator("#loan-reset").click();
+      await page.locator(".loan-next").click();
     }
-    const header = page.getByRole("group",{name:"Plan reports"});
+    const header = page.getByRole("group", { name: "Plan reports" });
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page
       .getByRole("combobox", { name: "Your currency", exact: true })
@@ -38,6 +41,7 @@ for (const item of [
     );
     await page.getByLabel(item.label, { exact: true }).fill("65000");
     await page.reload();
+    if (item.kind === "loan") await page.locator(".loan-next").click();
     await expect(
       page.getByRole("combobox", { name: "Your currency", exact: true }),
     ).toHaveValue("USD");
@@ -60,13 +64,22 @@ for (const item of [
     expect(await report.locator("body").innerText()).not.toContain('"schema"');
     await report.close();
     await page.getByLabel(item.label, { exact: true }).fill("99000");
-    await page.locator(`#${item.kind}-file`).setInputFiles(await downloadedReport(file!));
+    await page
+      .locator(`#${item.kind}-file`)
+      .setInputFiles(await downloadedReport(file!));
+    if (item.kind === "loan") {
+      await expect(
+        page.getByRole("status").filter({ hasText: "was restored" }),
+      ).toBeVisible();
+      await page.locator(".loan-next").click();
+    }
     await expect(page.getByLabel(item.label, { exact: true })).toHaveValue(
       "65000",
     );
-    await expect(
-      page.getByRole("status").filter({ hasText: "was restored" }),
-    ).toBeVisible();
+    if (item.kind === "budget")
+      await expect(
+        page.getByRole("status").filter({ hasText: "was restored" }),
+      ).toBeVisible();
     page.once("dialog", (d) => d.dismiss());
 
     await header.getByRole("button", { name: "Reset", exact: true }).click();
@@ -79,6 +92,7 @@ for (const item of [
     await expect(
       page.getByRole("combobox", { name: "Your currency", exact: true }),
     ).toHaveValue(item.kind === "budget" ? "USD" : "INR");
+    if (item.kind === "loan") await page.locator(".loan-next").click();
     await expect(
       page.getByLabel(item.restoredLabel, { exact: true }),
     ).toHaveValue(item.initial);

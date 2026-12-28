@@ -19,6 +19,7 @@ for (const page of [
   "salary-budget/index.html",
   "loan-payoff/index.html",
   "learn/index.html",
+  "book-summaries/index.html",
   "guides/index.html",
   "blog/index.html",
   "annual-bill-budget/index.html",
