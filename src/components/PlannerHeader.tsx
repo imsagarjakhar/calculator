@@ -47,23 +47,14 @@ export function PlannerHeader({
       >
         <div className="planner-header-copy">
           <p className="eyebrow">{config.eyebrow}</p>
-
           <h1
             id={kind === "survival" ? "survivalTitle" : undefined}
             tabIndex={-1}
           >
-            {kind === "budget" ? (
-              budgetHeading(controls?.currency)
-            ) : (
-              config.title
-            )}
+            {kind === "budget"
+              ? budgetHeading(controls?.currency)
+              : config.title}
           </h1>
-
-          <p className="planner-header-description">{config.description}</p>
-
-          <span className="planner-header-badge">
-            Private calculations · No account needed
-          </span>
         </div>
 
         {retirement && <RetirementArtwork current={retirement} />}
@@ -101,7 +92,11 @@ export function PlannerHeader({
         </p>
       ))}
       {kind === "custom" && (
-        <p className="planner-header-status helper" data-plan-hint role="status" />
+        <p
+          className="planner-header-status helper"
+          data-plan-hint
+          role="status"
+        />
       )}
     </>
   );

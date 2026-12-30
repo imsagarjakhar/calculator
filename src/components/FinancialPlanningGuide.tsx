@@ -25,9 +25,6 @@ export function FinancialPlanningGuide() {
       <h2 id="financialPlanningTitle">
         How to do financial planning, step by step
       </h2>
-      <p className="planning-guide-intro">
-        Six small steps. Open the one you need today.
-      </p>
       <ol className="planning-steps">
         <li>
           <details>

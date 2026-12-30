@@ -26,14 +26,20 @@
   line-height: 1.8;
   color: var(--studio-muted);
 }
+.worked-guides .worked-math summary {
+  color: var(--lime);
+  font: 600 16px/1.5 var(--font-ui);
+  cursor: pointer;
+  padding: 8px 0;
+}
 .worked-guide-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 18px;
-  margin: 28px 0 16px;
-  font-size: 11px;
+  margin: 16px 0 10px;
+  font-size: 14px;
   color: #60746a;
 }
 .worked-guide-meta label {
@@ -107,7 +113,7 @@
   line-height: 1.9;
   color: #466052;
 }
-.worked-chapter > .worked-kicker { font-size: 10px; }
+.worked-chapter > .worked-kicker { font-size: 12px; }
 .worked-ledger {
   border-block: 1px solid #d4e0d7;
   margin: 24px 0;

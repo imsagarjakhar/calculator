@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Money Plan · Design preview</title>
+<style>
+* {box-sizing:border-box}
+:root {--ink:#15372c;--green:#106643;--line:#d9e1d6;--muted:#52655e;--paper:#faf9f3;--mint:#e3efdf}
+body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI","Nirmala UI",Arial,sans-serif}
+button,input {font:inherit;color:inherit}
+button,a {cursor:pointer;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
+button {border:0;background:none;padding:0;text-align:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible {outline:3px solid #2674a9;outline-offset:4px}
+h1,h2,h3,p {margin:0}
+h1,h2,h3 {line-height:1.17;letter-spacing:-.04em}
+p {color:var(--muted)}
+svg {display:block}
+.ico {width:1.28em;height:1.28em;flex-shrink:0}
+.row,.btn,.link,.brand,.tag {display:flex;align-items:center;gap:10px}
+.between {justify-content:space-between}
+.wrap {width:min(1200px,91%);margin:auto}
+header {border-bottom:1px solid var(--line)}
+header .wrap {height:82px}
+.brand {font-size:23px;letter-spacing:-.055em;font-weight:750;line-height:1.1}
+.brand svg {width:31px;color:var(--green)}
+nav {display:flex;gap:32px;font-weight:550;font-size:15px}
+nav button {color:var(--green);font-weight:700}
+nav a:hover,.link:hover,.plain:hover {text-decoration:underline;text-underline-offset:4px}
+.lang {padding:4px;background:#efefe7;border:1px solid #e0e3da;border-radius:30px;display:flex}
+.lang button {border-radius:25px;padding:6px 14px;color:var(--muted);font-size:14px;font-weight:600}
+.lang [aria-pressed=true] {background:white;color:var(--green);box-shadow:0 1px 4px #0e361823}
+.mobile {display:none}
+.hero {position:relative;isolation:isolate;background:linear-gradient(115deg,#f0f4e3 25%,#eaf2da 55%,#cae6d6);border-radius:28px;overflow:hidden;margin:34px auto 0}
+.scene {position:absolute;bottom:0;right:0;width:62%;z-index:-1;pointer-events:none}
+.intro {padding:54px 0 52px 5%;width:55%}
+.tag {color:var(--green);font-size:13px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.tag .ico {width:22px;height:22px}
+.intro h1 {font-size:clamp(52px,5.6vw,78px);letter-spacing:-.063em;line-height:1.02;margin:19px 0 22px}
+em {font-family:Georgia,serif;font-weight:normal;color:var(--green);letter-spacing:-.055em}
+.intro p {font-size:19px;max-width:430px;color:#3b554a}
+.cta {gap:26px;margin:30px 0 19px;flex-wrap:wrap}
+.btn {border-radius:12px;justify-content:center;padding:14px 23px;min-height:50px;line-height:1.35;background:var(--green);color:white;font-weight:650;gap:14px;transition:background .16s}
+.btn:hover {background:#0a4e32}
+.btn.alt {background:white;color:var(--green);border:1px solid #b7cbbd}
+.btn.alt:hover {background:#eff7ef}
+.link {display:inline-flex;color:var(--green);font-weight:650;gap:7px}
+.plain {color:var(--muted);font-weight:600;font-size:15px}
+.privacy {font-size:14px;color:var(--muted);gap:7px}
+.tools {margin:46px auto 58px}
+.tools h2 {font-size:28px}
+.tiles {display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}
+.tile,.panel,dialog {border:1px solid var(--line);border-radius:20px;background:#fffefa}
+.tile {padding:21px 20px;display:block;transition:transform .2s,border-color .2s}
+.tile:hover {transform:translateY(-3px);border-color:#71a282}
+.tile h3 {font-size:20px;margin:18px 0 6px;letter-spacing:-.025em}
+.tile p {font-size:15px}
+.tile .row>.ico {color:#5c7968}
+.square {display:grid;place-items:center;background:#ddefdf;color:#156447;width:46px;height:46px;border-radius:14px;font-size:20px}
+.tile:nth-child(2) .square {background:#f9eac6;color:#80500e}
+.tile:nth-child(3) .square {background:#e4ecfa;color:#2a508c}
+.tile:nth-child(4) .square {background:#efe7f8;color:#6d498f}
+footer {border-top:1px solid var(--line);padding:20px 0 32px;font-size:14px;color:var(--muted)}
+.formwrap {max-width:970px;margin:52px auto 65px;display:grid;grid-template-columns:36% 1fr;align-items:start;gap:44px;padding-right:44px}
+.steps {padding:30px 0 0}
+.steps h1,.results h1 {font-size:44px;letter-spacing:-.055em;margin-bottom:12px}
+.step {display:flex;align-items:center;gap:14px;margin:25px 0;color:#637269;font-weight:600}
+.step.active {color:var(--green)}
+.num {display:grid;place-items:center;width:35px;height:35px;border-radius:50%;font-weight:700;flex-shrink:0;background:var(--mint);color:var(--green)}
+.step.todo .num {background:transparent;box-shadow:inset 0 0 0 1px #bfcabf;color:#637269}
+.active .num {background:var(--green);color:white}
+.steps .privacy {margin:34px 0 22px}
+.sheet {padding:36px;box-shadow:0 10px 40px #18392c07}
+.progress {display:flex;gap:6px;margin:14px 0 26px}
+.progress i,.bars i {height:6px;border-radius:4px;flex:1;background:#e0e6dd}
+.progress .done {background:var(--green)}
+.sheet h2 {font-size:29px}
+.sheet>p {margin-top:9px}
+.field,fieldset {display:block;margin:24px 0 0;padding:0;border:0;min-width:0}
+.field>span:first-child,legend {display:block;padding:0;font-size:17px;letter-spacing:-.015em;font-weight:650}
+.amount {margin:9px 0 6px;display:flex;align-items:center;gap:12px;background:white;border:1px solid #acbbac;border-radius:11px;padding:12px 16px;color:var(--muted);font-size:21px}
+.amount input {color:var(--ink);width:100%;padding:0;border:0;outline:none;font-size:21px;font-weight:600}
+.amount:focus-within {box-shadow:0 0 0 2px var(--green)}
+.hint {font-size:14px;color:var(--muted);display:block}
+.end {margin-top:31px;border-top:1px solid var(--line);padding-top:22px}
+.options {display:flex;gap:8px;margin:10px 0 0;flex-wrap:wrap}
+.options label {cursor:pointer;flex:auto;text-align:center;border-radius:10px;padding:11px;border:1px solid #b4c4b9;position:relative;font-weight:600}
+.options label:has(:checked) {background:var(--mint);box-shadow:inset 0 0 0 1px var(--green);border-color:var(--green);color:var(--green)}
+.options label:focus-within {outline:2px solid var(--green);outline-offset:2px}
+.options input {position:absolute;opacity:0;width:1px}
+.results {max-width:1070px;margin:38px auto 54px}
+.results h1 {margin:8px 0 0}
+.results>.row {gap:16px;flex-wrap:wrap}
+.board {display:grid;grid-template-columns:36% 1fr;gap:24px;margin:27px 0 20px}
+.snapshot {border-radius:22px;background:#123e32;color:white;padding:32px;position:relative;overflow:hidden;isolation:isolate}
+.snapshot p,.snapshot .hint {color:#d8e6da}
+.snapshot h2,.actions h2 {font-size:27px}
+.status {display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:#ffebbb;color:#6b4104;border-radius:24px;font-weight:700;font-size:14px;margin:20px 0 10px}
+.status.red {background:#ffddd2;color:#832d1b}
+.status.green {background:#dbf5ce;color:#205c2c}
+.stat {border-top:1px solid #ffffff38;padding-top:18px;margin-top:22px}
+.stat strong {display:block;font-size:clamp(26px,3vw,34px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.bars {display:flex;gap:5px;margin:10px 0}
+.bars i {height:10px;background:#ffffff35}
+.bars .full {background:#c5e787}
+.actions {padding:30px 32px 5px}
+.action {display:flex;align-items:flex-start;gap:15px;padding:21px 0}
+.action+.action {border-top:1px solid var(--line)}
+.action h3 {font-size:20px;letter-spacing:-.025em;margin:3px 0 6px}
+.action .link {font-size:15px;margin-top:10px}
+.action p {font-size:15px}
+.sample {color:#735014;background:#faeac4;padding:5px 10px;border-radius:6px;font-weight:650;font-size:13px;letter-spacing:0;text-transform:none}
+dialog {padding:26px;width:min(460px,94%);color:var(--ink);max-height:94dvh;box-shadow:0 20px 80px #0d2b272a}
+dialog::backdrop {background:#082a21a8}
+dialog h2 {font-size:25px}
+dialog p {margin:15px 0}
+dialog .btn {width:100%;margin-top:12px}
+.close {width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#f0f1e9;flex-shrink:0}
+.card {margin:20px 0 16px;border-radius:16px;background:linear-gradient(160deg,#eef6db,#d5ecda);padding:24px 23px 0;isolation:isolate;position:relative;overflow:hidden}
+.card .scene {position:relative;width:78%;margin:0 -23px 0 auto}
+.card h3 {font-size:32px;line-height:1.12;margin:14px 0}
+.card p {color:var(--ink);margin:0;font-weight:550;text-wrap:pretty}
+.line {border-top:1px solid var(--line);padding:13px 0;flex-wrap:wrap}
+.line strong {color:var(--green)}
+[lang=hi] :is(h1,h2,h3,.tag,em,.brand) {letter-spacing:0;line-height:1.35;font-family:"Nirmala UI",sans-serif;font-style:normal}
+[lang=hi] .intro h1 {font-size:clamp(42px,4.6vw,65px)}
+@media(max-width:1140px){
+ nav {gap:16px;font-size:14px}
+}
+@media(max-width:1000px){
+ nav {display:none}
+ .mobile {display:grid}
+}
+@media(max-width:1050px){
+ .intro {width:58%;padding:40px 0 40px 4%}
+ .intro p {max-width:360px;font-size:17px}
+ .cta {gap:16px}
+ .tiles {grid-template-columns:repeat(2,1fr)}
+ .formwrap {gap:18px;padding:0;grid-template-columns:32% 1fr}
+ .steps h1,.results h1 {font-size:36px}
+ .snapshot,.sheet,.actions {padding:24px}
+}
+@media(min-width:721px) and (max-width:935px){
+ .hero .scene {width:56%}
+ .intro .privacy {width:260px}
+ .intro .cta {flex-direction:column;align-items:flex-start}
+}
+@media(max-width:860px){
+ .board {grid-template-columns:1fr}
+ .cta {flex-direction:column;align-items:flex-start}
+ .steps h1 {font-size:30px}
+ .intro {width:60%}
+ .intro p {max-width:300px}
+}
+@media(max-width:720px){
+ header .wrap {height:66px}
+ .brand {font-size:19px;gap:6px}
+ .brand svg {width:23px}
+ .lang button {font-size:13px;padding:6px 9px}
+ .hero {margin-top:18px;border-radius:21px}
+ .intro {width:100%;padding:28px 22px 0}
+ .intro h1 {font-size:clamp(32px,10.5vw,57px);margin:12px 0 15px}
+ [lang=hi] .intro h1 {font-size:clamp(33px,9vw,46px)}
+ .intro p {max-width:420px;font-size:16px}
+ .scene {position:relative;width:100%;margin:-11% 0 0 auto}
+ .cta {margin:21px 0 13px;gap:14px;flex-direction:row}
+ .tag {font-size:12px}
+ .tools {margin:29px auto}
+ .tools h2 {font-size:22px}
+ .tools>.row {align-items:baseline}
+ .tools .link {font-size:14px;flex-shrink:0}
+ .tiles {gap:10px;margin-top:14px}
+ .tile {padding:14px;border-radius:15px}
+ .tile h3 {font-size:17px;margin:12px 0 4px}
+ .tile p {font-size:14px}
+ .square {width:38px;height:38px;border-radius:11px}
+ .formwrap {display:block;margin:23px 0}
+ .steps {padding:0;margin:0 0 19px}
+ .steps p,.steps .step,.steps .privacy {display:none}
+ .steps h1 {margin-bottom:6px}
+ .sheet,.actions,.snapshot,dialog {padding:21px}
+ .sheet h2 {font-size:25px}
+ .results {margin:24px 0}
+ .board {gap:16px;margin-top:18px}
+ .results h1 {font-size:33px}
+ .action {gap:11px}
+ .action:last-child {padding-bottom:0}
+ .action h3 {font-size:18px}
+ .num {width:28px;height:28px;font-size:14px}
+ .results>.row:last-child,footer {flex-direction:column;align-items:flex-start}
+ .btn {padding:13px 16px;font-size:16px}
+ .privacy {font-size:13px}
+}
+@media(max-width:470px){
+ .cta {flex-direction:column;align-items:center}
+ .cta .btn {width:100%}
+ .intro .privacy {justify-content:center}
+ .scene {margin-top:0}
+ .brand {font-size:17px}
+ header .row {gap:5px}
+ .lang button {padding:5px 7px}
+ .lang {padding:2px}
+ .lang .en {font-size:0}
+ .lang .en:after {content:"EN";font-size:13px}
+ .results .btn {width:100%}
+ .tools h2 {font-size:20px}
+ .end .btn {gap:6px;padding:12px}
+ .card {padding:18px 16px 0}
+ .card .scene {margin-right:-16px}
+ .card h3 {font-size:27px}
+}
+@media(max-width:355px){
+ .wrap {width:94%}
+ .brand {font-size:15px}
+ .sheet,.actions,.snapshot {padding:15px}
+ .intro {padding-inline:16px}
+ .tiles {grid-template-columns:1fr}
+ .tools>.row {flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header></header>
+<main class="wrap" tabindex="-1"></main>
+<footer class="wrap row between"></footer>
+<dialog aria-labelledby="modal-title"></dialog>
+<template id="landscape">
+<svg class="scene" viewBox="0 0 740 470" aria-hidden="true">
+ <defs>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffd667"/><stop offset="1" stop-color="#ffe5a0"/></linearGradient>
+  <linearGradient id="grass" x2=".2" y2=".85"><stop stop-color="#c4db79"/><stop offset="1" stop-color="#79ae69"/></linearGradient>
+  <linearGradient id="forest" x2="1" y2="1"><stop stop-color="#458c60"/><stop offset="1" stop-color="#115640"/></linearGradient>
+  <path id="fir" d="M0 0V-14L-13-12L-6-28L-11-27L-4-41L-8-40L0-65L8-40L4-41L12-27L6-28L14-12L2-14V0Z"/>
+  <g id="tree"><rect x="-2" y="-40" width="4" height="40" fill="#254d3b"/><path d="M0-16C-30-16-10-85 0-85S30-16 0-16Z"/><path d="M0-16V-60" stroke="#214936" stroke-width="2"/></g>
+  <path id="leaf" d="M0 0Q-35-35-24-46Q-10-45 0 0Q-4-60 14-61Q26-52 0 0Q20-39 31-30Q37-19 0 0"/>
+  <path id="bird" d="M0 0Q9-1 14 7Q16-3 28-6" stroke="#215340" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+ </defs>
+ <circle cx="442" cy="143" r="92" fill="#fff6cf" opacity=".55"/>
+ <circle cx="442" cy="143" r="76" fill="url(#sun)"/>
+ <g fill="#fffef1" opacity=".9">
+  <path d="M168 135q5-13 29-13c3-30 44-34 54-8q24-4 29 12q28 0 34 9Z"/>
+  <path d="M558 65q7-9 30-10q17-36 44-7q17-3 22 8q31 1 35 9Z"/>
+  <path d="M317 168h105q-8-10-32-10q-10-23-38-4q-26-1-35 14"/>
+ </g>
+ <use href="#bird" transform="translate(308 86) rotate(-8)"/>
+ <use href="#bird" transform="translate(278 66) scale(.65)"/>
+ <use href="#bird" transform="translate(346 55) scale(.72) rotate(12)"/>
+ <path fill="#b2d5b9" d="M47 440Q132 205 283 227C351 238 372 156 467 174S576 201 740 98V470H47Z"/>
+ <path fill="#88bba0" d="M72 415Q215 165 348 205T510 229L740 161V470H72Z"/>
+ <g fill="#72a88d">
+  <use href="#fir" transform="translate(282 238) scale(.5)"/><use href="#fir" transform="translate(295 237) scale(.68)"/><use href="#fir" transform="translate(308 235) scale(.4)"/>
+ </g>
+ <path fill="#6ca482" d="M56 440C167 266 293 225 361 233C466 252 537 111 657 154Q718 173 740 162V470H56Z"/>
+ <path fill="#488966" d="M319 313C445 231 469 232 568 193Q688 172 740 137V470H319Z"/>
+ <path fill="#adc96f" d="M79 402C211 240 298 210 480 264S660 254 740 202V470H79Z"/>
+ <path fill="#81b264" d="M66 420C200 255 284 303 398 257C526 205 621 180 740 223V470H66Z"/>
+ <path fill="#559356" d="M282 370Q556 179 740 217V470H282Z"/>
+ <path fill="url(#grass)" d="M0 470C66 422 164 327 291 323C423 320 486 370 740 242V470Z"/>
+ <path fill="#559755" d="M0 470Q128 376 246 383T546 403L740 470Z"/>
+ <path fill="#fff0ba" d="M602 150C572 164 461 191 532 201C638 216 605 233 417 271C282 300 393 312 498 331C687 366 488 418 392 470H210C329 409 658 364 421 333C187 302 337 270 414 256C580 225 626 215 516 205C443 198 538 169 602 150Z"/>
+ <path fill="#e5bc69" opacity=".55" d="M210 470C329 409 658 364 421 333C615 354 494 386 397 412Q313 435 268 470Z"/>
+ <g transform="translate(601 153)">
+  <path d="M0 0V-82" stroke="#174636" stroke-width="5" stroke-linecap="round"/>
+  <path d="M2-80C25-95 47-61 82-78L65-55L78-41C45-28 27-62 2-45Z" fill="#f47643"/>
+  <path d="M42-74Q63-69 82-78L65-55L78-41Q54-34 42-45Z" fill="#e85c32"/>
+ </g>
+ <g fill="#3b7957">
+  <use href="#fir" transform="translate(222 297) scale(.9)"/><use href="#fir" transform="translate(241 286) scale(.6)"/>
+  <use href="#tree" transform="translate(677 211) scale(.62)"/><use href="#tree" transform="translate(696 215) scale(.9)"/>
+ </g>
+ <g transform="translate(609 305)">
+  <path d="M-44-40H-3V0H-44Z" fill="#e6bd74"/>
+  <path d="M-3-40L20-65L43-40V0H-3Z" fill="#fff8d7"/>
+  <path d="M-51-39L-27-68H22L-3-39Z" fill="#cf6238"/>
+  <path d="M-5-39L20-66L46-39" stroke="#924229" stroke-width="5" fill="none"/>
+  <path fill="#245344" d="M12 0V-26H27V0M-33-28H-20V-15H-33Z"/>
+ </g>
+ <g fill="#17664a">
+  <use href="#tree" transform="translate(548 311) scale(.8)"/>
+  <use href="#tree" transform="translate(674 298) scale(1.1)"/>
+  <use href="#tree" transform="translate(705 312) scale(.74)"/>
+ </g>
+ <path fill="url(#forest)" d="M740 275C662 318 600 289 565 334C725 369 470 449 392 470H740Z"/>
+ <g fill="#267451">
+  <use href="#fir" transform="translate(159 367) scale(1.53)"/>
+  <use href="#fir" transform="translate(190 359) scale(1.05)"/>
+  <use href="#fir" transform="translate(119 392) scale(.84)"/>
+ </g>
+ <path fill="url(#forest)" d="M0 470Q141 301 333 390Q197 424 156 470Z"/>
+ <g fill="#104d39">
+  <use href="#fir" transform="translate(671 421) scale(1.34)"/><use href="#fir" transform="translate(715 418) scale(1.96)"/>
+  <path d="M740 371Q626 360 490 470H740Z"/>
+  <path d="M0 470Q40 406 79 437Q95 384 126 414Q163 398 213 470Z"/>
+  <use href="#leaf" transform="translate(110 444) scale(1.4)"/>
+  <use href="#leaf" transform="translate(614 423) scale(1.1)"/>
+ </g>
+ <g fill="#83b465">
+  <use href="#leaf" transform="translate(652 473) rotate(-20) scale(1.27)"/>
+  <use href="#leaf" transform="translate(158 475) rotate(13) scale(.85)"/>
+  <use href="#leaf" transform="translate(36 476) scale(.6)"/>
+ </g>
+ <g fill="#ffda75">
+  <circle cx="584" cy="436" r="5"/><circle cx="567" cy="448" r="3"/><circle cx="599" cy="447" r="4"/>
+  <circle cx="93" cy="453" r="4"/><circle cx="109" cy="442" r="5"/><circle cx="125" cy="456" r="3"/>
+ </g>
+ <g stroke="#467e4b" stroke-width="3" fill="none" stroke-linecap="round">
+  <path d="M319 360l-4-7m10 6 3-7m121-59-4-6m11 5 4-7m-197 30-2-5m8 4 2-6"/>
+ </g>
+</svg>
+</template>
+<script>
+const $ = s => document.querySelector(s);
+const main = $('main'), dialog = $('dialog');
+let hindi=false, screen='home', sample=false, values={};
+const t=(en,hi)=>hindi?hi:en;
+const site='https://intimetec.org/';
+const icons={
+  compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 8l-2.6 5.4L8 16l2.6-5.4Z',
+  arrow:'M3 12h17m-7-7 7 7-7 7',up:'M5 19 19 5M6 5h13v13',
+  lock:'M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm1 0V7a5 5 0 1 1 10 0v3m-5 5v2',
+  wallet:'M20 10V7H5a2 2 0 1 1 0-4h12v4M3 5v13q0 2 2 2h15v-4m1-6h-6a3 3 0 0 0 0 6h6zM16 13h.1',
+  graph:'M3 4v16h18M6 15l5-5 4 3 6-8m-6 0h6v6',
+  loan:'M3 10h18L12 3ZM3 21h18M6 13v5m6-5v5m6-5v5',
+  sun:'M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4m9 1-3 3M3 8l3 3',
+  share:'M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 10.5l6-4M9 13.5l6 4',
+  close:'M6 6l12 12M18 6 6 18',check:'M4 12l5 5L20 6',menu:'M3 6h18M3 12h18M3 18h18',
+  copy:'M9 9h12v12H9zM5 15H3V3h12v2',chat:'M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5a9 9 0 1 1 16.5-4.5M8.5 8q0 6 7 7',
+  edit:'M4 16 17 3l4 4L8 20l-5 1ZM14 6l4 4'
+};
+function icon(name){
+  return `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+}
+function landscape(prefix){
+  return $('#landscape').innerHTML.replaceAll('id="','id="'+prefix).replaceAll('href="#','href="#'+prefix).replaceAll('url(#','url(#'+prefix);
+}
+function link(route,body,cls=''){
+  return `<a class="${cls}" href="${site+route}" target="_blank" rel="noopener noreferrer">${body}</a>`;
+}
+function navigation(){
+  return `<button data-go="home">${t('My Money Plan','मेरी मनी प्लानिंग')}</button>`+
+  [['all-calculators/',t('Calculators','कैलकुलेटर')],['learn/',t('Learn','सीखें')],['blog/',t('Case studies','उदाहरण')],['#vlogs',t('Videos','वीडियो')],['markets/',t('Markets','बाज़ार')]]
+    .map(([route,label])=>link(route,label)).join('');
+}
+function shell(){
+  document.documentElement.lang=t('en','hi');
+  $('header').innerHTML=`<div class="wrap row between">
+    <button data-go="home" class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M1 29V19H8V29ZM12 29V11H19V29ZM23 29V3H30V29Z"/></svg>Financial Planner</button>
+    <nav>${navigation()}</nav>
+    <div class="row">
+      <div class="lang"><button class="en" aria-label="English" data-go="en" lang="en" aria-pressed="${!hindi}">English</button><button data-go="hi" lang="hi" aria-pressed="${hindi}">हिन्दी</button></div>
+      <button class="mobile" data-go="menu" aria-label="${t('Menu','मेन्यू')}">${icon('menu')}</button>
+    </div></div>`;
+  $('footer').innerHTML=`<span>${t('Design preview · Educational only · Answers clear on refresh','डिज़ाइन का नमूना · केवल सीखने के लिए · पेज रीफ़्रेश करने पर जवाब मिट जाएँगे')}</span>
+  <button class="plain" data-go="reset">${t('Clear answers','जवाब मिटाएँ')}</button>`;
+}
+const plan=()=>t('My Money Plan','मेरी मनी प्लानिंग');
+const privacy=()=>`<div class="row privacy">${icon('lock')}${t('No login. Your answers stay on this page.','लॉगिन की ज़रूरत नहीं। जवाब इसी पेज पर रहेंगे।')}</div>`;
+function home(){
+  const items=[
+    ['wallet','salary-budget/',t('Monthly budget','मासिक बजट'),t('What can I save?','मैं कितनी बचत कर सकता हूँ?')],
+    ['graph','growth/',t('SIP calculator','SIP कैलकुलेटर'),t('How could my SIP grow?','मेरी SIP कितनी बढ़ सकती है?')],
+    ['loan','loan-payoff/',t('Loan payoff','कर्ज़ चुकाएँ'),t('When could I be debt-free?','मेरा कर्ज़ कब चुक सकता है?')],
+    ['sun','freedom/',t('Retirement','रिटायरमेंट'),t('When could I retire?','मैं कब रिटायर हो सकता हूँ?')]
+  ];
+  return `<section class="hero">
+    <div class="intro">
+      <div class="tag">${icon('compass')}${plan()}</div>
+      <h1>${t('What’s your next<br><em>money move?</em>','पैसों के मामले में<br><em>अगला कदम क्या हो?</em>')}</h1>
+      <p>${t('In five minutes, see where you stand and get three steps tailored to your answers.','5 मिनट में समझें कि आपकी आर्थिक स्थिति कैसी है और आप आगे कौन से तीन कदम उठा सकते हैं।')}</p>
+      <div class="row cta"><button class="btn" data-go="start">${Object.keys(values).length&&!sample?t('Continue my plan','आगे बढ़ें'):t('Start my plan','शुरू करें')} ${icon('arrow')}</button>
+        <button class="link" data-go="example">${t('See a sample plan','उदाहरण देखें')}</button></div>
+      ${privacy()}
+    </div>
+    ${landscape('hero')}
+  </section>
+  <section class="tools">
+    <div class="row between"><h2>${t('Jump to a calculator','सीधे कैलकुलेटर खोलें')}</h2>
+      ${link('all-calculators/',t('View all','सभी देखें')+icon('arrow'),'link')}</div>
+    <div class="tiles">${items.map(([ic,route,title,desc])=>link(route,`<div class="row between"><span class="square">${icon(ic)}</span>${icon('up')}</div><h3>${title}</h3><p>${desc}</p>`,'tile')).join('')}</div>
+  </section>`;
+}
+</script>
+<script>
+function amount(key,title,hint){
+  return `<label class="field"><span>${title}</span>
+    <span class="amount">₹ <input name="${key}" inputmode="numeric" autocomplete="off" required pattern="[0-9]{1,10}" placeholder="0" title="${t('Enter whole rupees, up to 10 digits','पूरे रुपये में अधिकतम 10 अंक लिखें')}" value="${(values[key]??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')}"></span>
+    <span class="hint">${hint}</span></label>`;
+}
+function choices(key,title,items){
+  return `<fieldset><legend>${title}</legend><div class="options">${items.map(([value,label])=>
+    `<label><input required type="radio" name="${key}" value="${value}" ${values[key]===value?'checked':''}>${label}</label>`).join('')}</div></fieldset>`;
+}
+function questions(n){
+  const steps=[t('Income & spending','आमदनी और खर्च'),t('Loans & savings','कर्ज़ और बचत'),t('Insurance & goals','बीमा और लक्ष्य')];
+  const title=[t('What does a month look like?','हर महीने कितनी आमदनी और खर्च है?'),t('How much is set aside?','आपने कितनी बचत अलग रखी है?'),t('What matters most to you?','आपके लिए सबसे ज़रूरी क्या है?')];
+  const parts=[
+    amount('income',t('Monthly take-home income','हर महीने हाथ में आने वाली रकम'),t('After tax and deductions. Enter 0 for no income.','टैक्स और कटौती के बाद। आमदनी नहीं है तो 0 लिखें।'))+
+    amount('spend',t('Monthly spending','हर महीने का खर्च'),t('Include rent, groceries and bills. Leave out loan payments and savings.','किराया, राशन और बिल जोड़ें। कर्ज़ की किस्तें और बचत अलग रखें।')),
+    amount('emi',t('Monthly loan payments','कर्ज़ की मासिक किस्तें'),t('Add up all your EMIs. Enter 0 if you have none.','सभी किस्तें जोड़ें। कोई किस्त नहीं है तो 0 लिखें।'))+
+    amount('cash',t('Emergency savings available today','आपात स्थिति के लिए अभी उपलब्ध बचत'),t('Only money you can access quickly. Enter 0 if none.','सिर्फ़ वह रकम जो तुरंत मिल सकती है। बचत नहीं है तो 0 लिखें।'))+
+    choices('months',t('How long should your savings last?','आप कितने महीनों का खर्च बचाना चाहते हैं?'),['3','6','9'].map(m=>[m,m+t(' months',' महीने')])),
+    choices('cover',t('Do you have health insurance?','क्या आपके पास स्वास्थ्य बीमा है?'),[['yes',t('Yes','हाँ')],['no',t('No','नहीं')],['unsure',t('Not sure','पता नहीं')]])+
+    choices('goal',t('What would you like to do first?','आप पहले क्या करना चाहते हैं?'),[
+      ['reserve',t('Build emergency savings','आपात स्थिति के लिए बचत करना')],
+      ...(+values.emi>0?[['loan',t('Pay off loans','कर्ज़ चुकाना')]]:[]),
+      ['budget',t('Manage my monthly spending','मासिक खर्च सँभालना')],
+      ['goal',t('Save for a future goal','किसी लक्ष्य के लिए बचत करना')]
+    ])
+  ];
+  return `<div class="formwrap">
+    <aside class="steps"><h1>${plan()}</h1>
+      <p>${t('About 5 minutes · 3 steps','लगभग 5 मिनट · 3 चरण')}</p>
+      ${steps.map((s,i)=>`<div class="step ${i===n?'active':i>n?'todo':''}" ${i===n?'aria-current="step"':''}><span class="num">${i<n?icon('check'):i+1}</span>${s}</div>`).join('')}
+      ${privacy()}
+      <button class="link" data-go="example">${t('See a sample plan','उदाहरण देखें')}${icon('arrow')}</button>
+    </aside>
+    <form class="panel sheet">
+      <div class="tag">${n+1} / 3 &nbsp; ${steps[n]}</div>
+      <div class="progress">${steps.map((_,i)=>`<i class="${i<=n?'done':''}"></i>`).join('')}</div>
+      <h2>${title[n]}</h2>
+      ${n===0?`<p>${t('A rough estimate in rupees is fine.','रुपयों में अनुमानित रकम भी चलेगी।')}</p>`:''}
+      ${parts[n]}
+      <div class="row between end"><button type="button" data-go="back" class="plain">← ${t('Back','पीछे')}</button>
+        <button class="btn">${n===2?t('See my plan','प्लान देखें'):t('Continue','आगे बढ़ें')}${icon('arrow')}</button></div>
+    </form></div>`;
+}
+const money=n=>'₹'+Math.abs(n).toLocaleString('en-IN');
+const example={income:75000,spend:35000,emi:10000,cash:90000,months:'6',cover:'unsure',goal:'reserve'};
+function summary(){
+  const v=sample?example:values;
+  const income=+v.income,emi=+v.emi,cash=+v.cash,months=+v.months,spend=+v.spend;
+  const cost=spend+emi,left=income-cost,gap=Math.max(0,cost*months-cash);
+  const covered=cost?Math.floor(cash/cost*10)/10:0;
+  const check=v.cover!=='yes';
+  const color=left<0?'red':!cost||gap||check||!left?'amber':'green';
+  const status={
+    red:t('Monthly shortfall','हर महीने कमी'),
+    amber:t('Needs attention','ध्यान देने की ज़रूरत है'),
+    green:t('On track','सही दिशा में')
+  }[color];
+  const note=left<0?t('Your spending and loan payments exceed your take-home income.','खर्च और किस्तें आपकी आमदनी से ज़्यादा हैं।'):
+    !cost?t('No expenses entered. We can’t measure your savings in months.','खर्च शून्य है। बचत कितने महीने चलेगी, इसका अनुमान नहीं लगा सकते।'):
+    !left?t('Nothing is left after your spending and loan payments.','खर्च और किस्तों के बाद कुछ नहीं बचता।'):
+    gap?t('You have money left each month. Your emergency savings are below your target.','हर महीने पैसे बचते हैं। आपातकालीन बचत अभी आपके लक्ष्य से कम है।'):
+    check?t('You’ve met your savings target. Review what a hospital stay could cost you.','आपकी बचत लक्ष्य तक पहुँच गई है। अस्पताल में भर्ती होने का खर्च जाँचें।'):
+    t('You have money left each month and your reserve meets your target.','हर महीने पैसे बचते हैं और आपकी आपातकालीन बचत लक्ष्य तक पहुँच गई है।');
+  const actions={
+    budget:{
+      title:left<0?t(`Review the ${money(left)} monthly shortfall`,`हर महीने ${money(left)} की कमी समझें`):
+        left?t(`Plan where your ${money(left)} goes`,`बचे हुए ${money(left)} का बजट बनाएँ`):t('Review your monthly spending','मासिक खर्च पर नज़र डालें'),
+      text:left>0?t('Check upcoming bills before counting the full amount as savings.','पूरी रकम को बचत मानने से पहले आने वाले बिल देखें।'):t('Compare essential bills, other expenses and loan payments.','ज़रूरी बिल, बाकी खर्च और कर्ज़ की किस्तों को अलग करके देखें।'),
+      tool:t('Monthly budget','मासिक बजट'),
+      fields:[[t('Take-home income','आमदनी'),money(income)],[t('Spending','खर्च'),money(spend)],[t('Loan payments','किस्तें'),money(emi)]],
+      more:t('Add irregular bills and their due dates.','कभी-कभी आने वाले बिल और उनकी तारीखें जोड़ें।'),
+      first:t('Review my monthly budget','अपना मासिक बजट देखना')
+    },
+    reserve:{
+      title:gap?t(`Build a ${months}-month emergency fund`,`${months} महीनों के खर्च की बचत करें`):t('Review your emergency savings','आपातकालीन बचत जाँचें'),
+      text:gap?t(`You’re ${money(gap)} short of your ${money(cost*months)} target, including loan payments.`,`किस्तों सहित ${money(cost*months)} के लक्ष्य के लिए ${money(gap)} और चाहिए।`):
+        t('Check whether your reserve still covers the costs you would need in an emergency.','जाँचें कि आपकी बचत से आपात स्थिति में ज़रूरी खर्च पूरे होंगे या नहीं।'),
+      tool:t('Emergency fund calculator','आपातकालीन बचत कैलकुलेटर'),
+      fields:[[t('Monthly costs with EMIs','किस्तों सहित खर्च'),money(cost)],[t('Months of cover','कितने महीने'),months],[t('Saved so far','अब तक की बचत'),money(cash)]],
+      more:t('This estimate uses all monthly spending. Adjust it to essential costs if needed.','अनुमान में पूरा मासिक खर्च शामिल है। चाहें तो केवल ज़रूरी खर्च रखें।'),
+      first:gap?t(`Build ${months} months of emergency savings`,`${months} महीनों के खर्च की बचत करना`):t('Review my emergency savings','अपनी आपातकालीन बचत जाँचना')
+    },
+    health:{
+      title:v.cover==='unsure'?t('Check your health cover','स्वास्थ्य बीमा की जानकारी लें'):t('Estimate out-of-pocket costs','अपनी जेब से होने वाले खर्च का अनुमान लगाएँ'),
+      text:v.cover==='unsure'?t('Look for your policy limit and the share of a bill you would pay.','पॉलिसी की सीमा और बिल में अपना हिस्सा जाँचें।'):
+        t('See how much of a sample hospital bill you would pay yourself.','देखें कि अस्पताल के एक उदाहरण बिल में आपको कितना चुकाना होगा।'),
+      tool:t('Health insurance gap','स्वास्थ्य बीमा की कमी'),
+      fields:v.cover==='no'?[[t('Cover','बीमा राशि'),money(0)]]:[],
+      more:t('Enter a sample bill, policy limit and co-payment. We won’t assume a cover amount.','बिल का उदाहरण, बीमा सीमा और अपना हिस्सा भरें। बीमा राशि का अनुमान नहीं लगाया गया है।'),
+      first:t('Review my health cover','अपना स्वास्थ्य बीमा जाँचना')
+    },
+    loan:{
+      title:t('Compare loan payoff dates','कर्ज़ चुकाने की तारीखों की तुलना करें'),
+      text:t(`Your EMIs total ${money(emi)} a month. See how the payoff date changes with extra payments.`,`हर महीने कुल किस्त ${money(emi)} है। देखें कि अतिरिक्त भुगतान से तारीख कैसे बदलती है।`),
+      tool:t('Loan payoff planner','कर्ज़ चुकाने का प्लान'),
+      fields:[[t('Take-home income','आमदनी'),money(income)],[t('Non-loan expenses','किस्तों के अलावा खर्च'),money(spend)]],
+      more:t('Add the balance, interest rate and dates for each loan. Total EMIs alone can’t determine a payoff date.','हर कर्ज़ की बकाया राशि, ब्याज दर और तारीखें जोड़ें। केवल कुल किस्त से तारीख नहीं निकलती।'),
+      first:t('Compare loan payoff dates','कर्ज़ चुकाने की तारीखों की तुलना करना')
+    },
+    goal:{
+      title:t('Set a target and a date','लक्ष्य और तारीख तय करें'),
+      text:t('Try a goal amount and check how the monthly saving changes with your deadline.','लक्ष्य की रकम भरें और देखें कि समय बदलने से मासिक बचत कितनी बदलती है।'),
+      tool:t('Financial goal planner','लक्ष्य का प्लान'),
+      fields:[],more:t('Add the goal cost, current savings and time frame. Emergency savings stay separate.','लक्ष्य की लागत, मौजूदा बचत और अवधि भरें। आपातकालीन बचत अलग रहेगी।'),
+      first:t('Set a savings goal','बचत का लक्ष्य तय करना')
+    }
+  };
+  const order=[left<=0||!cost?'budget':'',v.goal,gap?'reserve':'',check?'health':'','budget',emi?'loan':'','goal','reserve','health'];
+  const selected=[...new Set(order)].filter(Boolean).slice(0,3).map(k=>actions[k]);
+  return {selected,status,color,note,cost,covered,months,left};
+}
+</script>
+<script>
+function results(){
+  const {selected,status,color,note,cost,covered,months,left}=summary();
+  return `<section class="results">
+    <div class="row between">
+      <div><div class="tag">${icon('compass')}${plan()}${sample?`<span class="sample">${t('Sample','उदाहरण')}</span>`:''}</div>
+        <h1>${t('Your money snapshot','आपकी आर्थिक स्थिति')}</h1>
+      </div>
+      <button data-go="share" class="btn">${icon('share')}${t('Share my first step','पहला कदम शेयर करें')}</button>
+    </div>
+    <div class="board">
+      <section class="snapshot">
+        <h2>${t('Where you stand','आपकी स्थिति')}</h2>
+        <div class="status ${color}">${color==='green'?icon('check'):'●'} ${status}</div>
+        <p>${note}</p>
+        <div class="stat">
+          <span>${left<0?t('Monthly shortfall','हर महीने की कमी'):t('Left each month','हर महीने बची रकम')}</span>
+          <strong>${money(left)}</strong>
+          <span class="hint">${t('After spending and loan payments','खर्च और किस्तों के बाद')}</span>
+        </div>
+        <div class="stat">
+          <span>${t('Emergency savings','आपातकालीन बचत')}</span>
+          ${cost?`<strong>${t(covered+' of '+months+' months',months+' में से '+covered+' महीने')}</strong>
+          <div class="bars">${Array.from({length:months},(_,i)=>`<i style="background:linear-gradient(90deg,#c5e787 ${Math.min(1,Math.max(0,covered-i))*100}%,#ffffff35 0)"></i>`).join('')}</div>
+          <span class="hint">${t(`Based on ${money(cost)} per month`,`हर महीने ${money(cost)} के हिसाब से`)}</span>`:
+          `<p>${t('Add monthly costs to estimate coverage.','अनुमान के लिए मासिक खर्च भरें।')}</p>`}
+        </div>
+      </section>
+      <section class="panel actions">
+        <h2>${t('Your next three steps','आपके अगले तीन कदम')}</h2>
+        ${selected.map((a,i)=>`<div class="action">
+          <span class="num">${i+1}</span><div><h3>${a.title}</h3>
+          <p>${a.text}</p><button class="link" data-go="tool${i}">${a.tool}${icon('arrow')}</button></div>
+        </div>`).join('')}
+      </section>
+    </div>
+    <div class="row between">
+      <button class="link" data-go="start">${icon(sample?'arrow':'edit')}${sample?t('Start my own plan','अपना प्लान बनाएँ'):t('Edit answers','जवाब बदलें')}</button>
+      <span class="hint">${t('Only your first step appears on the share card. All amounts stay private.','कार्ड पर सिर्फ़ पहला कदम दिखेगा। सभी रकम निजी रहेंगी।')}</span>
+    </div>
+  </section>`;
+}
+function show(title,body){
+  dialog.innerHTML=`<div class="row between"><h2 id="modal-title">${title}</h2><button data-go="close" class="close" aria-label="${t('Close','बंद करें')}">${icon('close')}</button></div>${body}`;
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+}
+function handoff(index){
+  const a=summary().selected[index];
+  show(a.tool,`<p>${a.fields.length?t('These answers would carry over to the calculator.','ये जवाब कैलकुलेटर में पहले से भरे होंगे।'):t('This calculator needs more details.','इस कैलकुलेटर को और जानकारी चाहिए।')}</p>
+    ${a.fields.map(([name,value])=>`<div class="line row between"><span>${name}</span><strong>${value}</strong></div>`).join('')}
+    <p>${a.more}</p>
+    <div class="hint">${t('Preview only. Nothing was sent or saved.','केवल नमूना। कुछ भी भेजा या सहेजा नहीं गया।')}</div>
+    <button data-go="close" class="btn">${t('Back to my plan','प्लान पर लौटें')}</button>`);
+}
+function message(){
+  const first=summary().selected[0].first;
+  return {
+    heading:t('I have my money plan.','मेरा मनी प्लान तैयार है।'),
+    step:t('My first step is to '+first[0].toLowerCase()+first.slice(1)+'.','मेरा पहला कदम है '+first+'।'),
+    invite:t('Want to make your own 5-minute plan?','क्या आप भी 5 मिनट में अपना प्लान बनाना चाहेंगे?')
+  };
+}
+function sharing(whatsapp=false){
+  const {heading,step,invite}=message();
+  show(whatsapp?t('WhatsApp preview','WhatsApp का नमूना'):t('Share your first step','पहला कदम शेयर करें'),`
+    <div class="card">
+      <div class="tag">${icon('compass')}${plan()}</div>
+      <h3>${heading}</h3><p>${step}</p>
+      ${landscape('share')}
+    </div>
+    ${whatsapp?`<p>${invite}</p><p class="hint">${t('This is a preview. No message will be sent.','यह केवल एक नमूना है। कोई संदेश नहीं भेजा जाएगा।')}</p>`:
+      `<div class="row privacy">${icon('lock')}${t('No salary, amounts or scores included.','वेतन, रकम या स्कोर शामिल नहीं हैं।')}</div>
+      <p>${t('Invite your family to check theirs.','परिवार को भी अपना प्लान बनाने के लिए बुलाएँ।')}</p>
+      <button data-go="whatsapp" class="btn">${icon('chat')}${t('Preview WhatsApp invite','WhatsApp संदेश देखें')}</button>`}
+    <button class="btn alt" data-go="copy">${icon('copy')}${t('Copy message','संदेश कॉपी करें')}</button>
+    <div aria-live="polite" class="hint" id="feedback"></div>`);
+}
+function render(scroll=true){
+  shell();
+  main.innerHTML=screen==='home'?home():screen==='results'?results():questions(screen);
+  if(scroll){
+    window.scrollTo(0,0);
+    main.focus({preventScroll:true});
+  }
+}
+document.addEventListener('input',event=>{
+  const field=event.target;
+  if(!field.form)return;
+  if(field.type==='text')field.value=field.value.replace(/[०-९]/g,c=>String(c.charCodeAt(0)-2406)).replace(/[₹, ]/g,'');
+  values[field.name]=field.value;
+  if(field.name==='emi'&&!+field.value&&values.goal==='loan')delete values.goal;
+});
+document.addEventListener('submit',event=>{
+  event.preventDefault();
+  Object.assign(values,Object.fromEntries(new FormData(event.target)));
+  screen=screen===2?'results':screen+1;
+  render();
+});
+document.addEventListener('click',async event=>{
+  const el=event.target.closest('[data-go]');
+  if(!el)return;
+  const action=el.dataset.go;
+  if(action==='close')return dialog.close();
+  if(action==='share'||action==='whatsapp')return sharing(action==='whatsapp');
+  if(action.startsWith('tool'))return handoff(Number(action.slice(-1)));
+  if(action==='menu')return show(t('Menu','मेन्यू'),`<div style="display:grid;gap:22px;margin-top:20px">${navigation()}</div>`);
+  if(action==='copy'){
+    const {heading,step,invite}=message();
+    const body=[heading,step,invite].join(' ');
+    const feedback=$('#feedback');
+    try{
+      await navigator.clipboard.writeText(body);
+      feedback.textContent=t('Message copied.','संदेश कॉपी हो गया।');
+    }catch{
+      feedback.textContent=body;
+      window.getSelection().selectAllChildren(feedback);
+    }
+    return;
+  }
+  if(dialog.open)dialog.close();
+  if(action==='en'||action==='hi'){
+    hindi=action==='hi';
+    render(false);
+    $('header [aria-pressed="true"]').focus({preventScroll:true});
+    return;
+  }
+  if(action==='reset')values={};
+  sample=action==='example';
+  screen=sample?'results':action==='start'?0:action==='back'&&screen>0?screen-1:'home';
+  render();
+});
+render(false);
+</script>
+</body>
+</html>

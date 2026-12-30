@@ -92,7 +92,7 @@ export const CustomPage = memo(function CustomPage() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">Step 01 / 05</p>
-              <h2 id="defaultsTitle">What are you saving for?</h2>
+              <h2 id="defaultsTitle">Savings goal</h2>
             </div>
             <span id="saveState" className="badge">
               Saved in this browser
@@ -213,9 +213,9 @@ export const CustomPage = memo(function CustomPage() {
           aria-labelledby="assetsTitle"
         >
           <p className="eyebrow">Step 02 / 05 · Optional</p>
-          <h2 id="assetsTitle">What do you already own?</h2>
+          <h2 id="assetsTitle">Assets</h2>
           <p className="helper">
-            All assets count toward your goal. Enter 0 for a new account.
+            All assets count. Start new accounts at 0.
           </p>
           <form id="assetForm">
             <div className="fields">
@@ -284,7 +284,7 @@ export const CustomPage = memo(function CustomPage() {
           aria-labelledby="loansTitle"
         >
           <p className="eyebrow">Step 03 / 05 · Optional</p>
-          <h2 id="loansTitle">Which loans are you repaying?</h2>
+          <h2 id="loansTitle">Loans</h2>
           <form id="loanForm">
             <div className="fields">
               <label>
@@ -491,7 +491,7 @@ export const CustomPage = memo(function CustomPage() {
               <p className="eyebrow">Step 04 / 05 · Optional</p>
               <h2 id="monthlyTitle">Monthly schedule</h2>
               <p className="helper">
-                Blank uses your SIP. Enter 0 to skip a month.
+                Blank uses your SIP. 0 skips a month.
               </p>
             </div>
             <label>
@@ -534,7 +534,7 @@ export const CustomPage = memo(function CustomPage() {
               Download schedule CSV
             </button>
             <span className="helper">
-              Download the HTML report to resume later.
+              Download to resume later.
             </span>
           </div>
         </section>
@@ -816,70 +816,70 @@ export const CustomPage = memo(function CustomPage() {
               </div>
             </details>
           </section>
-          <details className="card methods">
-            <summary>How we calculate results and save your plan</summary>
-            <p>
-              <strong>Investment growth.</strong> Each asset grows at the
-              monthly rate equivalent to the annual return you entered. Deposits
-              go in at month-end and start earning returns the following month.
-              Changing one month’s SIP leaves the yearly increase schedule
-              unchanged.
-            </p>
-            <p>
-              <strong>Payment order.</strong> After adding returns and deposits,
-              the planner applies loan interest, monthly payments, extra loan
-              payments and then one-time expenses. It assumes you can cover any
-              payments marked as coming from income. Enter a monthly investment
-              you can afford after those payments.
-            </p>
-            <p>
-              <strong>Withdrawals.</strong> The planner uses the SIP account
-              first, then other accounts in the order listed. Protected assets in saved plans still count toward your goal
-              but stay invested. An unpaid expense appears as a shortfall and does not
-              create a loan.
-            </p>
-            <p>
-              <strong>Loans.</strong> Monthly interest is the annual rate
-              divided by 12. Extra payments can shorten the loan term while
-              keeping the regular payment the same. Payments stop at the amount
-              owed. Any excess stays outside the plan. Unpaid loan balances
-              continue to accrue interest.
-            </p>
-            <p>
-              <strong>Annual investment return (XIRR).</strong> This rate
-              accounts for when money enters and leaves your investments. It
-              uses the opening value just before the first month, month-end
-              deposits and withdrawals, and the closing asset value. It excludes
-              debt and payments from income. It uses the{" "}
-              <a
-                href="https://support.microsoft.com/en-us/excel/functions/xirr-function"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                actual number of days in each period and a 365-day year
-              </a>
-              . If there is no single rate, the result shows “Not available”.
-            </p>
-            <p>
-              <strong>Gains and inflation.</strong> Investment gain equals
-              closing assets plus withdrawals, minus opening assets and
-              deposits. Total return compares that gain with the amount
-              invested. Inflation-adjusted figures express each amount in the
-              starting month’s prices.
-            </p>
-            <p>
-              <strong>Saving your plan.</strong> Keep a private copy of the HTML
-              report. Import it to restore the saved inputs and recalculate
-              results. If you update your balances, move the start month to
-              match them. Entries outside the selected dates stay in your
-              history but do not affect the projection.
-            </p>
-            <p>
-              These estimates assume fixed rates and exclude taxes, fees and
-              penalties. Actual results can differ.
-            </p>
-          </details>
         </div>
+        <details className="card methods">
+          <summary>How we calculate results and save your plan</summary>
+          <p>
+            <strong>Investment growth.</strong> Each asset grows at the
+            monthly rate equivalent to the annual return you entered. Deposits
+            go in at month-end and start earning returns the following month.
+            Changing one month’s SIP leaves the yearly increase schedule
+            unchanged.
+          </p>
+          <p>
+            <strong>Payment order.</strong> After adding returns and deposits,
+            the planner applies loan interest, monthly payments, extra loan
+            payments and then one-time expenses. It assumes you can cover any
+            payments marked as coming from income. Enter a monthly investment
+            you can afford after those payments.
+          </p>
+          <p>
+            <strong>Withdrawals.</strong> The planner uses the SIP account
+            first, then other accounts in the order listed. Protected assets in saved plans still count toward your goal
+            but stay invested. An unpaid expense appears as a shortfall and does not
+            create a loan.
+          </p>
+          <p>
+            <strong>Loans.</strong> Monthly interest is the annual rate
+            divided by 12. Extra payments can shorten the loan term while
+            keeping the regular payment the same. Payments stop at the amount
+            owed. Any excess stays outside the plan. Unpaid loan balances
+            continue to accrue interest.
+          </p>
+          <p>
+            <strong>Annual investment return (XIRR).</strong> This rate
+            accounts for when money enters and leaves your investments. It
+            uses the opening value just before the first month, month-end
+            deposits and withdrawals, and the closing asset value. It excludes
+            debt and payments from income. It uses the{" "}
+            <a
+              href="https://support.microsoft.com/en-us/excel/functions/xirr-function"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              actual number of days in each period and a 365-day year
+            </a>
+            . If there is no single rate, the result shows “Not available”.
+          </p>
+          <p>
+            <strong>Gains and inflation.</strong> Investment gain equals
+            closing assets plus withdrawals, minus opening assets and
+            deposits. Total return compares that gain with the amount
+            invested. Inflation-adjusted figures express each amount in the
+            starting month’s prices.
+          </p>
+          <p>
+            <strong>Saving your plan.</strong> Keep a private copy of the HTML
+            report. Import it to restore the saved inputs and recalculate
+            results. If you update your balances, move the start month to
+            match them. Entries outside the selected dates stay in your
+            history but do not affect the projection.
+          </p>
+          <p>
+            These estimates assume fixed rates and exclude taxes, fees and
+            penalties. Actual results can differ.
+          </p>
+        </details>
         <div className="goal-actions">
           <button
             type="button"

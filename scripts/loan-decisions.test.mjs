@@ -15,6 +15,31 @@ import {
   decisionScenario,
 } from "../src/loans/decisions.ts";
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
+test("calculated EMIs settle exactly, while real shortfalls and custom EMIs remain", () => {
+  const p = plan();
+  p.loans[0] = {
+    ...p.loans[0],
+    balance: 3000000,
+    months: 240,
+    rate: 9,
+    emi: 0,
+  };
+  p.repaymentBudget = 30000;
+  p.horizon = 240;
+  assert.equal(simulate(p, "invest").debtFree, 240);
+  p.loans[0].emi = 26000;
+  assert.ok(simulate(p, "invest").debt > 100000);
+  p.loans[0].emi = 0;
+  p.repaymentBudget = 25000;
+  const underfunded = simulate(p, "invest");
+  assert.ok(underfunded.fundingGap > 0);
+  assert.ok(underfunded.debt > 100000);
+  p.repaymentBudget = 30000;
+  p.infusion = 800000;
+  const ahead = simulate(p, "avalanche");
+  assert.ok(ahead.debtFree > 0 && ahead.debtFree < 240);
+  near(loanTotal(ahead), 3000000 + ahead.interest);
+});
 test("income, upfront payment and fees reconcile from day zero", () => {
   const p = {
     ...plan(),

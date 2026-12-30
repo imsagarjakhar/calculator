@@ -27,15 +27,10 @@ export function GuidesPage() {
     rate6 = debtExample(6);
   return (
     <main className="planner-page worked-guides">
-      <PlannerNavigation current="Worked examples" showCurrency />
+      <PlannerNavigation current="Worked examples" />
       <header className="worked-guide-hero page-banner">
         <div>
-          <p className="worked-kicker">THE NUMBERS, EXPLAINED</p>
           <h1>Five money questions. Worked through.</h1>
-          <p>
-            See what goes in, what comes out, and what a calculator result can
-            actually tell you.
-          </p>
         </div>
         <BannerArt kind="notes" />
       </header>
@@ -60,10 +55,8 @@ export function GuidesPage() {
         </label>
       </div>
       <p className="worked-note">
-        All amounts are invented illustrations in your selected currency, not
-        currency conversions or product recommendations. The examples explain
-        arithmetic; they do not establish a suitable return, withdrawal rate or
-        investment for you.
+        Fictional examples in your selected currency. No conversion or
+        investment advice.
       </p>
       <nav className="worked-guide-index" aria-label="Worked examples">
         {guideChapters.map((chapter, i) => (
@@ -78,10 +71,8 @@ export function GuidesPage() {
         <p className="worked-kicker">01 / SALARY & BILLS</p>
         <h2>What is really left from my salary?</h2>
         <p>
-          A salary total does not say how much you can invest. Start with money
-          that reaches your account, then make room for commitments that are
-          monthly and those that arrive later. A yearly insurance bill still
-          needs funding during the months when no payment is due.
+          Start with take-home pay. Include monthly expenses and a reserve for
+          annual bills.
         </p>
         <dl className="worked-ledger">
           {[
@@ -102,25 +93,23 @@ export function GuidesPage() {
             <dd>{money(10000)} / month</dd>
           </div>
         </dl>
-        <h3>Why the bill reserve matters</h3>
-        <p>
-          An annual bill of {money(12000)} due in twelve months needs{" "}
-          {money(1000)} set aside per month if nothing has been saved. If it is
-          due in three months and you already have {money(6000)}, the remaining{" "}
-          {money(6000)} needs {money(2000)} each month. That temporarily reduces
-          this example’s spare amount to {money(9000)}.
-        </p>
-        <p>
-          When you pay the bill from its accumulated reserve, do not also treat
-          the full payment as a new monthly expense funded from the same salary.
-          Likewise, an EMI already entered among bills should not be deducted
-          again when deciding how much money remains.
-        </p>
+        <details className="worked-math">
+          <summary>Why the bill reserve matters</summary>
+          <p>
+            An annual bill of {money(12000)} due in twelve months needs{" "}
+            {money(1000)} set aside per month if nothing has been saved. If it
+            is due in three months and you already have {money(6000)}, the
+            remaining {money(6000)} needs {money(2000)} each month. That
+            temporarily reduces this example’s spare amount to {money(9000)}.
+          </p>
+          <p>
+            Count each bill and EMI once. Paying from a reserve doesn’t reduce
+            that month’s salary again.
+          </p>
+        </details>
         <aside className="worked-takeaway">
-          <strong>Check before acting</strong>Compare the plan with actual bank
-          transactions. Variable income, an upcoming move or family costs can
-          make a fixed percentage budget unrealistic. Money reserved for bills
-          is not spare investment money.
+          Check actual spending and upcoming bills before committing the balance
+          to a monthly investment.
         </aside>
         <a className="worked-tool-link" href={plannerHref("salary-budget")}>
           Build this in the salary planner →
@@ -168,23 +157,26 @@ export function GuidesPage() {
           </span>
           <span>Growth</span>
         </div>
-        <h3>The timing behind the number</h3>
-        <p>
-          This illustration follows the SIP planner’s convention: a 12% nominal
-          annual input is divided by twelve, giving 1% monthly growth. Each
-          month, the previous balance grows first and then the new deposit
-          arrives. The last deposit therefore earns no return before this
-          example ends. Twelve months of 1% growth imply about 12.68% effective
-          annual growth; this is not a 12% effective annual-return model.
-        </p>
-        <p>
-          The distinction matters when checking another calculator. A
-          beginning-of-month contribution gets one additional month of growth.
-          Changing contribution timing or replacing the nominal rate with an
-          effective annual rate changes the answer even when both screens say
-          “12%”. Our <a href={plannerHref("methodology")}>methodology</a>{" "}
-          explains these conventions.
-        </p>
+        <details className="worked-math">
+          <summary>Contribution timing</summary>
+          <p>
+            This illustration follows the SIP planner’s convention: a 12%
+            nominal annual input is divided by twelve, giving 1% monthly growth.
+            Each month, the previous balance grows first and then the new
+            deposit arrives. The last deposit therefore earns no return before
+            this example ends. Twelve months of 1% growth imply about 12.68%
+            effective annual growth; this is not a 12% effective annual-return
+            model.
+          </p>
+          <p>
+            The distinction matters when checking another calculator. A
+            beginning-of-month contribution gets one additional month of growth.
+            Changing contribution timing or replacing the nominal rate with an
+            effective annual rate changes the answer even when both screens say
+            “12%”. Our <a href={plannerHref("methodology")}>methodology</a>{" "}
+            explains these conventions.
+          </p>
+        </details>
         <div className="worked-table-wrap">
           <table>
             <caption>Same deposits and dates; different assumptions</caption>
@@ -211,10 +203,8 @@ export function GuidesPage() {
           balance, not subtracted as a fixed amount from each investment return.
         </p>
         <aside className="worked-takeaway">
-          <strong>What this cannot tell you</strong>A smooth curve cannot
-          predict market losses, missed deposits or whether an investment is
-          appropriate. Try a lower return and a shorter investing period before
-          treating the result as a goal you can fund.
+          Try a lower return and fewer deposits to see how a setback affects the
+          target.
         </aside>
         <a className="worked-tool-link" href={plannerHref("growth")}>
           Explore deposits and step-ups in the SIP planner →
@@ -322,29 +312,29 @@ export function GuidesPage() {
             </tbody>
           </table>
         </div>
-        <h3>Where a misleading comparison goes wrong</h3>
-        <p>
-          Interest avoided is a reduction in borrowing cost. It is not
-          automatically a profit over investing. A comparison that keeps unused
-          money as zero-return cash answers a different question. Comparing a
-          fully invested ten-year path with a five-year payoff balance is also
-          unfair unless both paths continue to the same end date.
-        </p>
-        <p>
-          For this illustration, 12% becomes 11.44% effective annual growth
-          after the entered fee. Tax on gains can reduce the investment result
-          further; prepayment charges can reduce the benefit of early repayment.
-          Changing these inputs can reverse which path ends with more projected
-          wealth. The loan planner includes both investment opportunity cost and
-          interest payments, so interest savings must not be added again to the
-          final wealth.
-        </p>
+        <details className="worked-math">
+          <summary>How to avoid double counting</summary>
+          <p>
+            Interest avoided is a reduction in borrowing cost. It is not
+            automatically a profit over investing. A comparison that keeps
+            unused money as zero-return cash answers a different question.
+            Comparing a fully invested ten-year path with a five-year payoff
+            balance is also unfair unless both paths continue to the same end
+            date.
+          </p>
+          <p>
+            For this illustration, 12% becomes 11.44% effective annual growth
+            after the entered fee. Tax on gains can reduce the investment result
+            further; prepayment charges can reduce the benefit of early
+            repayment. Changing these inputs can reverse which path ends with
+            more projected wealth. The loan planner includes both investment
+            opportunity cost and interest payments, so interest savings must not
+            be added again to the final wealth.
+          </p>
+        </details>
         <aside className="worked-takeaway">
-          <strong>A projection is not a recommendation</strong>Investment
-          returns are uncertain; a fixed loan’s interest terms are contractual
-          assumptions. Liquidity, job stability, lender restrictions and tax
-          eligibility still need checking. Neither this example nor a higher
-          chart line establishes the right choice for a household.
+          Investment returns vary. Check your loan terms, cash needs and tax
+          eligibility before choosing.
         </aside>
         <a className="worked-tool-link" href={plannerHref("loan-payoff")}>
           Compare your own loan schedules →
@@ -390,21 +380,20 @@ export function GuidesPage() {
           income yield the property’s complete return would leave those factors
           out.
         </p>
-        <h3>What changes if you sell?</h3>
-        <p>
-          The sale path deducts entered transaction costs and sale taxes,
-          settles a linked loan first, then applies proceeds to other eligible
-          debt and invests the remainder. That asset no longer contributes its
-          market value or its future earnings. Income already included in the
-          monthly budget must be removed when the asset is sold, rather than
-          left as a fictional continuing payment.
-        </p>
+        <details className="worked-math">
+          <summary>What changes if you sell?</summary>
+          <p>
+            The sale path deducts entered transaction costs and sale taxes,
+            settles a linked loan first, then applies proceeds to other eligible
+            debt and invests the remainder. That asset no longer contributes its
+            market value or its future earnings. Income already included in the
+            monthly budget must be removed when the asset is sold, rather than
+            left as a fictional continuing payment.
+          </p>
+        </details>
         <aside className="worked-takeaway">
-          <strong>Check the whole household picture</strong>A home you occupy
-          may require replacement rent after sale. An illiquid asset may not
-          sell at the entered valuation or date. Model replacement costs and a
-          lower sale price; do not compare gross rent alone with a loan interest
-          percentage.
+          Include selling costs and replacement rent. Test a lower sale price if
+          the asset may be hard to sell.
         </aside>
         <a className="worked-tool-link" href={plannerHref("loan-payoff")}>
           Explore keeping an asset versus a sale →
@@ -431,48 +420,48 @@ export function GuidesPage() {
           {money((300000 * 1.06 ** 10) / 0.03)}. Do not compare a future-money
           portfolio with an income target still expressed in today’s prices.
         </p>
-        <h3>Why a constant return can hide risk</h3>
-        <p>
-          Here is a deliberately simple two-year illustration, separate from the
-          monthly planners. Start with {money(100000)} and withdraw{" "}
-          {money(10000)} at the beginning of each year. The two paths have the
-          same returns in a different order, and no fees, tax or inflation.
-        </p>
-        <div className="worked-table-wrap">
-          <table>
-            <caption>Same returns, different order during withdrawals</caption>
-            <thead>
-              <tr>
-                <th>Annual return order</th>
-                <th>Balance after two withdrawals and returns</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>+20%, then −20%</th>
-                <td>{money(sequenceExample([20, -20]))}</td>
-              </tr>
-              <tr>
-                <th>−20%, then +20%</th>
-                <td>{money(sequenceExample([-20, 20]))}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Without withdrawals, either return order would leave {money(96000)}.
-          With withdrawals, the early loss leaves less capital available for the
-          rebound. A calculator using one smooth return cannot reproduce every
-          market path. This is one reason a withdrawal percentage alone is not a
-          guarantee.
-        </p>
+        <details className="worked-math">
+          <summary>Why a constant return can hide risk</summary>
+          <p>
+            Here is a deliberately simple two-year illustration, separate from
+            the monthly planners. Start with {money(100000)} and withdraw{" "}
+            {money(10000)} at the beginning of each year. The two paths have the
+            same returns in a different order, and no fees, tax or inflation.
+          </p>
+          <div className="worked-table-wrap">
+            <table>
+              <caption>
+                Same returns, different order during withdrawals
+              </caption>
+              <thead>
+                <tr>
+                  <th>Annual return order</th>
+                  <th>Balance after two withdrawals and returns</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>+20%, then −20%</th>
+                  <td>{money(sequenceExample([20, -20]))}</td>
+                </tr>
+                <tr>
+                  <th>−20%, then +20%</th>
+                  <td>{money(sequenceExample([-20, 20]))}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Without withdrawals, either return order would leave {money(96000)}.
+            With withdrawals, the early loss leaves less capital available for
+            the rebound. A calculator using one smooth return cannot reproduce
+            every market path. This is one reason a withdrawal percentage alone
+            is not a guarantee.
+          </p>
+        </details>
         <aside className="worked-takeaway">
-          <strong>Use the tools for different questions</strong>The freedom
-          planner explores when contributions may support an income goal. The
-          survival planner explores withdrawals from an existing corpus. The
-          bucket planner explores reserves and refills. Review longevity,
-          expenses, inflation and a difficult early-return period, rather than
-          treating their outputs as identical promises.
+          Use Freedom for an income goal, Survival for withdrawals, and Buckets
+          for cash reserves. Allow for inflation and early losses.
         </aside>
         <a className="worked-tool-link" href={plannerHref("freedom")}>
           Estimate a freedom goal →
@@ -495,22 +484,16 @@ export function GuidesPage() {
       <section className="worked-editorial">
         <h2>How these examples are maintained</h2>
         <p>
-          Published by {publisher.name}. These are original worked illustrations
-          prepared with AI assistance and checked against explicit formulas and
-          this site’s calculation code. We do not claim an independent
-          financial-adviser review, professional credentials or lender-verified
-          results. The check date records this content revision, not an
-          automatic freshness label.
+          {publisher.name} prepared these examples with AI assistance and
+          checked them against the formulas and calculator code. We do not claim
+          an independent financial review or lender verification.
         </p>
         <p>
-          Found an error? Send the section name, currency and an invented
-          example to{" "}
+          Report errors to{" "}
           <a href={`mailto:${publisher.contactEmail}`}>
             {publisher.contactEmail}
-          </a>
-          . Do not send bank statements or private financial reports. Material
-          corrections should identify what changed and update the affected
-          example and its check date.
+          </a>{" "}
+          with a fictional example. Leave out private financial information.
         </p>
         <a href={plannerHref("methodology")}>
           Calculation methods & limitations →

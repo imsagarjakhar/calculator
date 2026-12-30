@@ -42,6 +42,7 @@ export function MarketWidget({
             ? `${symbol ?? country.stock} stock price chart`
             : `${country.name} ${kind === "indices" ? "market indices" : "stock list"}`
         }
+        loading="lazy"
         src={source}
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         referrerPolicy="no-referrer"

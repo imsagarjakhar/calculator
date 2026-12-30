@@ -5,20 +5,20 @@ import { publisher } from "../content/publisher";
 
 export type TrustRoute = "about" | "privacy" | "methodology" | "contact";
 const titles = {
-  contact: "A question? A calculation to check?",
-  about: "Know the tools behind your plan.",
+  contact: "Contact us",
+  about: "About Financial AI Planner",
   privacy: "Your numbers. Your control.",
-  methodology: "Understand the estimate.",
+  methodology: "Calculation methods",
 };
 const intros = {
   contact:
-    "Contact Financial AI Planner about the tools, accessibility, privacy or a correction. Use sample numbers to protect your financial information.",
+    "Use sample numbers when reporting an issue.",
   about:
-    "Financial AI Planner helps you explore budgets, investing, loans and retirement before making a decision.",
+    "Plan your budget, loans, investments and retirement.",
   privacy:
-    "Calculator entries are processed in your browser. This policy explains browser storage, reports, public content and advertising.",
+    "How we handle browser storage, reports, public content and advertising.",
   methodology:
-    "A useful projection makes its assumptions visible. Here is how to read our models, compare scenarios and check the limits.",
+    "Assumptions, formulas and limitations.",
 };
 function Contact() {
   return publisher.contactEmail ? (
@@ -141,6 +141,7 @@ export function TrustPage({ page }: { page: TrustRoute }) {
                 professional finance credentials, or an independent expert
                 review.
               </p>
+              <details><summary>Editorial process &amp; corrections</summary>
               <p>
                 Educational copy and software are developed with AI assistance.
                 Worked examples are original, use invented amounts, state their
@@ -164,6 +165,7 @@ export function TrustPage({ page }: { page: TrustRoute }) {
                 the article link, slider setting and expected result through
                 the <a href={plannerHref("contact")}>corrections page</a>.
               </p>
+              </details>
               <a href={plannerHref("guides")}>
                 Read the worked examples and their check date →
               </a>
@@ -171,10 +173,7 @@ export function TrustPage({ page }: { page: TrustRoute }) {
             <section>
               <h2>Built for understanding</h2>
               <p>
-                Start with what you earn, own, owe or want to spend. Compare a
-                few realistic assumptions, inspect the chart and monthly
-                schedule, then keep a report. Use the tools without a visitor
-                account.
+                Compare scenarios and download a report without an account.
               </p>
             </section>
             <div className="trust-cards">
@@ -249,7 +248,7 @@ export function TrustPage({ page }: { page: TrustRoute }) {
         )}
         {page === "privacy" && (
           <>
-            <p className="trust-date">Policy updated: 1 November 2026</p>
+            <p className="trust-date">Policy updated: 29 December 2026</p>
             <section>
               <h2>Calculator entries &amp; reports</h2>
               <p>
@@ -264,10 +263,16 @@ export function TrustPage({ page }: { page: TrustRoute }) {
               <summary>What stays in this browser?</summary>
               <p>
                 We use browser local storage for currency preferences and saved
-                planner values. The salary planner opens at zero on each visit
-                and restores inputs only when you import a report. The loan
-                planner uses the repayment amount you enter; it does not import
-                your salary budget.
+                planner values. The salary planner does not store your budget
+                unless you switch on “Save on this device”, which is off by
+                default. When on, your budget is kept in this browser and reopens
+                on your next visit; anyone using this browser can see it. Reset
+                and importing a report replace the saved copy. Switching it off
+                or choosing “Delete saved budget” removes it. An earlier version
+                of this site kept a budget copy without reopening it; opening the
+                salary planner now removes that old copy. The loan planner uses
+                the repayment amount you enter; it does not import your salary
+                budget.
               </p>
               <p>
                 Other planners may restore their saved browser copy. Browser

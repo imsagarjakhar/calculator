@@ -102,10 +102,11 @@ test("converter is discoverable through the header, directory and footer", async
   await expect(
     page.locator(".home-header").getByRole("link", { name: "Convert currency" }),
   ).toHaveAttribute("href", base + "currency-converter/");
+  await page.goto(base + "all-calculators/");
   await expect(
     page
-      .locator(".tool-directory")
-      .getByRole("link", { name: /Currency converter/ }),
+      .locator(".studio-directory-list")
+      .getByRole("link", { name: /Currency converter/i }),
   ).toHaveAttribute("href", base + "currency-converter/");
   await page.locator(".site-footer summary").click();
   await expect(

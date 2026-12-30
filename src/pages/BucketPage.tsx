@@ -12,7 +12,7 @@ export const BucketPage = memo(function BucketPage() {
         <PlannerHeader kind="bucket" />
         <div className="bucket-workspace">
           <section className="card setup-card" aria-labelledby="setupTitle">
-            <h2 id="setupTitle">Your retirement plan</h2>
+            <h2 id="setupTitle">Retirement inputs</h2>
             <form id="bucketForm" noValidate>
               <div className="fields">
                 <label htmlFor="b-age">
@@ -167,11 +167,10 @@ export const BucketPage = memo(function BucketPage() {
                 </details>
               </details>
               <button className="primary calculate-button" type="submit">
-                Build my bucket plan <span aria-hidden="true">↗</span>
+                Update plan <span aria-hidden="true">↗</span>
               </button>
               <p className="helper">
-                Saved in this browser. Changing currency does not convert
-                amounts.
+                Currency changes labels only.
               </p>
             </form>
             <p id="bucketError" className="error" role="alert"></p>
@@ -182,7 +181,7 @@ export const BucketPage = memo(function BucketPage() {
           >
             <div className="allocation-heading">
               <div>
-                <h2 id="allocationTitle">Your buckets through time</h2>
+                <h2 id="allocationTitle">Bucket balances</h2>
               </div>
               <span className="pill">5-year spending buffer</span>
             </div>

@@ -149,8 +149,12 @@ export function PlannerMenu({
   const nav = (
     <nav className="site-menu" aria-label="Main navigation" key={locationKey}>
       {sections.map(({ title, items }) => (
-        <div className="menu-section" key={title}>
-          <span>{title}</span>
+        <div
+          className="menu-section"
+          role="group"
+          aria-label={title}
+          key={title}
+        >
           {items.map((item) =>
             "children" in item ? (
               <details
@@ -198,45 +202,27 @@ export function PlannerMenu({
       {nav}
     </dialog>
   ) : (
-    <div className="journey-bottom">{nav}</div>
-  );
-}
-
-const shortcuts = [
-  ["Investment Planner", "growth", "growth", "growth-choice"],
-  ["Salary Plan", "salary-budget", "salary", ""],
-  ["Loan payoff planner", "loan-payoff", "loan", ""],
-  ["Goal Planning", "custom-plan", "monthly", "custom-choice"],
-] as const;
-export function PopularTools() {
-  return (
-    <section id="explore" aria-labelledby="explore-title">
-      <div className="tools-heading">
-        <h2 id="explore-title">Popular tools</h2>
-        <a
-          className="home-guide-link"
-          href={plannerHref("learn") + "#financial-planning"}
-          title="Financial planning in 6 steps, including a 50/30/20 budget example"
+    <div className="journey-bottom">
+      <a
+        className="dashboard-link"
+        href={plannerHref("home")}
+        aria-current={locationKey === plannerHref("home") ? "page" : undefined}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <Icon name="learn" />
-          6-step planning guide
-          <span aria-hidden="true">↗</span>
-        </a>
-      </div>
-      <div id="planners">
-        {shortcuts.map(([title, route, icon, cls]) => (
-          <a
-            key={route}
-            aria-label={title}
-            className={cls}
-            href={plannerHref(route)}
-            data-screen={route === "growth" ? route : undefined}
-          >
-            <Icon name={icon} />
-            {title}
-          </a>
-        ))}
-      </div>
-    </section>
+          <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+        </svg>
+        Dashboard
+      </a>
+      {nav}
+    </div>
   );
 }

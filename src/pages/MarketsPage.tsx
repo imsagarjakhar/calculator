@@ -46,11 +46,7 @@ function MarketsContent() {
       />
       <header className="markets-hero page-banner">
         <div>
-          <p className="markets-kicker">A wider view of your money.</p>
-          <h1>
-            The world’s markets. One place to explore.
-          </h1>
-          <p>Explore indices, stock prices and the bigger picture over time.</p>
+          <h1>Global markets</h1>
         </div>
         <div className="markets-globe" aria-hidden="true">
           <svg viewBox="0 0 180 180">
@@ -101,7 +97,7 @@ function MarketsContent() {
         </label>
         <div className="market-delay">
           <span>Exchange data · may be delayed</span>
-          <p>Check the timestamp and market status shown by TradingView.</p>
+          <p>Check TradingView for quote times.</p>
         </div>
         <button type="button" onClick={() => setRevision((value) => value + 1)}>
           Reload market data ↻
@@ -141,7 +137,6 @@ function MarketsContent() {
           >
             <div className="market-section-heading">
               <div>
-                <p className="markets-kicker">01 / The big picture</p>
                 <h2 id="market-indices-title">{country.name}: major indices</h2>
               </div>
               <span>{country.indices.map(([name]) => name).join(" · ")}</span>
@@ -165,8 +160,7 @@ function MarketsContent() {
               </p>
             )}
             <p className="market-help">
-              Choose an index and a time range inside the chart. Index values
-              are points, not amounts to invest.
+              Index values are in points.
               {code === "us" &&
                 " The Nasdaq 100 chart uses daily FRED observations, not intraday quotes."}
             </p>
@@ -177,7 +171,6 @@ function MarketsContent() {
           >
             <div className="market-section-heading">
               <div>
-                <p className="markets-kicker">02 / Explore companies</p>
                 <h2 id="market-stocks-title">Stocks in {country.name}</h2>
               </div>
               <div
@@ -202,9 +195,7 @@ function MarketsContent() {
               </div>
             </div>
             <p className="market-help">
-              Search and sort in the table. Use Performance for the historical
-              changes offered by this market. On a phone, scroll the table
-              sideways for more columns.
+              Scroll sideways for more columns.
               {code === "in" &&
                 " NSE stocks are excluded by the provider; this list uses available Indian exchanges."}
               {code === "ae" &&
@@ -222,13 +213,11 @@ function MarketsContent() {
           >
             <div className="market-section-heading">
               <div>
-                <p className="markets-kicker">03 / Follow the journey</p>
                 <h2 id="market-chart-title">A day. A year. Five years.</h2>
               </div>
             </div>
             <p className="market-help">
-              Click the stock name or symbol at the top of the chart to search.
-              Choose time ranges inside the chart.
+              Select the symbol to change stocks.
             </p>
             <IndianMarketHelp
               selectSymbol={selectSymbol}

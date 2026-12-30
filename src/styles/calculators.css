@@ -356,3 +356,16 @@ body {
     border: 0;
   }
 }
+@media print {
+  .ledger-schedule h2::before {content: "Schedule"}
+  .ledger-schedule .ledger-section-title button {display: none}
+}
+@media screen {
+  .ledger .ledger-table[data-expanded=false]{display:none}
+  .ledger .ledger-schedule .ledger-section-title h2 button{
+    background:transparent;border:none;box-shadow:none;color:var(--studio-ink);font:600 17px var(--font-ui);padding:6px 0;white-space:normal;text-align:left
+  }
+  .ledger-schedule .ledger-section-title h2 button span{color:var(--lime)}
+  .ledger .tool-notes summary{cursor:pointer;color:var(--studio-muted);font:500 14px var(--font-ui);margin-top:5px}
+  .ledger .tool-notes p{font:400 15px/1.5 var(--font-ui);margin:8px 0 0;max-width:68ch}
+}

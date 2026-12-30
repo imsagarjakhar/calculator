@@ -1,3 +1,5 @@
+import { PlainResult } from "../components/PlainResult";
+import { plannerHref } from "../runtime/routes";
 import { memo, useState, type ReactNode } from "react";
 import { PlannerHeader } from "../components/PlannerHeader";
 import { usePlanner } from "../runtime/usePlanner";
@@ -107,7 +109,7 @@ export const FreedomPage = memo(function FreedomPage() {
 
         <div className="freedom-layout">
           <section className="card">
-            <h2>Your starting point</h2>
+            <h2>Starting balance & income</h2>
             <form id="freedomForm" noValidate>
               <div className="fields">
                 <label htmlFor="f-age">
@@ -336,8 +338,7 @@ export const FreedomPage = memo(function FreedomPage() {
               <details className="freedom-assumptions">
                 <summary>Budget &amp; cushion</summary>
                 <p className="helper">
-                  Check whether today’s income covers your investment. Future
-                  salary is not forecast; you must fund the planned step-ups.
+                  Check today’s income. Future SIP increases must come from your budget.
                 </p>
                 <div className="fields">
                   <label htmlFor="f-salary">
@@ -385,7 +386,7 @@ export const FreedomPage = memo(function FreedomPage() {
                   </label>
                 </div>
                 <p className="helper">
-                  The default projection runs through age 100. All enabled life
+                  Projects to age 100 by default. Enabled life
                   events count toward your target.
                 </p>
               </details>
@@ -399,7 +400,7 @@ export const FreedomPage = memo(function FreedomPage() {
               aria-labelledby="freedomResultTitle"
             >
               <div className="fund-top">
-                <h2 id="freedomResultTitle">Financial freedom estimate</h2>
+                <h2 id="freedomResultTitle">Retirement estimate</h2>
                 <button
                   type="button"
                   id="explainFreedom"
@@ -409,6 +410,14 @@ export const FreedomPage = memo(function FreedomPage() {
                   Details ↗
                 </button>
               </div>
+              <PlainResult id="freedomPlain">
+                <a id="freedomNextLasts" href={plannerHref("survival")} hidden>
+                  Check savings lifespan →
+                </a>
+                <a id="freedomNextGrow" href={plannerHref("growth")} hidden>
+                  Next step: try a monthly investment →
+                </a>
+              </PlainResult>
               <div id="freedomOutput" aria-live="polite"></div>
               <dialog id="retirementCost" aria-labelledby="breakdownHeading">
                 <div className="fund-top">
@@ -558,8 +567,8 @@ export const FreedomPage = memo(function FreedomPage() {
           <p>
             In percentage mode, we find the first month when your investments
             can cover the next month’s inflation-adjusted expenses at your
-            annual withdrawal rate. We reserve future costs and your extra
-            cushion first. Contributions stop at that point. Withdrawals start
+            annual withdrawal rate. The default is 3%, adjustable from 2–6%.
+            We reserve future costs and your extra cushion first. Contributions stop at that point. Withdrawals start
             the next month and rise with inflation. Check the schedule for later
             shortfalls.
           </p>

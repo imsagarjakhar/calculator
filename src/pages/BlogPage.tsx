@@ -269,9 +269,6 @@ export function BlogPage({ route }: { route: Article | "blog" }) {
       />
       <div className="case-reader">
         <article>
-          <p className="worked-kicker">
-            PERSONAL FINANCE / {Story ? "CASE STUDY" : "BLOG"}
-          </p>
           <h1>{searchPages[route].name}</h1>
           {Story && route !== "blog" ? (
             <>
@@ -299,15 +296,11 @@ export function BlogPage({ route }: { route: Article | "blog" }) {
           ) : (
             <>
               <p>
-                Which month breaks a plan that looks balanced on paper? Follow
-                three fictional households through a renewal, a move and
-                retirement. Change one assumption in each story to see when the
-                decision changes.
+                Compare three household budgets. Change one assumption in each case.
               </p>
               <p className="byline">
                 Published by <a href={plannerHref("about")}>{publisher.name}</a>
-                . Examples use Indian rupees and show rounded results. They are
-                educational illustrations, not personal financial advice.
+                . Fictional examples in rupees, rounded for clarity.
               </p>
             </>
           )}
@@ -323,7 +316,7 @@ export function BlogPage({ route }: { route: Article | "blog" }) {
             ))}
         </nav>
         <p>
-          <a href={plannerHref("home") + "#vlogs"}>Open the blog reader</a> ·{" "}
+          <a href={plannerHref("home") + "#vlogs"}>Blog reader</a> ·{" "}
           <a href={plannerHref("guides")}>More worked examples</a>
         </p>
       </div>

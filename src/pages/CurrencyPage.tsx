@@ -100,15 +100,13 @@ export function CurrencyPage() {
       <PlannerNavigation current="Currency converter" />
       <header className="currency-hero page-banner">
         <div>
-          <p className="currency-eyebrow">Across borders. In perspective.</p>
-          <h1>A different currency. A clear comparison.</h1>
-          <p>Convert money using the latest published reference rates.</p>
+          <h1>Currency converter</h1>
         </div>
         <BannerArt kind="exchange" />
       </header>
       <section className="currency-card" aria-label="Currency converter">
         <div className="currency-card-top">
-          <h2>Currency converter</h2>
+          <h2>Exchange rate</h2>
           <span className="currency-badge">Daily reference rates</span>
         </div>
         <label className="currency-amount">
@@ -190,7 +188,7 @@ export function CurrencyPage() {
             <a href="https://frankfurter.dev/" target="_blank" rel="noreferrer">
               Frankfurter ↗
             </a>{" "}
-            · No account needed
+
           </p>
           <button
             type="button"
@@ -201,8 +199,7 @@ export function CurrencyPage() {
           </button>
         </div>
         <p className="currency-note">
-          Reference rates update daily, not tick by tick. Banks and transfer
-          services may use different rates and charge fees.
+          Bank rates and transfer fees may differ.
         </p>
       </section>
       <section

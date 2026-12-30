@@ -61,11 +61,7 @@ export const SurvivalPage = memo(function SurvivalPage({active=true}:{active?:bo
         <PlannerHeader active={active} kind="survival" />
         <div className="layout">
           <section className="panel">
-            <div className="eyebrow">01 / YOUR STARTING POINT</div>
-            <h2 style={{ marginTop: "8px" }}>Set your survival plan</h2>
-            <p className="helper">
-              SWP = the monthly amount you withdraw from savings.
-            </p>
+            <h2 style={{ marginTop: "8px" }}>Monthly withdrawals</h2>
             <p id="survivalStartStatus" className="helper"></p>
             <form id="survivalForm" noValidate>
               <div className="controls">
@@ -106,8 +102,7 @@ export const SurvivalPage = memo(function SurvivalPage({active=true}:{active?:bo
               </div>
             </form>
             <p className="helper">
-              Spending rises with inflation yearly. Enter a return after
-              expected taxes and costs.
+              Annual inflation raises spending. Use an after-tax, net return.
             </p>
           </section>
           <section
@@ -115,7 +110,7 @@ export const SurvivalPage = memo(function SurvivalPage({active=true}:{active?:bo
             aria-labelledby="survivalResultTitle"
           >
             <div className="result-top">
-              <h2 id="survivalResultTitle">Your corpus runway</h2>
+              <h2 id="survivalResultTitle">How long savings last</h2>
               <span className="badge">Daily spending model</span>
             </div>
             <div id="survivalOutput" aria-live="polite"></div>
@@ -128,12 +123,11 @@ export const SurvivalPage = memo(function SurvivalPage({active=true}:{active?:bo
         >
           <div className="section-top">
             <div>
-              <div className="eyebrow">02 / THE BIG PICTURE</div>
               <h2 id="survivalChartTitle" style={{ marginTop: "8px" }}>
-                Your corpus over time
+                Savings over time
               </h2>
             </div>
-            <span className="badge">Future money values</span>
+
           </div>
           <div id="survivalPlot"></div>
         </section>
@@ -144,9 +138,8 @@ export const SurvivalPage = memo(function SurvivalPage({active=true}:{active?:bo
           <div className="schedule-head">
             <div className="section-top">
               <div>
-                <div className="eyebrow">03 / FOLLOW THE NUMBERS</div>
                 <h2 id="survivalScheduleTitle" style={{ marginTop: "8px" }}>
-                  Year-by-year breakdown
+                  Annual schedule
                 </h2>
               </div>
               <button id="survivalExport" className="ghost" type="button">

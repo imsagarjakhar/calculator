@@ -1,7 +1,17 @@
-import { payment, loanTimelineMonths, type Loan } from "./model";
-import { originalLoanSchedule } from "./origination";
+import {
+  installment,
+  payment,
+  loanTimelineMonths,
+  type Loan,
+} from "./model.ts";
+import { originalLoanSchedule } from "./origination.ts";
 
-export type AmountPoint = { month: number; amount: number; invested?: number; balance?: number };
+export type AmountPoint = {
+  month: number;
+  amount: number;
+  invested?: number;
+  balance?: number;
+};
 
 export function loanPaymentTimeline(loan: Loan, comparisonMonth: string) {
   const original = loan.inputMode === "original";
@@ -17,16 +27,20 @@ export function loanPaymentTimeline(loan: Loan, comparisonMonth: string) {
     originalSchedule?.originalMonths ?? loanTimelineMonths(loan) ?? 600,
   );
   const emi = payment(loan);
+  const contract = original ? { ...loan, balance: principal, months } : loan;
   const points: AmountPoint[] = [{ month: 0, amount: 0, balance: principal }];
   let balance = principal,
     totalPaid = 0,
     totalInterest = 0;
   for (let month = 1; month <= months && balance > 1e-7; month++) {
-    const interest = (balance * loan.rate) / 1200;
-    const paid = Math.min(balance + interest, emi);
+    const {
+      interest,
+      required: paid,
+      closing,
+    } = installment(contract, balance, month);
     totalInterest += interest;
     totalPaid += paid;
-    balance = Math.max(0, balance + interest - paid);
+    balance = closing;
     if (balance < 1e-7) balance = 0;
     points.push({ month, amount: totalPaid, balance });
   }

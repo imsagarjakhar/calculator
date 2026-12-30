@@ -1,148 +1,127 @@
 const motifs = {
   budget: (
     <>
-      <path fill="#3f8068" d="M25 39 92 14l7 35H25z" />
-      <rect x="20" y="35" width="97" height="58" rx="10" fill="#a3dcac" />
-      <path
-        d="M27 44h80v40H27z"
-        stroke="#548e74"
-        strokeDasharray="4 4"
-        fill="none"
+      <path d="M7 19 37 7l4 12" fill="currentColor" fillOpacity=".32" />
+      <rect
+        x="5"
+        y="17"
+        width="44"
+        height="31"
+        rx="6"
+        fill="currentColor"
+        fillOpacity=".12"
       />
-      <rect x="83" y="51" width="41" height="24" rx="7" fill="#326959" />
-      <circle cx="94" cy="63" r="4" fill="#ffdf87" />
+      <path
+        d="M49 27H39a6 6 0 0 0 0 12h10q3 0 3-3v-6q0-3-3-3Z"
+        fill="var(--studio-surface)"
+      />
+      <path d="M39 33h1M13 24h12" />
     </>
   ),
   loan: (
     <>
-      <path fill="#fff6dc" d="M30 46 72 15l41 31v46H30z" />
       <path
-        stroke="#44856b"
-        strokeWidth="10"
-        strokeLinejoin="round"
-        d="M19 52 72 11l52 41"
-        fill="none"
+        d="M10 24 28 9l18 15v23H10Z"
+        fill="currentColor"
+        fillOpacity=".13"
       />
-      <path fill="#629a87" d="M46 61h18v31H46zm32-8h19v17H78z" />
+      <path d="M4 26 28 6l24 20M17 47V32h10v15" />
+      <circle cx="41" cy="38" r="12" fill="var(--studio-surface)" />
+      <path d="m36 43 10-10m-9 1v.5m8 7v.5" />
+    </>
+  ),
+  growth: (
+    <>
+      <circle cx="25" cy="30" r="21" fill="currentColor" fillOpacity=".11" />
+      <circle cx="25" cy="30" r="13" />
+      <circle cx="25" cy="30" r="4" fill="currentColor" />
+      <path
+        d="M25 30 47 8M36 19l1-8 9-8 1 6 6 1-9 9Z"
+        fill="var(--studio-surface)"
+      />
+    </>
+  ),
+  retirement: (
+    <>
+      <path
+        d="M12 33a16 16 0 1 1 32 0Z"
+        fill="currentColor"
+        fillOpacity=".19"
+      />
+      <path d="M3 33h50M10 40h36M18 47h20M28 5v6M9 12l4 5m30 0 4-5M3 24l4 2m42 0 4-2" />
     </>
   ),
   custom: (
     <>
-      <rect x="22" y="19" width="96" height="76" fill="#fff7dc" rx="10" />
-      <path d="M22 39V29Q22 19 32 19h76q10 0 10 10v10" fill="#549679" />
-      <path
-        stroke="#bcebb5"
-        strokeWidth="7"
-        strokeLinecap="round"
-        d="M44 12v14m50-14v14"
+      <rect
+        x="6"
+        y="10"
+        width="44"
+        height="39"
+        rx="6"
+        fill="currentColor"
+        fillOpacity=".1"
       />
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <rect
-          key={i}
-          x={36 + 22 * (i % 3)}
-          y={49 + 20 * Math.floor(i / 3)}
-          width="12"
-          height="11"
-          rx="2"
-          fill="#86b59e"
-        />
-      ))}
-    </>
-  ),
-  chart: (
-    <>
-      <path fill="#a4dbad" d="M25 90V64h20v26zm30 0V50h20v40zm30 0V32h20v58z" />
-      <path
-        stroke="#f9ce71"
-        strokeWidth="5"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="m21 49 32-22 15 3 28-19m-15 0h15v15"
-      />
+      <path d="M16 5v10m24-10v10M6 21h44M18 34l7 6 13-13" />
     </>
   ),
   calculator: (
     <>
-      <rect x="33" y="8" width="76" height="92" rx="10" fill="#477d69" />
-      <rect x="40" y="11" width="69" height="84" rx="8" fill="#ceebc6" />
-      <rect x="49" y="20" width="50" height="18" rx="4" fill="#396758" />
-      {Array.from({ length: 9 }, (_, i) => (
-        <rect
-          key={i}
-          x={49 + 18 * (i % 3)}
-          y={45 + 15 * Math.floor(i / 3)}
-          width="13"
-          height="10"
-          rx="2"
-          fill={i % 3 === 2 ? "#efba56" : "#76ad93"}
-        />
-      ))}
+      <rect
+        x="10"
+        y="4"
+        width="36"
+        height="48"
+        rx="5"
+        fill="currentColor"
+        fillOpacity=".1"
+      />
+      <rect x="16" y="10" width="24" height="10" rx="1.5" />
+      <path d="M17 28h3m6 0h3m7 0h3M17 36h3m6 0h3m-12 8h3m6 0h3m8-8v8" />
     </>
   ),
   exchange: (
     <>
-      <circle
-        cx="55"
-        cy="53"
-        r="31"
-        fill="#a5dab6"
-        stroke="#639a81"
-        strokeWidth="4"
-      />
-      <path
-        d="M32 15h72l-9-8m9 8-9 8M99 92H30l9-8m-9 8 9 8"
-        fill="none"
-        stroke="#74b697"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M46 40h20m-20 8h20M52 40q19 12-5 16l13 13"
-        fill="none"
-        stroke="#34604e"
-        strokeWidth="4"
-      />
+      <path d="M6 14h43l-8-8m8 36H6l8 8" />
+      <circle cx="28" cy="28" r="17" fill="var(--studio-surface)" />
+      <path d="M22 20h13m-13 5h13M25 20c9 0 9 10-2 10l8 7" />
     </>
   ),
   notes: (
     <>
       <rect
-        x="29"
-        y="17"
-        width="74"
-        height="80"
-        rx="7"
-        fill="#528e78"
-        transform="rotate(-9 66 57)"
+        x="12"
+        y="6"
+        width="35"
+        height="44"
+        rx="4"
+        fill="currentColor"
+        fillOpacity=".1"
       />
-      <rect x="42" y="10" width="72" height="84" rx="6" fill="#fff6db" />
-      <path
-        d="M54 29h46M54 42h46M54 55h28M54 68h25"
-        stroke="#80a88b"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
+      <path d="M8 16h8M8 28h8M8 40h8M23 18h15M23 26h15M23 34h9" />
     </>
   ),
 };
-export function BannerArt({ kind }: { kind: keyof typeof motifs }) {
+
+export function BannerArt({
+  kind,
+  className = "banner-art",
+}: {
+  kind: keyof typeof motifs;
+  className?: string;
+}) {
   return (
-    <svg aria-hidden="true" className="banner-art" viewBox="0 0 170 110">
-      <ellipse cx="87" cy="97" rx="70" ry="6" fill="#132c36" opacity=".15" />
+    <svg
+      aria-hidden="true"
+      className={className}
+      viewBox="0 0 56 56"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
       {motifs[kind]}
-      <g transform="translate(121 77)">
-        <circle r="21" cy="3" fill="#ae772c" />
-        <circle r="21" fill="#ffe29a" />
-        <circle r="16" stroke="#dfac4e" strokeWidth="2" fill="#f8cb6a" />
-        <path
-          d="M-5 0h10M0-5V5"
-          stroke="#ae772c"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </g>
-      <path d="m138 17 3 9 8 3-8 3-3 9-3-9-8-3 8-3z" fill="#ffdf87" />
     </svg>
   );
 }

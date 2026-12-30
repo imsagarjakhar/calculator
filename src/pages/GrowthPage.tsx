@@ -1,3 +1,5 @@
+import { PlainResult } from "../components/PlainResult";
+import { plannerHref } from "../runtime/routes";
 import { GrowthArtwork } from "../components/GrowthArtwork";
 import { memo } from "react";
 import { PlannerHeader } from "../components/PlannerHeader";
@@ -44,14 +46,7 @@ export const GrowthPage = memo(function GrowthPage({
         </div>
         <div className="layout">
           <section className="panel" aria-labelledby="heading">
-            <div className="section-top">
-              <div>
-                <div className="eyebrow">01 / SET YOUR PLAN</div>
-                <h2 id="heading" style={{ marginTop: "7px" }}>
-                  Equity Mutual Fund Calculator
-                </h2>
-              </div>
-            </div>
+            <span id="heading" hidden>Equity Mutual Fund Calculator</span>
             <div className="controls">
               <label>
                 {" "}
@@ -201,11 +196,7 @@ export const GrowthPage = memo(function GrowthPage({
               <div className="result-label" id="resultLabel">
                 ILLUSTRATIVE VALUE AFTER 30 YEARS
               </div>
-              <span className="badge">
-                {enableGrowthAssetsAndLoans
-                  ? "Assets minus remaining debt"
-                  : "Investment projection"}
-              </span>
+              {enableGrowthAssetsAndLoans && <span className="badge">Assets minus debt</span>}
             </div>
             <div id="value" className="amount"></div>
             <div id="exactValue" className="exact-value amount"></div>
@@ -250,6 +241,11 @@ export const GrowthPage = memo(function GrowthPage({
               className="wealth-summary"
               hidden={!enableGrowthAssetsAndLoans}
             ></div>
+            <PlainResult id="growthPlain">
+              <a href={plannerHref("freedom")}>
+                Estimate retirement age →
+              </a>
+            </PlainResult>
             <div className="goal" id="goalResult"></div>
             <p className="helper" id="goalNote"></p>
           </section>
@@ -289,7 +285,6 @@ export const GrowthPage = memo(function GrowthPage({
           >
             <div className="section-top">
               <div>
-                <div className="eyebrow">02 / ADD MONEY ALONG THE WAY</div>
                 <h2 id="extraTitle" style={{ marginTop: "7px" }}>
                   Bonus? Gift? Extra savings?
                 </h2>
@@ -299,7 +294,7 @@ export const GrowthPage = memo(function GrowthPage({
               </span>
             </div>
             <p className="subtitle" id="extraTiming">
-              Add a one-time deposit alongside your regular SIP.
+              Add a one-time deposit.
             </p>
             <form id="extraForm" className="extra-form" noValidate>
               <label htmlFor="extraYear">
@@ -376,7 +371,7 @@ export const GrowthPage = memo(function GrowthPage({
             </details>
             <div id="fdSummary" data-fd hidden></div>
             <div id="extrasEmpty" className="empty">
-              <strong>No extra amounts added yet.</strong>Add an amount above,
+              <strong>No extra deposits. </strong>Add an amount above,
               or use the + Add buttons in the monthly table.
             </div>
             <div id="extrasList" className="extra-list"></div>
@@ -387,7 +382,6 @@ export const GrowthPage = memo(function GrowthPage({
               aria-live="polite"
             ></div>
             <div className="impact calculated">
-              <div className="eyebrow">WHAT YOUR EXTRA MONEY CHANGES</div>
               <strong id="extraImpact"></strong>
               <p id="extraImpactNote"></p>
             </div>
@@ -396,9 +390,8 @@ export const GrowthPage = memo(function GrowthPage({
             className="panel chart calculated"
             aria-labelledby="chartHeading"
           >
-            <div className="eyebrow">03 / WATCH THE DIFFERENCE</div>
             <h2 id="chartHeading" style={{ marginTop: "7px" }}>
-              Your money over time
+              Investment growth
             </h2>
             <svg
               id="chart"
@@ -428,8 +421,8 @@ export const GrowthPage = memo(function GrowthPage({
             </div>
             <p className="helper">
               {enableGrowthAssetsAndLoans
-                ? "Tap a point or use arrow keys for amounts. The chart shows assets before debt; the headline shows net wealth. Actual returns will vary."
-                : "Tap a point or use arrow keys to compare investment value with your contributions. Actual returns will vary."}
+                ? "Chart shows assets before debt. The total includes debt. Returns vary."
+                : "Tap or use arrow keys to compare. Returns vary."}
             </p>
             <h3 style={{ marginTop: "17px" }}>
               {enableGrowthAssetsAndLoans
@@ -470,7 +463,6 @@ export const GrowthPage = memo(function GrowthPage({
           aria-labelledby="scheduleTitle"
         >
           <div className="schedule-head">
-            <div className="eyebrow">04 / EVERY DEPOSIT, CLEARLY LAID OUT</div>
             <h2 id="scheduleTitle" style={{ marginTop: "7px" }}>
               {enableGrowthAssetsAndLoans
                 ? "Your assets, loans & investment schedule"

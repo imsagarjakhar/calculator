@@ -172,11 +172,11 @@ test("home links reach markets and keep the currency converter accessible", asyn
   page,
 }) => {
   await page.goto(base);
-  await expect(page.locator(".markets-choice")).toHaveAttribute(
+  await expect(page.locator(".home-header .markets-choice")).toHaveAttribute(
     "href",
     base + "markets/",
   );
-  await expect(page.locator(".currency-choice")).toHaveAttribute(
+  await expect(page.locator(".home-header .currency-choice")).toHaveAttribute(
     "href",
     base + "currency-converter/",
   );

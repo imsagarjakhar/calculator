@@ -1,0 +1,115 @@
+#homeScreen #explore {
+  margin: 26px 0 22px;
+  padding: 0;
+  text-align: left;
+}
+#homeScreen .tools-heading,
+.tools-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#homeScreen .tools-heading {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+#homeScreen #explore-title {
+  font: 660 21px/1.2 var(--font-ui);
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: var(--studio-ink);
+}
+#homeScreen .tools-links a {
+  background: none;
+  border: 0;
+  min-height: 0;
+  box-shadow: none;
+  font: 570 15px var(--font-ui);
+  color: var(--lime);
+  text-decoration: none;
+  padding: 5px 0;
+}
+#homeScreen .tools-links a:hover {
+  text-decoration: underline;
+}
+#homeScreen #planners {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+#homeScreen #planners a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: clamp(9px, 1vw, 18px);
+  min-height: 94px;
+  padding: 14px clamp(12px, 1.1vw, 22px);
+  border: 1px solid var(--studio-rule);
+  border-radius: 14px;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  font: 620 clamp(16px, 1.16vw, 19px) / 1.2 var(--font-ui);
+  text-decoration: none;
+}
+#planners a:nth-child(1) {
+  --tool: var(--chart-teal);
+}
+#planners a:nth-child(2) {
+  --tool: light-dark(#2869ad, #89bafa);
+}
+#planners a:nth-child(3) {
+  --tool: light-dark(#9c570e, #f3c577);
+}
+#planners a:nth-child(4) {
+  --tool: light-dark(#7255c2, #b1a3ff);
+}
+#planners .art {
+  width: clamp(38px, 3.5vw, 60px);
+  color: var(--tool);
+}
+#planners .tool-arrow {
+  width: 17px;
+  color: var(--studio-muted);
+  margin-left: auto;
+}
+#homeScreen #planners a:is(:hover, :focus-visible) {
+  border-color: var(--tool);
+  background: color-mix(in srgb, var(--studio-surface) 93%, var(--tool));
+}
+@media (max-width: 940px) {
+  #homeScreen #planners {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 600px) {
+  #homeScreen #explore {
+    margin: 20px 0;
+  }
+  #homeScreen #planners {
+    gap: 10px;
+  }
+  #homeScreen #planners a {
+    padding: 10px;
+    gap: 7px;
+    min-height: 68px;
+    border-radius: 11px;
+    font-size: 15px;
+  }
+  #planners .art {
+    width: 34px;
+  }
+  #planners .tool-arrow {
+    display: none;
+  }
+  #homeScreen .tools-heading {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  #homeScreen .tools-links {
+    gap: 12px;
+  }
+  #homeScreen .tools-links a {
+    font-size: 14px;
+  }
+}

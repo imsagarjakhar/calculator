@@ -193,7 +193,7 @@ test("search engines can read content, links and consistent metadata without Jav
         explanation: "The default is 3%, adjustable from 2–6%.",
       },
       "bucket-plan/": {
-        input: /Total retirement savings/,
+        input: /Savings at withdrawal start/,
         summary: "Understand the model before using the result",
         explanation: "No extra capital is invented.",
       },
@@ -224,10 +224,11 @@ test("search engines can read content, links and consistent metadata without Jav
       const calculator = calculatorContent[route];
       if (calculator) {
         await expect(staticPage.getByLabel(calculator.input)).toBeVisible();
-        await expect(staticPage.getByLabel(calculator.input)).toHaveAttribute(
-          "type",
-          "number",
-        );
+        // Retirement and bucket amounts are text fields so they can show digit grouping.
+        const field = staticPage.getByLabel(calculator.input);
+        if (route === "freedom/" || route === "bucket-plan/")
+          await expect(field).toHaveAttribute("inputmode", "decimal");
+        else await expect(field).toHaveAttribute("type", "number");
         const summary = staticPage.getByText(calculator.summary, {
           exact: true,
         });
@@ -640,7 +641,13 @@ test("disabled Growth assets and loans stay out of projections without deleting 
     ),
   ).toEqual(position);
   await page.goto(appPath("/custom-plan/"));
+  await page.locator("#planName").fill("Home");
+  await page.locator("#targetToday").fill("10000000");
+  await page.locator("#defaultSip").fill("20000");
+  const steps = page.locator(".goal-steps");
+  await steps.getByText("Assets").click();
   await expect(page.locator("#assetForm")).toBeVisible();
+  await steps.getByText("Loans").click();
   await expect(page.locator("#loanForm")).toBeVisible();
 });
 

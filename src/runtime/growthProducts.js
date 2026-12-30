@@ -43,11 +43,6 @@ export function growthProducts({ document, el, update, fullMoney, makeField }) {
       : gold
         ? "Gold investment planner"
         : "Step-up SIP calculator";
-    header.querySelector(".planner-header-description").textContent = fd
-      ? "Plan deposits, interest and maturity dates."
-      : gold
-        ? "Compare a single purchase with regular investing."
-        : "See where your monthly investments could take you.";
     all("[data-fd]").forEach((n) => (n.hidden = !fd));
     all("[data-gold]").forEach((n) => (n.hidden = !gold));
     el("monthly").parentElement.hidden = !(

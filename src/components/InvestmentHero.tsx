@@ -1,7 +1,6 @@
-import { BannerArt } from "./BannerArt";
 import { useId, useState, type CSSProperties } from "react";
 import { lessonTimeline } from "../content/financeBasics";
-import { currencyMoney, useCurrency } from "../runtime/currency";
+import { currencyMoney, exactMoney, useCurrency } from "../runtime/currency";
 import "../styles/investment-hero.css";
 
 function Control({
@@ -87,10 +86,19 @@ function Control({
   );
 }
 
-export function InvestmentHero() {
+export type PlanMode = "sip" | "swp";
+
+export function InvestmentHero({
+  mode,
+  setMode,
+}: {
+  mode: PlanMode;
+  setMode: (mode: PlanMode) => void;
+}) {
   const currency = useCurrency();
   const gradientId = useId();
-  const [mode, setMode] = useState<"sip" | "swp">("sip");
+  const [month, setMonth] = useState<number | null>(null);
+  const [resetKey, setResetKey] = useState(0);
   const [deposit, setDeposit] = useState(1000),
     [capital, setCapital] = useState(100000),
     [withdrawal, setWithdrawal] = useState(1000);
@@ -106,28 +114,204 @@ export function InvestmentHero() {
   });
   const end = rows[rows.length - 1],
     peak = Math.max(1, ...rows.map((row) => row.balance));
-  const points = rows.map((row) => [
-    4 + (392 * row.month) / (years * 12),
-    94 - (86 * row.balance) / peak,
-  ]);
-  const path = points
-    .map(([x, y], i) => (i ? "L" : "M") + x + " " + y)
+  const tick = 10 ** Math.floor(Math.log10(peak / 4));
+  const scale = 4 * tick * Math.ceil(peak / (4 * tick));
+  const height = (v: number) => 100 * (1 - v / scale);
+  const path = rows
+    .map(
+      ({ month, balance }, i) =>
+        (i ? "L" : "M") +
+        ((400 * month) / end.month).toFixed(2) +
+        " " +
+        height(balance).toFixed(2),
+    )
     .join(" ");
+  const refLine = sip
+    ? "M0 100 L400 " + height(end.added)
+    : "M0 " + height(capital) + " H400";
+  const selected = rows[month ?? end.month] ?? end;
+  const readout =
+    (selected.month ? "Month " + selected.month : "Today") +
+    " · " +
+    exactMoney(selected.balance, currency);
+  const formatter = new Intl.NumberFormat(
+    currency === "INR" ? "en-IN" : "en-US",
+    { notation: "compact", maximumFractionDigits: 2 },
+  );
+  const steps = years % 5 === 0 ? 5 : 4;
   const depleted = sip ? undefined : rows.find((row) => row.balance === 0);
+  const gains = end.balance + end.withdrawn - end.added;
+  function reset() {
+    setMonth(null);
+    setDeposit(1000);
+    setCapital(100000);
+    setWithdrawal(1000);
+    setYears(10);
+    setRate(8);
+    setResetKey((k) => k + 1);
+  }
   return (
     <section className="investment-hero" aria-label="SIP and SWP calculator">
-      <div className="inv-heading page-banner">
-        <div>
-          <span>Overview</span>
-          <h1 id="welcomeTitle" tabIndex={-1}>
-            {sip ? "SIP calculator" : "SWP calculator"}
-          </h1>
+      <div className="inv-results">
+        <div className="inv-balance">
+          <div>
+            <p>{sip ? "Projected value" : "Projected balance"}</p>
+            <strong title={exactMoney(end.balance, currency)}>
+              {money(end.balance)}
+            </strong>
+          </div>
+          <div className="mid-period">
+            {[5, 10, 20, 30].map((y) => (
+              <button
+                type="button"
+                key={y}
+                aria-label={y + " years"}
+                aria-pressed={years === y}
+                onClick={() => setYears(y)}
+              >
+                {y}Y
+              </button>
+            ))}
+          </div>
         </div>
-        <BannerArt kind="chart" />
+        <div className="inv-chart">
+          <div className="inv-scale" aria-hidden="true">
+            {[4, 3, 2, 1, 0].map((i) => (
+              <span key={i}>{formatter.format((i * scale) / 4)}</span>
+            ))}
+          </div>
+          <div className="inv-plot">
+            <svg
+              viewBox="0 0 400 100"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={`Projected balance from ${money(rows[0].balance)} to ${money(end.balance)} over ${years} years. Dashed line shows ${sip ? "contributions" : "starting balance"}.`}
+            >
+              <defs>
+                <linearGradient id={gradientId} x2="0" y2="1">
+                  <stop stopColor="currentColor" stopOpacity=".3" />
+                  <stop
+                    offset="1"
+                    stopColor="currentColor"
+                    stopOpacity=".015"
+                  />
+                </linearGradient>
+              </defs>
+              <path
+                stroke="var(--studio-rule)"
+                fill="none"
+                strokeDasharray="4 5"
+                d="M0 0H400M0 25H400M0 50H400M0 75H400M0 100H400"
+              />
+              <path
+                d={path + " L400 100H0Z"}
+                fill={"url(#" + gradientId + ")"}
+              />
+              <path
+                d={refLine}
+                fill="none"
+                stroke="var(--chart-teal)"
+                strokeWidth="2"
+                strokeDasharray="5 5"
+              />
+              <path
+                d={path}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span
+              className="inv-point"
+              style={{
+                left: (100 * selected.month) / end.month + "%",
+                top: height(selected.balance) + "%",
+              }}
+            />
+            <input
+              type="range"
+              min={0}
+              max={end.month}
+              value={selected.month}
+              aria-label="Balance by month"
+              aria-valuetext={readout}
+              onFocus={() => setMonth(end.month)}
+              onChange={(e) => setMonth(+e.target.value)}
+              onPointerMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setMonth(
+                  Math.max(
+                    0,
+                    Math.min(
+                      end.month,
+                      Math.round(
+                        ((e.clientX - rect.left) * end.month) / rect.width,
+                      ),
+                    ),
+                  ),
+                );
+              }}
+              onPointerLeave={(event) => {
+                if (!event.currentTarget.matches(":focus-visible"))
+                  setMonth(null);
+              }}
+              onBlur={() => setMonth(null)}
+            />
+            {month !== null && (
+              <div
+                className="inv-readout"
+                style={
+                  selected.month > end.month / 2 ? { left: 0 } : { right: 0 }
+                }
+              >
+                {readout}
+              </div>
+            )}
+          </div>
+          <div className="inv-axis">
+            {Array.from({ length: steps + 1 }, (_, i) => (
+              <span key={i}>
+                {!i
+                  ? "Today"
+                  : years < 4
+                    ? (i * end.month) / steps + "m"
+                    : (years * i) / steps + "y"}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="inv-summary">
+          {sip && end.balance > 0 && (
+            <span
+              className="inv-ring"
+              aria-hidden="true"
+              style={
+                {
+                  "--share": (100 * end.added) / end.balance + "%",
+                } as CSSProperties
+              }
+            />
+          )}
+          <div>
+            <span>{sip ? "Invested" : "Withdrawn"}</span>
+            <b title={exactMoney(sip ? end.added : end.withdrawn, currency)}>
+              {money(sip ? end.added : end.withdrawn)}
+            </b>
+          </div>
+          <div>
+            <span>Est. gains</span>
+            <b title={exactMoney(gains, currency)}>{money(gains)}</b>
+          </div>
+        </div>
+        {depleted && (
+          <p role="status" className="inv-note">
+            Funds run out in month {depleted.month}.
+          </p>
+        )}
       </div>
       <div className="inv-inputs">
         <div className="mid-settings">
-          <h2>Assumptions</h2>
           <div className="inv-mode" role="group" aria-label="Calculation type">
             {(["sip", "swp"] as const).map((m) => (
               <button
@@ -140,8 +324,23 @@ export function InvestmentHero() {
               </button>
             ))}
           </div>
+          <button type="button" className="inv-reset" onClick={reset}>
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 11a8 8 0 1 1 1 6M4 4v7h7" />
+            </svg>
+            Reset
+          </button>
         </div>
-        <div className="inv-controls">
+        <div className="inv-controls" key={resetKey}>
           {!sip && (
             <Control
               label="Starting balance"
@@ -183,87 +382,6 @@ export function InvestmentHero() {
             change={setYears}
           />
         </div>
-      </div>
-      <div className="inv-results">
-        <div className="inv-balance">
-          <div className="mid-period">
-            {[5, 10, 20, 30].map((y) => (
-              <button
-                key={y}
-                type="button"
-                aria-label={y + " years"}
-                aria-pressed={years === y}
-                onClick={() => setYears(y)}
-              >
-                {y}Y
-              </button>
-            ))}
-          </div>
-          <p>
-            {sip ? "Estimated future value" : "Estimated remaining balance"}
-          </p>
-          <strong>{money(end.balance)}</strong>
-          <small>
-            After {years} {years === 1 ? "year" : "years"} · {currency}
-          </small>
-        </div>
-        <div className="inv-chart">
-          <svg
-            viewBox="0 0 400 100"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`Projected balance from ${money(rows[0].balance)} to ${money(end.balance)} over ${years} years`}
-          >
-            <defs>
-              <linearGradient id={gradientId} x2="0" y2="1">
-                <stop stopColor="currentColor" stopOpacity=".3" />
-                <stop offset="1" stopColor="currentColor" stopOpacity=".01" />
-              </linearGradient>
-            </defs>
-            {[10, 38, 66, 94].map((y) => (
-              <path
-                key={y}
-                d={`M4 ${y}H396`}
-                stroke="var(--studio-rule)"
-                strokeDasharray="3 4"
-              />
-            ))}
-            <path d={path + " L396 94 H4Z"} fill={"url(#" + gradientId + ")"} />
-            <path
-              d={path}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              vectorEffect="non-scaling-stroke"
-            />
-            <circle
-              cx="396"
-              cy={points[points.length - 1][1]}
-              r="2.7"
-              fill="currentColor"
-            />
-          </svg>
-          <div className="inv-axis">
-            <span>Today</span>
-            <span>Year {years}</span>
-          </div>
-          <div className="inv-summary">
-            <div>
-              {sip ? "Total invested" : "Total withdrawn"}
-              <b>{money(sip ? end.added : end.withdrawn)}</b>
-            </div>
-            <div>
-              Estimated earnings
-              <b>{money(end.balance + end.withdrawn - end.added)}</b>
-            </div>
-          </div>
-        </div>
-        <p className="inv-note">
-          {depleted ? `Funds run out in month ${depleted.month}. ` : ""}
-          Illustrative return, compounded monthly.{" "}
-          {sip ? "Deposits" : "Withdrawals"} occur at month-end. Excludes taxes
-          and fees.
-        </p>
       </div>
     </section>
   );

@@ -37,7 +37,6 @@ function ThemeSwitch() {
           </>
         )}
       </svg>
-      <span>{light ? "Dark" : "Light"}</span>
     </button>
   );
 }
@@ -57,7 +56,7 @@ function CurrencySelect() {
         aria-label="Your currency"
         value={currency}
         onChange={(e) => selectCurrency(e.target.value)}
-        title="Used across planners and examples. Amounts aren’t converted. The SIP planner resets contribution amounts when currency changes."
+        title="No currency conversion. Changing currency in the growth planner resets SIP and goal amounts and clears extra deposits."
       >
         {currencies.map(([code, symbol]) => (
           <option key={code} value={code}>
@@ -117,18 +116,19 @@ export function JourneyHeader({
             <svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true">
               <path
                 fill="currentColor"
-                d="M1 29V19H8V29ZM12 29V11H19V29ZM23 29V3H30V29Z"
+                d="M2 18a2 2 0 0 1 2-2h5v14H2zm10-7a2 2 0 0 1 2-2h5v21h-7zm10-7a2 2 0 0 1 2-2h5v28h-7z"
               />
             </svg>
             <span className="planner-site-name">Financial AI Planner</span>
           </a>
         </div>
+        {home && children}
         <div className="journey-tools">
-          <ThemeSwitch />
           <div className="journey-search-tools">
             <SiteSearch />
             {showCurrency && <CurrencySelect />}
           </div>
+          <ThemeSwitch />
           {account && <div className="journey-account">{account}</div>}
         </div>
       </div>

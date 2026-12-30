@@ -51,7 +51,9 @@ test("trust pages are readable, linked and correctly classified without JavaScri
       }),
     ).toHaveAttribute("href", "mailto:financeaiplanner@gmail.com");
     await page.goto(base + "privacy/");
-    await expect(page.locator(".trust-content")).toContainText("opens at zero");
+    await expect(page.locator(".trust-content")).toContainText(
+      "does not store your budget unless you switch on",
+    );
     await expect(
       page.getByRole("link", { name: "My Ad Center", exact: true }),
     ).toHaveAttribute("href", "https://myadcenter.google.com/");

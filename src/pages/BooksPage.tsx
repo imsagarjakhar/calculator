@@ -183,7 +183,7 @@ export function BooksPage() {
           ) : (
             <div>
               <h1>{words.heading}</h1>
-              <p>{words.intro}</p>
+
             </div>
           )}
           <LanguageSwitch lang={lang} onChoose={choose} />

@@ -1,4 +1,8 @@
-import { originalLoanSchedule, resolveLoanPlan } from "./origination.ts";
+import {
+  annuityFactor,
+  originalLoanSchedule,
+  resolveLoanPlan,
+} from "./origination.ts";
 import { additionalRentalFunding, assetValueAt, netRent } from "./assets.ts";
 
 export type Loan = {
@@ -131,10 +135,31 @@ export function payment(loan: Loan) {
   if (loan.inputMode === "original")
     return originalLoanSchedule(loan, loan.firstEmiMonth ?? "").emi;
   if (loan.emi > 0) return loan.emi;
-  const r = loan.rate / 1200;
-  return r === 0
-    ? loan.balance / loan.months
-    : (loan.balance * r) / (1 - Math.pow(1 + r, -loan.months));
+  return loan.balance / annuityFactor(loan.rate, loan.months);
+}
+
+/** Balance after the required payment, before extras. Callers add any unpaid portion. */
+export function installment(loan: Loan, opening = loan.balance, month = 1) {
+  const interest = (opening * loan.rate) / 1200;
+  const due = opening + interest;
+  const emi = payment(loan);
+  const required = Math.min(due, emi);
+  const remaining = loan.months - month;
+  // Repeatedly subtracting almost equal EMI and interest can lose the entire
+  // principal component on long terms. Stay on the discounted schedule only
+  // while the actual balance matches it, never after a missed or extra payment.
+  const scheduled =
+    (loan.inputMode === "original" || !loan.emi) &&
+    remaining >= 0 &&
+    opening > 0 &&
+    opening ===
+      (month === 1
+        ? loan.balance
+        : emi * annuityFactor(loan.rate, remaining + 1));
+  const closing = scheduled
+    ? emi * annuityFactor(loan.rate, remaining)
+    : due - required;
+  return { opening, interest, required, closing };
 }
 
 /** Regular-payment payoff term; null means this EMI does not reduce the loan. */
@@ -167,7 +192,7 @@ export function cashFlow(p: LoanPlan) {
   p = resolveLoanPlan(p);
   const emis = p.loans
     .filter((l) => l.balance > 0)
-    .reduce((s, l) => s + payment(l), 0);
+    .reduce((s, l) => s + installment(l).required, 0);
   const capacity = p.salary - p.expenses - p.reserve - p.buffer - emis;
   const manual = p.fundingMode === "manual";
   const monthlyBudget =
@@ -482,15 +507,7 @@ export function simulate(
     arrears += Math.max(0, -budget);
     const growth = portfolio * monthlyReturn;
     portfolio += growth;
-    const due = p.loans.map((l, i) => {
-      const opening = balances[i];
-      const charge = (opening * l.rate) / 1200;
-      const required = Math.min(
-        opening + charge,
-        opening > 1e-7 ? payment(l) : 0,
-      );
-      return { opening, charge, required };
-    });
+    const due = p.loans.map((l, i) => installment(l, balances[i], month));
     const totalDue = due.reduce((sum, item) => sum + item.required, 0);
     const shortfall = Math.max(0, totalDue - budget);
     fundingGap += shortfall;
@@ -499,13 +516,13 @@ export function simulate(
     const details: LoanMonth[] = due.map((item, i) => {
       const l = p.loans[i];
       const required = item.required * factor;
-      balances[i] = Math.max(0, item.opening + item.charge - required);
+      balances[i] = item.closing + (item.required - required);
       if (balances[i] < 1e-7) balances[i] = 0;
       return {
         id: l.id,
         name: l.name,
         opening: item.opening,
-        interest: item.charge,
+        interest: item.interest,
         required,
         extra: 0,
         fee: 0,

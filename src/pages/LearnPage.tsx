@@ -176,7 +176,7 @@ export function LearnPage() {
           <h1>
             Money words. <em>Made simple.</em>
           </h1>
-          <p>Move a slider. See what changes. Learn one idea at a time.</p>
+
         </div>
         <div className="learn-welcome-art">
           <MoneyScene topic="sip" playing={false} />
@@ -189,7 +189,7 @@ export function LearnPage() {
       <section className="learn-playground" aria-labelledby="learn-play-title">
         <div className="learn-section-heading">
           <h2 id="learn-play-title">Interactive lessons</h2>
-          <p>Choose a topic to explore its numbers.</p>
+
         </div>
         <div
           className="learn-topics"
@@ -466,7 +466,7 @@ export function LearnPage() {
             </p>
           )}
           <a href={plannerHref(lesson.route)}>
-            Try this in the real planner <span aria-hidden="true">→</span>
+            Open planner <span aria-hidden="true">→</span>
           </a>
         </div>
       </section>
@@ -479,9 +479,7 @@ export function LearnPage() {
         <div className="dictionary-head"><div className="learn-section-heading">
           <div>
             <h2 id="term-library-title">Finance dictionary</h2>
-            <p>
-              Find a money term, read its meaning and open a worked example.
-            </p>
+
           </div>
           <label className="learn-search">
             Find a term
@@ -521,9 +519,10 @@ export function LearnPage() {
               {term.full && (
                 <span className="learn-term-full">{term.full}</span>
               )}
-              <p>{term.meaning}</p>
+              {query.trim() && <p>{term.meaning}</p>}
               <details>
-                <summary>Show me an example</summary>
+                <summary>{query.trim() ? "Show me an example" : "Meaning & example"}</summary>
+                {!query.trim() && <p>{term.meaning}</p>}
                 <p>{term.example(money)}</p>
                 <a href={plannerHref(term.route)}>See it in a planner →</a>
               </details>

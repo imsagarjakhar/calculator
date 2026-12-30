@@ -1,5 +1,6 @@
 .loan-app {
   --invest-line: light-dark(#176b52, #86e5b2);
+  --split-line: light-dark(#8046b1, #deb1ff);
   --repay-line: light-dark(#285dab, #86baff);
   --sale-line: light-dark(#975314, #ffc179);
 }
@@ -249,7 +250,7 @@
 }
 .loan-result-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
+  grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr));
   margin: 10px 0;
   font-size: 14px;
 }
@@ -267,8 +268,21 @@
 .loan-result-grid > b:first-of-type {
   color: var(--repay-line);
 }
-.loan-result-grid > b:last-of-type {
+.loan-result-grid > b:nth-of-type(2) {
   color: var(--invest-line);
+}
+.loan-result-grid > b:last-of-type {
+  color: var(--split-line);
+}
+@media (min-width: 1001px) {
+  .loan-choice-cards:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 601px) {
+  .loan-outcome-readout:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .loan-app .loan-guide > section {
   margin-top: 18px;
@@ -333,7 +347,7 @@
     flex-direction: column;
     gap: 5px;
     padding: 9px 1px;
-    font-size: clamp(10px, 2.7vw, 13px);
+    font-size: clamp(11px, 3.1vw, 13px);
     border-radius: 9px;
   }
   .loan-app .loan-asof {

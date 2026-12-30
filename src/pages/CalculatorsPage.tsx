@@ -114,6 +114,7 @@ function WorksheetModes({ calc }: { calc: Calculator }) {
 function Worksheet({ calc }: { calc: Calculator }) {
   const defaults = () => calc.fields.map(initial);
   const [raw, setRaw] = useState(defaults);
+  const [showSchedule, setShowSchedule] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const size = calc.repeatFields?.size ?? 0;
   const fields = raw.map(
@@ -215,7 +216,7 @@ function Worksheet({ calc }: { calc: Calculator }) {
       <div className="ledger-columns">
         <section className="ledger-inputs">
           <div className="ledger-section-title">
-            <h2>Your inputs</h2>
+            <h2>Inputs</h2>
             <button className="text-button" onClick={() => setRaw(defaults())}>
               Reset example
             </button>
@@ -268,7 +269,7 @@ function Worksheet({ calc }: { calc: Calculator }) {
           aria-live="polite"
           aria-atomic="true"
         >
-          <h2>Your result</h2>
+          <h2>Result</h2>
           {error ? (
             <p>{error}</p>
           ) : (
@@ -300,11 +301,11 @@ function Worksheet({ calc }: { calc: Calculator }) {
       {!error && schedule && (
         <section className="ledger-schedule">
           <div className="ledger-section-title">
-            <h2>Schedule</h2>
+            <h2><button type="button" aria-expanded={showSchedule} aria-controls="ledger-schedule-table" onClick={()=>setShowSchedule(!showSchedule)}>Schedule · {schedule.rows.length} rows <span aria-hidden="true">{showSchedule?"−":"+"}</span></button></h2>
             <button onClick={downloadSchedule}>Download CSV</button>
           </div>
           <div
-            className="ledger-table"
+            id="ledger-schedule-table" className="ledger-table" data-expanded={showSchedule}
             tabIndex={0}
             aria-label="Calculation schedule"
           >
@@ -399,9 +400,9 @@ export function CalculatorsPage({ route }: { route?: CalculatorRoute }) {
         <>
           <div className="ledger-hero page-banner">
             <div>
-              <span>{category?.name}</span>
+
               <h1 tabIndex={-1}>{page?.name ?? calc.title}</h1>
-              <p>{calc.description}</p>
+              <details className="tool-notes"><summary>Assumptions</summary><p>{calc.description}</p></details>
             </div>
             <BannerArt kind="calculator" />
           </div>
@@ -429,10 +430,6 @@ export function CalculatorsPage({ route }: { route?: CalculatorRoute }) {
           <div className="ledger-hero ledger-library-hero page-banner">
             <div>
               <h1 tabIndex={-1}>Calculator library</h1>
-              <p>
-                Choose a tool to explore an investment, work through a tax
-                question or plan the cost of everyday life.
-              </p>
             </div>
             <BannerArt kind="calculator" />
           </div>
@@ -476,8 +473,8 @@ export function CalculatorsPage({ route }: { route?: CalculatorRoute }) {
                   <section className="ledger-group" key={c.name}>
                     <div className="ledger-section-title">
                       <div>
-                        <h2>{c.name}</h2>
-                        <p>{c.detail}</p>
+                        <h2 title={c.detail}>{c.name}</h2>
+
                       </div>
                       {preview && c.tools.length > 4 && (
                         <button

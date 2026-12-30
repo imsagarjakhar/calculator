@@ -1,6 +1,6 @@
 import {
   cashFlow,
-  payment,
+  installment,
   simulate,
   protectedSavingsAt,
   validateLoanPlan,
@@ -191,17 +191,9 @@ export function decisionScenario(
     }
     const funding = commitment + rentalChange;
     arrears += Math.max(0, -funding);
-    const due = balances.map((balance, index) => {
-      const charge = (balance * p.loans[index].rate) / 1200;
-      balances[index] += charge;
-      return {
-        interest: charge,
-        required: Math.min(
-          balances[index],
-          balance > 1e-7 ? payment(p.loans[index]) : 0,
-        ),
-      };
-    });
+    const due = balances.map((balance, index) =>
+      installment(p.loans[index], balance, month),
+    );
     const required = due.reduce((sum, l) => sum + l.required, 0);
     const shortfall = Math.max(0, required - funding);
     fundingGap += shortfall;
@@ -213,7 +205,7 @@ export function decisionScenario(
       credit = 0;
     due.forEach((item, index) => {
       const amount = item.required * factor;
-      balances[index] = Math.max(0, balances[index] - amount);
+      balances[index] = item.closing + (item.required - amount);
       if (balances[index] < 1e-7) balances[index] = 0;
       if (month === 1) firstPayments[p.loans[index].id] = amount;
       paid += amount;
@@ -324,23 +316,27 @@ export function compareDecisions(
     ),
   ];
   // Use the same investment engine as the main repayment-versus-investing view.
-  for (const strategy of ["invest", repayment] as const) {
+  for (const strategy of ["invest", repayment, "split"] as const) {
     const investment = simulate(p, strategy);
     const initial = investment.upfront;
     let invested = initial.invested;
     const start = result[0].rows[0];
     result.push({
-      id: strategy === "invest" ? "invest" : "repay-invest",
+      id: strategy === repayment ? "repay-invest" : strategy,
       name:
         strategy === "invest"
           ? "Invest the extra money"
-          : "Pay extra toward loans, then invest",
+          : strategy === "split"
+            ? `Split surplus (${p.split}% toward loans)`
+            : "Pay extra toward loans, then invest",
       description:
         strategy === "invest"
           ? "Pay regular EMIs first; invest the surplus and released EMIs instead of making extra loan payments."
-          : strategy === "snowball"
-            ? "Clear the smallest eligible balance first, then invest released payments."
-            : "Pay the highest effective rate first, then invest released payments.",
+          : strategy === "split"
+            ? "Split extra money between eligible high-rate debt and investments."
+            : strategy === "snowball"
+              ? "Clear the smallest eligible balance first, then invest released payments."
+              : "Pay the highest effective rate first, then invest released payments.",
       rows: [
         {
           ...start,
@@ -431,28 +427,29 @@ export function recommend(
   results: Simulation[],
   priority: LoanPlan["priority"],
 ) {
-  const affordable = results.filter((r) => r.fundingGap < 1e-7);
-  const invest = affordable.find((r) => r.strategy === "invest");
-  const repayments = affordable.filter(
+  // Apply the same tie breakers to scheduled EMIs, both payoff orders and
+  // the split. An extra payment need not advance the final payoff month.
+  const affordable = results
+    .filter((r) => r.fundingGap < 1e-7)
+    .sort((a, b) => {
+      if (priority === "debt") {
+        if (a.debtFree !== b.debtFree)
+          return (a.debtFree ?? Infinity) - (b.debtFree ?? Infinity);
+        if (a.debtFree === null && Math.abs(a.debt - b.debt) > 0.01)
+          return a.debt - b.debt;
+        const cost =
+          a.interest +
+          a.fees -
+          a.taxCredit -
+          (b.interest + b.fees - b.taxCredit);
+        if (Math.abs(cost) > 0.005) return cost;
+      }
+      return b.net - a.net;
+    });
+  const repay = affordable.find(
     (r) => r.strategy === "avalanche" || r.strategy === "snowball",
   );
-  // Prefer a lower financing cost when both orders finish in the same month.
-  const repay = repayments.sort((a, b) => {
-    if (priority === "debt") {
-      const months = (a.debtFree ?? Infinity) - (b.debtFree ?? Infinity);
-      if (months) return months;
-      if (a.debtFree === null && Math.abs(a.debt - b.debt) > 0.01)
-        return a.debt - b.debt;
-      return (
-        a.interest + a.fees - a.taxCredit - (b.interest + b.fees - b.taxCredit)
-      );
-    }
-    return b.net - a.net;
-  })[0];
-  const difference = invest && repay ? invest.net - repay.net : null;
-  const pick =
-    priority !== "debt" && difference !== null && difference > 0.01
-      ? invest
-      : (repay ?? invest);
-  return { invest, repay, pick, difference };
+  const invest = affordable.find((r) => r.strategy === "invest");
+  const split = affordable.find((r) => r.strategy === "split");
+  return { invest, repay, split, pick: affordable[0] };
 }

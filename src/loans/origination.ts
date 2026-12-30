@@ -10,6 +10,12 @@ const monthIndex = (value: unknown): number | null => {
   return year * 12 + month - 1;
 };
 
+/** Present value of unit monthly payments, stable even for near-zero rates. */
+export function annuityFactor(annualRate: number, months: number) {
+  const r = annualRate / 1200;
+  return r === 0 ? months : -Math.expm1(-months * Math.log1p(r)) / r;
+}
+
 /** Balances immediately before the comparison month's EMI. First/final EMI months are inclusive. */
 export function originalLoanSchedule(loan: Loan, asOf: string) {
   const invalid = (error: string) => ({
@@ -47,20 +53,13 @@ export function originalLoanSchedule(loan: Loan, asOf: string) {
     );
   const paidMonths = Math.min(originalMonths, now - first);
   const remainingMonths = originalMonths - paidMonths;
-  const rate = loan.rate / 1200;
-  const emi =
-    rate === 0
-      ? loan.originalAmount / originalMonths
-      : (loan.originalAmount * rate) /
-        -Math.expm1(-originalMonths * Math.log1p(rate));
+  const emi = loan.originalAmount / annuityFactor(loan.rate, originalMonths);
   const balance =
     remainingMonths === 0
       ? 0
       : paidMonths === 0
         ? loan.originalAmount
-        : rate === 0
-          ? emi * remainingMonths
-          : (emi * -Math.expm1(-remainingMonths * Math.log1p(rate))) / rate;
+        : emi * annuityFactor(loan.rate, remainingMonths);
   return {
     error: null,
     emi,

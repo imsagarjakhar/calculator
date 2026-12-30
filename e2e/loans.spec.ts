@@ -11,6 +11,100 @@ async function reportData(file: string) {
   );
 }
 const base = process.env.VITE_BASE_PATH || "/";
+test("final installment caps the budget and rounded EMIs show the minimum", async ({
+  page,
+}) => {
+  await page.goto(base + "loan-payoff/");
+  const next = page.locator(".loan-next");
+  await page.getByLabel("Loan details available").selectOption("balance");
+  await page.getByLabel("Outstanding balance").fill("500000");
+  await page.getByLabel("Annual loan interest (%)").fill("9");
+  await page.getByLabel("Remaining term (months)").fill("60");
+  await expect(page.locator(".loan-emi")).toContainText("₹10,379.18");
+  await next.click();
+  await expect(page.getByTestId("loan-minimum-budget")).toContainText(
+    "₹10,380",
+  );
+  await page.getByLabel("Monthly repayment budget").fill("10379");
+  await expect(page.getByTestId("loan-monthly-room")).toHaveText("₹0.18");
+  await next.click();
+  await expect(page.getByRole("alert")).toContainText("does not cover");
+  await page.locator(".loan-back").click();
+  await page.getByLabel("Outstanding balance").fill("5000");
+  await page.getByLabel("Annual loan interest (%)").fill("12");
+  await page.getByLabel("Remaining term (months)").fill("1");
+  await page.getByLabel("Actual monthly EMI (optional)").fill("10000");
+  await expect(page.locator(".loan-emi")).toContainText("₹5,050");
+  await next.click();
+  await page.getByLabel("Monthly repayment budget").fill("5050");
+  await next.click();
+  await next.click();
+  await expect(page.locator(".loan-result-grid")).toContainText("₹5,050");
+});
+
+test("same payoff date avoids extra fees for the debt-free priority", async ({
+  page,
+}) => {
+  await page.goto(base + "loan-payoff/");
+  const next = page.locator(".loan-next");
+  await page.getByLabel("Loan details available").selectOption("balance");
+  await page.getByLabel("Outstanding balance").fill("100000");
+  await page.getByLabel("Remaining term (months)").fill("12");
+  await page.getByText(/Prepayment restrictions/).click();
+  await page.getByLabel("Fee on extra principal (%)").fill("5");
+  await next.click();
+  await page.getByLabel("Monthly repayment budget").fill("8500");
+  await next.click();
+  await page.getByRole("button", { name: /Be debt-free sooner/ }).click();
+  await next.click();
+  await expect(page.locator("#loan-verdict-title")).toHaveText(
+    "Keep your scheduled payments",
+  );
+  await expect(page.locator(".loan-verdict")).toContainText("₹87.30");
+  await expect(page.locator(".loan-choice-card.is-active")).toContainText(
+    "Pay EMIs + invest",
+  );
+});
+
+test("split winner agrees across recommendation, chart, and payment guide", async ({
+  page,
+}) => {
+  await page.goto(base + "loan-payoff/");
+  for (const [n, balance, rate, months] of [
+    [1, 300000, 30, 60],
+    [2, 1000000, 6, 120],
+  ]) {
+    if (n === 2)
+      await page.getByRole("button", { name: /Add another loan/ }).click();
+    const loan = page.getByRole("group", { name: "Loan " + n, exact: true });
+    await loan.getByLabel("Loan details available").selectOption("balance");
+    await loan.getByLabel("Outstanding balance").fill(String(balance));
+    await loan.getByLabel("Annual loan interest (%)").fill(String(rate));
+    await loan.getByLabel("Remaining term (months)").fill(String(months));
+  }
+  const next = page.locator(".loan-next");
+  await next.click();
+  await page.getByLabel("Monthly repayment budget").fill("30000");
+  await next.click();
+  await page.getByText("Investment fees & tax (optional)").click();
+  await page.getByLabel("Annual investment fee (%)").fill("0");
+  await next.click();
+  await expect(page.locator("#loan-verdict-title")).toContainText("Split");
+  await expect(page.locator(".loan-verdict")).toContainText("₹37,026");
+  await expect(page.locator(".loan-choice-card.is-active")).toContainText(
+    "Repay + invest",
+  );
+  await expect(page.locator(".loan-outcome-readout")).toContainText("₹28.94 L");
+  await page.locator(".loan-guide > summary").click();
+  await expect(page.getByLabel("Choose the path for your guide")).toHaveValue(
+    "split",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
 test("income and existing investments support both payoff priorities", async ({
   page,
 }) => {
@@ -278,7 +372,7 @@ test("loan planner works with storage unavailable and rejects malformed imports"
   await expect(page.locator(".loan-choice-card")).toHaveCount(3);
 });
 
-test("three choices compare investments, faster repayment and asset sale with hover charts", async ({
+test("compare investments, faster repayment, splitting and asset sale with hover charts", async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -335,7 +429,7 @@ test("three choices compare investments, faster repayment and asset sale with ho
     .selectOption({ label: "Home loan" });
   await page.locator(".loan-next").click();
   await page.getByRole("button", { name: /Compare my options/ }).click();
-  await expect(page.locator(".loan-choice-card")).toHaveCount(3);
+  await expect(page.locator(".loan-choice-card")).toHaveCount(4);
   const investmentChart = page.locator(".loan-outcome-chart");
   const beforeReturnChange = await investmentChart
     .locator(".loan-outcome-readout")

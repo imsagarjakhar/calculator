@@ -1,3 +1,4 @@
+import { PlainResult } from "../components/PlainResult";
 import { LoanRecommendation } from "../components/LoanRecommendation";
 import { DateInput } from "../components/DateInput";
 import {
@@ -28,6 +29,7 @@ import {
   withRepaymentBudget,
   compare,
   initialLoanPlan,
+  installment,
   payment,
   strategies,
   validateLoanPlan,
@@ -177,12 +179,7 @@ export function LoanPage() {
   useEffect(() => setVisibleMonths(12), [selected, plan.horizon]);
   const valid = validateLoanPlan(plan).length === 0;
   const cash = valid ? cashFlow(plan) : null;
-  const monthlyGap = cash
-    ? Math.max(
-        cash.fundingGap,
-        plan.fundingMode === "manual" ? 0 : -cash.unassigned,
-      )
-    : 0;
+  const monthlyGap = cash && cash.fundingGap > 1e-7 ? cash.fundingGap : 0;
   const current = comparison.results.find((r) => r.strategy === selected);
   const base = comparison.results.find((r) => r.strategy === "invest");
   const loans = plan.loans.length ? plan.loans : [blankLoan];
@@ -236,6 +233,24 @@ export function LoanPage() {
     });
   }
   const money = (n: number) => currencyMoney(n, plan.currency);
+  const paymentFormat = new Intl.NumberFormat(
+    plan.currency === "INR" ? "en-IN" : "en-US",
+    {
+      style: "currency",
+      currency: plan.currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  );
+  const dueMoney = (n: number) =>
+    n > 0 && n < 0.005
+      ? "<" + paymentFormat.format(0.01)
+      : Math.abs(n - Math.round(n)) < 0.005
+        ? exactMoney(n, plan.currency)
+        : paymentFormat.format(n);
+  const minimumBudget = cash
+    ? Math.max(0, Math.ceil(cash.emis - cash.additionalRent - 1e-7))
+    : 0;
   const label = (id: Strategy) => strategies.find((s) => s.id === id)!.name;
   const when = (month: number | null) => {
     if (month === null) return "Beyond this horizon";
@@ -574,7 +589,11 @@ export function LoanPage() {
   const totalDebt = plan.loans.reduce((s, l) => s + Math.max(0, l.balance), 0);
   const nonAmortizing = valid
     ? plan.loans.filter(
-        (l) => l.balance > 0 && payment(l) <= (l.balance * l.rate) / 1200,
+        (l) =>
+          l.balance > 0 &&
+          l.inputMode !== "original" &&
+          l.emi > 0 &&
+          l.emi <= (l.balance * l.rate) / 1200,
       )
     : [];
   return (
@@ -622,16 +641,12 @@ export function LoanPage() {
               >
                 <div className="budget-panel-heading">
                   <div>
-                    <h2 id="loan-list-title">Which loans are you repaying?</h2>
+                    <h2 id="loan-list-title">Current loans</h2>
                   </div>
                   <span className="budget-step" aria-hidden="true">
                     01
                   </span>
                 </div>
-                <p className="budget-help">
-                  Add your loans one at a time. We’ll estimate each EMI and
-                  what’s left to repay.
-                </p>
                 <label className="budget-field loan-asof">
                   <span>Calculate balances as of</span>
                   <DateInput
@@ -643,7 +658,7 @@ export function LoanPage() {
                     onChange={(e) => update("start", e.target.value)}
                   />
                   <small>
-                    Before this month’s EMI. Used for every loan below.
+                    Before the EMI for all loans.
                   </small>
                 </label>
                 {loans.map((l, index) => {
@@ -794,7 +809,7 @@ export function LoanPage() {
                             <div>
                               <dt>Estimated monthly EMI</dt>
                               <dd data-testid="loan-calculated-emi">
-                                {schedule.error ? "—" : money(schedule.emi)}
+                                {schedule.error ? "—" : dueMoney(schedule.emi)}
                               </dd>
                             </div>
                             <div>
@@ -814,7 +829,7 @@ export function LoanPage() {
                           </dl>
                           <p className="budget-help" role="status">
                             {!plan.loans.length
-                              ? "Enter the original loan and EMI dates or use your latest balance."
+                              ? "Use original dates or your latest balance."
                               : schedule.error ||
                                 (schedule.remainingMonths === 0
                                   ? "This loan is already complete as of the comparison month."
@@ -838,11 +853,15 @@ export function LoanPage() {
                         <p className="loan-emi">
                           Required monthly payment{" "}
                           <strong>
-                            {valid ? money(payment(l)) : "Complete the inputs"}
+                            {valid
+                              ? dueMoney(installment(l).required)
+                              : "Complete the inputs"}
                           </strong>
                           {l.emi > 0 && (
                             <small>
-                              Actual EMI overrides the remaining term.
+                              {l.emi > installment(l).required
+                                ? "Final payment capped at the balance plus interest."
+                                : "Actual EMI overrides the remaining term."}
                             </small>
                           )}
                         </p>
@@ -912,7 +931,7 @@ export function LoanPage() {
                 <div className="budget-panel-heading">
                   <div>
                     <h2 id="loan-budget-title">
-                      How much can you put toward loans?
+                      Repayment budget
                     </h2>
                   </div>
                   <span className="budget-step" aria-hidden="true">
@@ -920,8 +939,7 @@ export function LoanPage() {
                   </span>
                 </div>
                 <p className="budget-help">
-                  Include your EMIs in the monthly amount. We’ll compare using
-                  the rest for extra payments or investments.
+                  Include EMIs. Compare prepaying or investing the rest.
                 </p>
                 <div
                   className="loan-mode"
@@ -964,6 +982,15 @@ export function LoanPage() {
                     hint="Include your regular EMIs and any extra repayments. Exclude asset earnings entered separately below."
                   />
                 )}
+                {cash && (
+                  <p className="budget-help" data-testid="loan-minimum-budget">
+                    Minimum monthly budget before any prepayment:{" "}
+                    <strong>{exactMoney(minimumBudget, plan.currency)}</strong>
+                    {cash.additionalRent !== 0 &&
+                      " after separate asset earnings and costs"}
+                    .
+                  </p>
+                )}
                 <Numeric
                   label="Existing investments available now"
                   value={plan.infusion ?? 0}
@@ -973,7 +1000,7 @@ export function LoanPage() {
                 <dl className="loan-funding-summary">
                   <div>
                     <dt>Required EMIs</dt>
-                    <dd>{cash ? money(cash.emis) : "—"}</dd>
+                    <dd>{cash ? dueMoney(cash.emis) : "—"}</dd>
                   </div>
                   <div>
                     <dt>Extra available to allocate</dt>
@@ -1238,9 +1265,9 @@ export function LoanPage() {
           )}
           {step === 2 && (
             <section className="budget-panel loan-assumptions">
-              <h2>What matters more to you?</h2>
+              <h2>Your priority</h2>
               <p className="budget-help">
-                We’ll compare the same money over {plan.horizon} months, through{" "}
+                Compare the same budget over {plan.horizon} months, through{" "}
                 {when(plan.horizon)}.
               </p>
               <div
@@ -1315,10 +1342,38 @@ export function LoanPage() {
           )}
           {step === 3 && current && (
             <>
+              <PlainResult
+                sentence={
+                  !advice.pick
+                    ? "With these numbers, no repayment path covers every required payment."
+                    : (advice.pick.strategy === "invest"
+                        ? "If you pay the scheduled EMIs and invest the rest, "
+                        : advice.pick.strategy === "split"
+                          ? "If you split your extra money between loans and investing, "
+                          : "If you put extra money toward your loans first, ") +
+                      (advice.pick.debtFree === null
+                        ? `some debt would still be unpaid after ${when(plan.horizon)}`
+                        : advice.pick.debtFree === 0
+                          ? "your loans would be cleared today"
+                          : `your last loan would be cleared in ${when(advice.pick.debtFree)}`) +
+                      `, with ${money(advice.pick.interest + advice.pick.fees)} paid in interest and fees. Paths were compared assuming a ${plan.returns}% yearly return.`
+                }
+              >
+                {advice.pick ? (
+                  <button type="button" onClick={report}>
+                    Next step: download this plan →
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => go(1)}>
+                    Next step: review your budget →
+                  </button>
+                )}
+              </PlainResult>
               <LoanRecommendation
                 plan={plan}
                 results={comparison.results}
                 money={money}
+                dueMoney={dueMoney}
                 when={when}
               />
               <LoanDecisionLab
@@ -1330,7 +1385,13 @@ export function LoanPage() {
                     ? "snowball"
                     : "avalanche"
                 }
-                startInvesting={advice.pick?.strategy === "invest"}
+                initialChoice={
+                  advice.pick?.strategy === "invest"
+                    ? "invest"
+                    : advice.pick?.strategy === "split"
+                      ? "split"
+                      : "repay"
+                }
                 onReturnChange={(n) => {
                   update("returns", n);
                 }}
@@ -1338,7 +1399,7 @@ export function LoanPage() {
               <details className="loan-choice-details loan-guide">
                 <summary>Your payoff guide</summary>
                 <section className="budget-panel">
-                  <h2>Your next payment, made clear.</h2>
+                  <h2>Next payment</h2>
                   <p className="budget-help">
                     Includes your monthly budget and net earnings. Sale
                     scenarios appear separately above.
@@ -1444,7 +1505,7 @@ export function LoanPage() {
                   </ol>
                 </section>
                 <section className="budget-panel">
-                  <h2>One balance at a time.</h2>
+                  <h2>Loan balances</h2>
                   <div className="loan-milestones">
                     {[...plan.loans]
                       .sort(
@@ -1466,9 +1527,9 @@ export function LoanPage() {
                   </div>
                 </section>
                 <section className="budget-panel">
-                  <h2>Know exactly where it goes.</h2>
+                  <h2>Payment schedule</h2>
                   <p className="budget-help">
-                    Open a month for each loan’s payments. Month-end amounts in{" "}
+                    Month-end payments in{" "}
                     {plan.currency}, after interest.
                   </p>
                   <div className="loan-schedule">
@@ -1587,7 +1648,7 @@ export function LoanPage() {
               </dl>
               <div className="budget-balance">
                 <span>MONTHLY EMIs</span>
-                <strong>{cash ? money(cash.emis) : "—"}</strong>
+                <strong>{cash ? dueMoney(cash.emis) : "—"}</strong>
               </div>
               {active.map((l) => (
                 <div className="loan-mini" key={l.id}>
@@ -1633,7 +1694,11 @@ export function LoanPage() {
                   ).map(([text, value]) => (
                     <div key={text}>
                       <dt>{text}</dt>
-                      <dd>{money(Number(value))}</dd>
+                      <dd>
+                        {text === "Required EMIs"
+                          ? dueMoney(Number(value))
+                          : money(Number(value))}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -1651,13 +1716,13 @@ export function LoanPage() {
                   </span>
                   <strong data-testid="loan-monthly-room">
                     {cash
-                      ? money(
-                          monthlyGap > 0
-                            ? monthlyGap
-                            : plan.fundingMode === "manual"
+                      ? monthlyGap > 0
+                        ? dueMoney(monthlyGap)
+                        : money(
+                            plan.fundingMode === "manual"
                               ? cash.availableExtra
                               : cash.unassigned,
-                        )
+                          )
                       : "—"}
                   </strong>
                   <p>
@@ -1690,9 +1755,9 @@ export function LoanPage() {
           <details className="budget-guideline">
             <summary>About these comparisons</summary>
             <p>
-              The three choices compare investing surplus, repaying faster and
-              selling an asset to repay debt and invest the remainder. All use
-              the same monthly budget and finish date.
+              Compare investing, repaying faster, or splitting extra money
+              between them. If you add an asset, you can also model selling it.
+              All use the same monthly budget and finish date.
             </p>
             <p>
               Same starting loans, monthly budget, assets and horizon. Required

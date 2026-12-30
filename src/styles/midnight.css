@@ -1,22 +1,29 @@
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/fonts/source-sans-3.woff2") format("woff2");
+  font-weight: 400 750;
+  font-display: swap;
+}
 html:root {
   color-scheme: dark;
   --rail: clamp(220px, 16vw, 248px);
-  --studio-paper: light-dark(#f2f5fa, #0c101b);
+  --studio-paper: light-dark(#f4f6f7, #0d131f);
   --studio-surface: light-dark(white, #161e2b);
   --studio-ink: light-dark(#162239, #ecf3ff);
-  --studio-muted: light-dark(#495971, #b5c2d6);
-  --studio-tint: light-dark(#e7eef6, #263347);
+  --studio-muted: light-dark(#53657a, #adbcd1);
+  --studio-tint: light-dark(#edf1f5, #233044);
   --studio-accent: light-dark(#166246, #146943);
   --studio-highlight: #b5ed6e;
-  --studio-rule: light-dark(#d2dce8, #324056);
+  --studio-rule: light-dark(#dce3e6, #2a3649);
   --studio-hero: linear-gradient(
     135deg,
     light-dark(#fff, #1c293c),
     light-dark(#edf3fe, #121925)
   );
-  --lime: light-dark(#396914, #b5ed6e);
+  --lime: light-dark(#24744a, #b5ed6e);
   --sidebar: light-dark(#fff, #101621);
-  --font-ui: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+  --chart-teal: light-dark(#0d8484, #61d4c7);
+  --font-ui: "Source Sans 3", "Segoe UI", Arial, sans-serif;
   --bg: var(--studio-paper) !important;
   --card: var(--studio-surface) !important;
   --soft: var(--studio-tint) !important;
@@ -28,10 +35,16 @@ html:root {
   background: var(--studio-paper);
 }
 /* Opaque surfaces keep chart lines from showing through labels and amounts. */
-html:root :is(
-  .chart-tooltip, .loan-time-tooltip, .budget-plot-tip, .coverage-pie .pie-tip,
-  .info-tooltip-content, .budget-info-tooltip, .projection-popover
-) {
+html:root
+  :is(
+    .chart-tooltip,
+    .loan-time-tooltip,
+    .budget-plot-tip,
+    .coverage-pie .pie-tip,
+    .info-tooltip-content,
+    .budget-info-tooltip,
+    .projection-popover
+  ) {
   background: var(--studio-surface);
   color: var(--studio-ink);
   border: 1px solid var(--studio-rule);
@@ -41,11 +54,15 @@ html:root :is(
   font-size: 13px;
   line-height: 1.5;
 }
-html:root .pie-tip::after { border-top-color: var(--studio-surface); }
+html:root .pie-tip::after {
+  border-top-color: var(--studio-surface);
+}
 html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) {
   font-variant-numeric: tabular-nums;
 }
-html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) :is(strong, b) {
+html:root
+  :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip)
+  :is(strong, b) {
   color: var(--studio-ink);
   font-size: inherit;
   font-weight: 700;
@@ -55,7 +72,9 @@ html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) > strong {
   font-size: 14px;
   margin-bottom: 7px;
 }
-html:root :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip) :is(span, small),
+html:root
+  :is(.chart-tooltip, .loan-time-tooltip, .budget-plot-tip)
+  :is(span, small),
 html:root .loan-time-tooltip > div {
   color: var(--studio-muted);
 }
@@ -67,7 +86,9 @@ html:root .chart-tooltip > div > b {
   flex: none;
   max-width: 65%;
 }
-html:root .chart-tooltip > div > span { overflow-wrap: anywhere; }
+html:root .chart-tooltip > div > span {
+  overflow-wrap: anywhere;
+}
 html:root .chart-tooltip small {
   font-size: 12px;
   border-top: 1px solid var(--studio-rule);
@@ -78,24 +99,28 @@ html:root .chart-tooltip small {
     font-size: 12px;
     padding: 9px 10px;
   }
-  html:root .chart-tooltip > div { gap: 8px; }
+  html:root .chart-tooltip > div {
+    gap: 8px;
+  }
 }
 @media (max-width: 360px) {
-  html:root .chart-tooltip { padding: 6px 8px; line-height: 1.35; }
-  html:root .chart-tooltip > div { margin: 3px 0; }
-  html:root .chart-tooltip small { margin-top: 5px; padding-top: 4px; }
+  html:root .chart-tooltip {
+    padding: 6px 8px;
+    line-height: 1.35;
+  }
+  html:root .chart-tooltip > div {
+    margin: 3px 0;
+  }
+  html:root .chart-tooltip small {
+    margin-top: 5px;
+    padding-top: 4px;
+  }
 }
 html[data-theme="light"]:root {
   color-scheme: light;
 }
 html body {
-  background:
-    radial-gradient(
-      ellipse 80% 670px at 80% 0,
-      light-dark(#dfeaff, #16263c),
-      transparent
-    ),
-    var(--studio-paper);
+  background: var(--studio-paper);
   color: var(--studio-ink);
   font-family: var(--font-ui);
   min-height: 100vh;
@@ -443,7 +468,7 @@ html body .bucket-cards .bucket-card.equity {
     gap: 0 14px;
     padding: 10px clamp(14px, 1.6vw, 24px);
     margin: 0 0 14px;
-    min-height: 100px;
+    min-height: 74px;
     max-width: none;
     text-align: left;
     border: 1px solid var(--studio-rule);
@@ -471,7 +496,7 @@ html body .bucket-cards .bucket-card.equity {
     h1,
   #homeScreen .page-banner #welcomeTitle,
   .vlog-directory .page-banner #vlogsTitle {
-    font: 720 clamp(20px, 2vw, 30px) / 1.14 var(--font-ui);
+    font: 665 clamp(21px, 2vw, 30px) / 1.16 var(--font-ui);
     letter-spacing: -0.04em;
     margin: 0;
     max-width: none;
@@ -534,10 +559,10 @@ html body .bucket-cards .bucket-card.equity {
     grid-area: 1/2;
     justify-self: center;
     width: 100%;
-    height: 78px;
+    height: 58px;
     padding: 0;
     margin: 0;
-    background: radial-gradient(ellipse at 50% 60%, #add09c40, transparent 70%);
+    background: none;
   }
   html:root
     :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
@@ -563,7 +588,7 @@ html body .bucket-cards .bucket-card.equity {
       ) {
       grid-template-columns: minmax(0, 1fr) 25%;
       padding: 10px 12px;
-      min-height: 80px;
+      min-height: 62px;
       column-gap: 6px;
     }
     html:root
@@ -576,7 +601,7 @@ html body .bucket-cards .bucket-card.equity {
         .learn-welcome-art,
         .markets-globe
       ) {
-      height: 58px;
+      height: 46px;
     }
     html:root
       :is(#homeScreen, .planner-page, .ledger, .vlog-directory)
@@ -650,8 +675,8 @@ html body .bucket-cards .bucket-card.equity {
       border-color: var(--studio-highlight);
     }
     &:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
-      background: var(--studio-highlight);
-      color: #162011;
+      background: var(--lime);
+      color: light-dark(white, #162011);
       border-color: transparent;
     }
     & span {
@@ -666,5 +691,373 @@ html body .bucket-cards .bucket-card.equity {
 @media print {
   .banner-art {
     display: none;
+  }
+}
+
+/* Shared controls and typography for the planner, directory and reading pages. */
+@media screen {
+  html body :is(input, button, textarea, select, summary, table),
+  html
+    body
+    .journey-header
+    :is(
+      .journey-brand.home-wordmark,
+      .vlog-login-button,
+      .header-currency select
+    ),
+  html body :is(.planner-page, .ledger) :is(h2, h3, label) {
+    font-family: var(--font-ui);
+  }
+  html body :is(input, output, td, .stat, .metric, .budget-summary) {
+    font-variant-numeric: tabular-nums;
+  }
+  html body :is(.planner-page, .ledger, .welcome) :is(h2, h3) {
+    letter-spacing: -0.02em;
+  }
+  html
+    body
+    :is(.planner-page, .ledger)
+    :is(
+      .panel,
+      .card,
+      .ledger-section-title,
+      .ledger-results,
+      .budget-summary,
+      .loan-snapshot
+    )
+    > h2 {
+    font: 650 clamp(18px, 1.5vw, 23px) / 1.22 var(--font-ui);
+    letter-spacing: -0.02em;
+  }
+  html
+    body
+    :is(.planner-page, .ledger)
+    :is(
+      .helper,
+      .budget-help,
+      .budget-field small,
+      .market-help,
+      .ledger-note
+    ) {
+    font: 430 14px/1.45 var(--font-ui);
+  }
+  html body :is(.ledger-inputs, .controls, .budget-field, .ledger-form) label {
+    font-size: 15px;
+  }
+  html
+    body
+    :is(.planner-page, .ledger)
+    :is(
+      .budget-field,
+      .budget-summary small,
+      .cmp span,
+      .result-label,
+      .budget-save,
+      .stat span
+    ) {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  html body .page-banner .banner-art {
+    color: var(--chart-teal);
+  }
+  html body .journey-header .mid-theme {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    color: var(--lime);
+  }
+  html body .journey-header .header-currency select,
+  #homeScreen .journey-tools .header-currency select,
+  html body .journey-header .site-search input[type="search"] {
+    background: var(--studio-surface);
+    color: var(--studio-ink);
+    border: 1px solid var(--studio-rule);
+    height: 40px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    border-radius: 9px;
+  }
+  html body .journey-header .header-currency select {
+    padding: 0 5px 0 10px;
+    width: 110px;
+  }
+  html body .journey-header .header-currency {
+    padding-left: 0;
+    border: 0;
+  }
+  html body .journey-header .site-search > svg {
+    top: 12px;
+  }
+  html body .journey-header .journey-tools {
+    gap: 9px;
+  }
+  html body .journey-account .vlog-login-button {
+    min-height: 40px;
+  }
+  html body .journey-header .journey-brand.home-wordmark {
+    letter-spacing: -0.035em;
+  }
+  html body .journey-header .site-menu :is(a, summary) {
+    font-size: 15px;
+    font-weight: 530;
+  }
+  html
+    body
+    .journey-header
+    .site-menu
+    :is(a[aria-current], details:has([aria-current]) summary) {
+    background: light-dark(#e5f3e7, #20342e);
+    font-weight: 650;
+  }
+  html body .journey-shell .planner-context {
+    padding: 4px 0 10px;
+    gap: 8px;
+  }
+  html body .journey-shell nav.planner-crumb {
+    font-size: 14px;
+  }
+  html body .journey-shell .planner-crumb span[aria-current] {
+    color: var(--studio-muted);
+  }
+  html body .journey-shell .projection-files button {
+    border-radius: 8px;
+  }
+  html body .journey-header .journey-top {
+    padding: 6px 0 12px;
+  }
+  html body .journey-header .site-search > input:focus {
+    outline: 2px solid var(--lime);
+    outline-offset: 1px;
+  }
+  html body .journey-header .journey-account .vlog-login-button {
+    font: 600 14px var(--font-ui);
+    border-radius: 9px;
+  }
+  html body :is(.ledger, .planner-page) .plain-result {
+    border-radius: 10px;
+    background: var(--studio-surface);
+    padding: 12px 16px;
+    font: 500 16px/1.4 var(--font-ui);
+  }
+  html body .plain-result > p {
+    font: inherit;
+  }
+  html body .ledger .ledger-results {
+    background: var(--studio-surface);
+  }
+  html body .ledger :is(.ledger-output-actions, .ledger-section-title) button {
+    border-radius: 8px;
+  }
+  html body .site-footer-inner {
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--studio-rule);
+    box-shadow: none;
+    border-radius: 0;
+    padding: 14px 0;
+    gap: 10px 18px;
+  }
+  html body footer.site-footer {
+    margin-top: 18px;
+    font-size: 14px;
+  }
+  html body .site-footer .footer-bottom {
+    padding-top: 8px;
+    border-top: 0;
+  }
+}
+@media screen and (min-width: 1180px) {
+  html body .journey-header.home-header .journey-top {
+    gap: 0;
+    padding-bottom: 24px;
+  }
+  html body .journey-header .journey-tools .site-search {
+    width: clamp(160px, 15vw, 235px);
+    flex-basis: auto;
+  }
+  html body .journey-header .journey-brand.home-wordmark {
+    font-size: 19px;
+  }
+  html body .journey-shell:not([hidden]):not(:has(.view-switch)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+  html
+    body
+    .journey-shell:not([hidden]):not(:has(.view-switch))
+    .journey-header {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  html
+    body
+    .journey-shell:not([hidden]):not(:has(.view-switch))
+    .planner-context {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+    min-width: 0;
+  }
+  html body .journey-shell:not([hidden]):not(:has(.view-switch)) .journey-top {
+    padding: 0;
+  }
+}
+@media screen and (max-width: 1179px) {
+  html body .journey-header.home-header .journey-top {
+    flex-wrap: wrap;
+  }
+  #homeScreen #welcomeTitle {
+    order: 3;
+    flex-basis: 100%;
+    margin: 4px 0;
+  }
+}
+@media screen and (max-width: 640px) {
+  #homeScreen .journey-header .journey-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 38px max-content;
+    gap: 8px;
+  }
+  #homeScreen #welcomeTitle {
+    grid-column: 1;
+    grid-row: 2;
+    white-space: nowrap;
+    font-size: clamp(18px, 5vw, 22px);
+  }
+  #homeScreen .journey-header .journey-search-tools {
+    grid-row: 2;
+    grid-column: 1/-1;
+    width: 150px;
+    justify-self: end;
+    justify-content: flex-end;
+  }
+  #homeScreen .journey-header .journey-search-tools .site-search {
+    width: 42px;
+    flex: 0 0 42px;
+  }
+  #homeScreen .journey-header .site-search input:not(:focus) {
+    padding: 0;
+    color: transparent;
+  }
+  #homeScreen .journey-header .site-search input::placeholder {
+    color: transparent;
+  }
+  #homeScreen
+    .journey-header
+    .journey-search-tools:focus-within:has(input:focus) {
+    grid-column: 1/-1;
+    width: 100%;
+    z-index: 5;
+    background: var(--studio-paper);
+  }
+  #homeScreen
+    .journey-header
+    .journey-search-tools:has(input:focus)
+    .site-search {
+    flex: 1;
+  }
+  #homeScreen .journey-header .header-currency select {
+    width: 100px;
+    padding: 0 4px;
+  }
+  html
+    body
+    .journey-header:not(.home-header)
+    .journey-top:has(.header-currency)
+    .site-search {
+    flex: auto;
+    max-width: none;
+  }
+  html
+    body
+    .journey-header
+    .journey-top:not(:has(.header-currency))
+    .site-search {
+    width: 42px;
+    flex: 0 0 42px;
+  }
+  html
+    body
+    .journey-header
+    .journey-top:not(:has(.header-currency))
+    .site-search
+    input:not(:focus) {
+    padding: 0;
+    color: transparent;
+  }
+  html
+    body
+    .journey-header
+    .journey-top:not(:has(.header-currency))
+    .site-search
+    input:not(:focus)::placeholder {
+    color: transparent;
+  }
+  html
+    body
+    .journey-header
+    .journey-top:not(:has(.header-currency))
+    .site-search:focus-within {
+    position: absolute;
+    left: 0;
+    right: 48px;
+    max-width: none;
+    width: auto;
+    z-index: 5;
+  }
+  html
+    body
+    .journey-header
+    .journey-top:not(:has(.header-currency))
+    .site-search-results {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 40px);
+  }
+  html
+    body
+    .journey-shell
+    .planner-context:has(.projection-tools):not(:has(.view-switch)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  html
+    body
+    .journey-shell
+    .planner-context:not(:has(.view-switch))
+    .projection-tools {
+    width: auto;
+  }
+  html
+    body
+    .journey-shell
+    .planner-context:has(.projection-tools):not(:has(.view-switch))
+    .planner-crumb {
+    gap: 0 6px;
+  }
+  html
+    body
+    .journey-shell
+    .planner-context:has(.projection-tools):not(:has(.view-switch))
+    .planner-crumb
+    span[aria-hidden] {
+    display: none;
+  }
+  html
+    body
+    .journey-shell
+    .planner-context:has(.projection-tools):not(:has(.view-switch))
+    .planner-crumb
+    span[aria-current] {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+
+  html body .journey-header .mid-theme {
+    width: 36px;
   }
 }

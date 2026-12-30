@@ -93,7 +93,7 @@ export function VlogMailbox({ hub }: { hub: Hub }) {
           <h2 id="vlogsTitle" tabIndex={-1}>
             The Financial AI Planner Blog
           </h2>
-          <p>Ideas for your money. A little space to think.</p>
+
         </div>
         <BannerArt kind="notes" />
       </div>
@@ -327,7 +327,7 @@ export function VlogMailbox({ hub }: { hub: Hub }) {
               <p>
                 {hub.loading
                   ? "We’re bringing in the latest stories."
-                  : "When a blog is published, you can open it here."}
+                  : "No posts yet."}
               </p>
               {hub.session && (
                 <button className="primary" onClick={hub.create}>

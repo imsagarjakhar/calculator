@@ -1713,11 +1713,46 @@ button.budget-info-button:hover {
  .budget-guided .budget-bill-total strong {font-size:18px}
  .budget-guided .budget-mobile-balance {padding:7px 16px calc(7px + env(safe-area-inset-bottom))}
  .budget-app .budget-steps {gap:4px;margin-bottom:10px}
- .budget-steps button {flex-direction:column;font-size:clamp(10px,2.8vw,12px);gap:3px;padding:5px 0}
- .budget-steps button span {width:19px;line-height:19px;font-size:10px}
+ .budget-steps button {flex-direction:column;font-size:clamp(11px,3.1vw,12px);gap:3px;padding:5px 0}
+ .budget-steps button span {width:19px;line-height:19px;font-size:11px}
  .budget-app .budget-occurrence {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .budget-app .budget-occurrence select {padding:7px 2px;font-size:12px}
  .budget-guided .budget-summary {padding:14px}
  .budget-guided .budget-workspace {gap:16px}
  .budget-guided .budget-mobile-balance strong {font-size:17px}
+}
+
+.budget-device-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+.budget-device-save label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.budget-device-save input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--studio-accent);
+}
+html:root .budget-device-save button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--studio-rule);
+  border-radius: 10px;
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.budget-device-save .budget-save {
+  flex: 1 1 240px;
+  margin: 0;
 }

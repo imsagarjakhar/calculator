@@ -288,10 +288,11 @@ test("fresh budget starts at zero and waits for income before warning", async ({
   ).toHaveValue("");
   await showStep(page, "Spending");
   await expect(page.getByLabel("Rent / home", { exact: true })).toHaveValue("");
-  const snapshot = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("intimetec-salary-budget-v1")!),
-  );
-  expect(snapshot.salary).toBe(2000);
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("intimetec-salary-budget-v1"),
+    ),
+  ).toBeNull();
   page.once("dialog", (d) => d.accept());
 
   await page

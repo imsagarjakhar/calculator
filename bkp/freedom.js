@@ -240,6 +240,23 @@
   $('earlierTitle').textContent=n===null?'Choose a retirement date':limit?'Compare retirement dates':'Retire today';
   compareEarlier();
  }
+ // One sentence for people who only want the answer; every figure comes from o.
+ function renderPlain(o,a){
+  const plain=typeof scope!=='undefined'&&$('freedomPlain');
+  if(!plain)return;
+  const m=value=>money(value,a.currency),n=o.freedomMonth;
+  const lasts=$('freedomNextLasts'),grow=$('freedomNextGrow');
+  if(lasts)lasts.hidden=!(a.retirementExpense>0&&n!==null);
+  if(grow)grow.hidden=!(a.retirementExpense>0&&n===null);
+  if(!(a.retirementExpense>0)){plain.textContent='Enter your monthly retirement spending to see a result.';return;}
+  const need=a.incomeMode==='corpus'?'for a '+a.withdrawalRate+'% yearly withdrawal to cover '+m(a.retirementExpense)+' a month':
+   a.incomeMode==='spending'?'to pay '+m(a.retirementExpense)+' a month and keep pace with inflation':
+   'to cover '+m(a.retirementExpense)+' a month until age '+a.endAge;
+  const assumed='At '+a.expectedReturn+'% return and '+a.inflation+'% inflation, your savings ';
+  plain.textContent=assumed+(n===null?'do not become enough '+need+' (today’s prices) by age '+a.endAge+'.':
+   (n===0?'today are already enough ':'become enough at '+ageLabel(a,n).replace('Age','age')+', in '+duration(n)+', ')+need+' (today’s prices).')+
+   (n!==null&&o.firstShortfallMonth!==null?' Some later costs are still unpaid in this plan.':'');
+ }
  function render(o,a,events){
 
   const m=n=>Number.isFinite(n)?money(n,a.currency):'No finite target',metric=(name,value,note)=>'<div class="metric"><span>'+name+'</span><strong>'+m(value)+'</strong><small>'+note+'</small></div>';
@@ -346,6 +363,7 @@
     '<p class="helper">This projection assumes constant returns. Actual returns and future costs can vary.</p></details>';
   }
   if(a.incomeMode==='expenses')renderExpenses(o,a);
+  renderPlain(o,a);
   if(typeof scope!=='undefined'){
    const output=$('freedomOutput'),figures=$('projectionFigures'),life=$('planLongevity');
    figures.replaceChildren();
@@ -435,7 +453,7 @@
 
   }catch(e){
 
-   current=null;if(typeof scope!=='undefined')$('expenseCount').textContent='';$('freedomError').textContent=e.message;$('freedomCsv').disabled=true;$('freedomReport').disabled=true;$('freedomReportStatus').textContent='';$('spendingRatePreview').textContent='Complete valid inputs to compare income with your corpus.';$('withdrawalPreview').textContent='Complete valid inputs to calculate corpus-based income.';$('freedomOutput').textContent='Complete valid inputs to see your freedom estimate.';
+   current=null;if(typeof scope!=='undefined')$('expenseCount').textContent='';$('freedomError').textContent=e.message;$('freedomCsv').disabled=true;$('freedomReport').disabled=true;$('freedomReportStatus').textContent='';$('spendingRatePreview').textContent='Complete valid inputs to compare income with your corpus.';$('withdrawalPreview').textContent='Complete valid inputs to calculate corpus-based income.';$('freedomOutput').textContent='Complete valid inputs to see your freedom estimate.';if(typeof scope!=='undefined')$('freedomPlain').textContent='';
 
    for(const id of ['freedomScenarios','freedomChart','investmentScheduleHead','investmentScheduleRows'])$(id).replaceChildren();$('surplusHint').textContent='';$('investmentScheduleNote').textContent='Complete valid inputs to see the investment schedule.';$('investmentScheduleTotal').textContent='';
 

@@ -1,11 +1,11 @@
 # Financial AI Planner design
 
-The homepage opens with SIP and SWP controls beside a gradient balance card and a monthly cash-flow projection chart.
+The homepage pairs an interactive SIP or SWP projection with the inputs that drive it. Show the result and the next action first. Use short labels and let readers expand explanations, formulas and tables. Keep material assumptions, warnings and save status visible.
 
-- All public pages use the homepage’s warm cream canvas, near-black Segoe UI typography and green controls. Financial charts keep their category and status colours.
-- The shared header keeps Invest, Learn Finance, Calculators, Blog and Global Markets visible at every width. Search, currency and page-specific controls occupy a separate row.
-- The homepage groups real-world planning shortcuts beneath the calculator. The calculator library puts search and category selection alongside results on wide screens and above them on phones.
-- Shared colors and typefaces live in `src/styles/design-system.css`. The shared page and card treatments live in `src/styles/money-studio.css`. The hero styles live in investment-hero.css. The sliders support keyboard input and use the shared financial lesson model.
+- Source Sans 3 is served locally. Use tabular numbers for financial comparisons. Use the navy and light palettes in `src/styles/midnight.css`, with green for active controls and teal for contributions. Use labels and line styles alongside colour in charts.
+- The desktop sidebar becomes a navigation drawer on narrower screens. Keep search and theme controls accessible, with currency and report actions on the pages that use them.
+- Quick tools link to salary, debt, growth and retirement planning. The calculator library puts filters beside results on wide screens and above them on phones.
+- The chart and sliders in `InvestmentHero.tsx` use the shared financial lesson model and support keyboard input. Their layout is in `src/styles/investment-hero.css`.
 
 Verification: desktop at 1440px and mobile at 390px and 320px; run `npm run check`
 for models, security, production build and desktop/mobile browser coverage.
@@ -29,18 +29,19 @@ income-entry prompt instead of claiming an empty budget is fully assigned.
 
 The loan planner has four steps for current loans, available money, assumptions
 and results. It opens with a blank first loan and an optional example.
-Its comparison interface has exactly three strategy cards: invest surplus after
-regular EMIs, repay faster then invest released money, and sell one selected
-asset to repay eligible debt and invest the remainder. Use one editable annual
+Its comparison cards show investing surplus after regular EMIs, paying off
+loans faster and splitting surplus between both. When assets are present,
+an additional card models selling one asset. Use one editable annual
 return (12% on new plans), no scenario/baseline dropdowns. Overlay the available
 paths in one chart with net-wealth, debt and cash/investment views, hover/tap
 readouts and keyboard month exploration. Asset selection appears only when the
 user chooses sale and has multiple assets. Detailed schedules and original
 per-loan payment graphs stay expandable. This replaces the older cash-baseline
 comparison interface described below; that engine remains for report compatibility.
-The recommendation compares keeping assets and investing against paying the
-highest effective rate or smallest balance first. Debt freedom prioritizes
-earlier payoff. The wealth option compares projected net wealth. Exclude
+The recommendation compares scheduled EMIs plus investing, the saved split
+(50/50 by default), highest effective rate first and smallest balance first.
+Debt freedom prioritizes earlier payoff, breaking ties by lower financing cost
+after tax relief, then net wealth. The wealth option compares projected net wealth. Exclude
 unfunded paths. Show the sale scenario separately with all settlement costs.
 The main comparison shows a cumulative-payment graph per loan: real calendar
 months on X and money paid on Y. Each loan has its own first/final EMI timeline,
@@ -109,3 +110,15 @@ follow the shared currency and separate contributions, growth and withdrawals.
 Animation starts only on request and respects reduced-motion settings. The full
 initial guide and glossary are prerendered for reading without JavaScript;
 controls enhance them in the browser. Link primary investor education sources.
+
+The home page asks “What do you want to do?” below the calculator, with four
+routes: salary, loan, growth and retirement. Those four planners show one plain
+sentence built from the calculation already on screen, followed by a single next
+step (`PlainResult`). Sentences state assumed returns and promise nothing.
+
+The salary planner can save on the device. This supersedes the earlier
+always-written snapshot: saving is off by default, the saved key exists only
+while saving is on, the legacy `intimetec-salary-budget-v1` copy is removed on
+load, and nothing is written before a saved budget is restored. A currency
+already chosen for the site overrides the saved budget's currency; amounts are
+not converted. Other planners still save automatically.

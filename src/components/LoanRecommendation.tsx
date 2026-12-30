@@ -6,14 +6,16 @@ export function LoanRecommendation({
   plan,
   results,
   money,
+  dueMoney,
   when,
 }: {
   plan: LoanPlan;
   results: Simulation[];
   money: (amount: number) => string;
+  dueMoney: (amount: number) => string;
   when: (month: number | null) => string;
 }) {
-  const { pick, invest, repay, difference } = recommend(results, plan.priority);
+  const { pick, invest, repay, split } = recommend(results, plan.priority);
   if (!pick)
     return (
       <p className="loan-errors" role="alert">
@@ -22,8 +24,19 @@ export function LoanRecommendation({
       </p>
     );
   const debtFirst = plan.priority === "debt";
-  const same = difference !== null && Math.abs(difference) <= 0.01;
   const investing = pick === invest;
+  const splitting = pick === split;
+  const columns = [repay, invest, split];
+  const others = columns.filter((r): r is Simulation => !!r && r !== pick);
+  const alternative = others.sort((a, b) => b.net - a.net)[0];
+  const difference = alternative ? pick.net - alternative.net : null;
+  const same = difference !== null && Math.abs(difference) < 0.005;
+  const name = (r: Simulation) =>
+    r.strategy === "split"
+      ? "the split"
+      : r.strategy === "invest"
+        ? "investing the surplus"
+        : "repaying first";
   const first = pick.rows[0];
   const multiple = plan.loans.filter((l) => l.balance > 0).length > 1;
   const method =
@@ -34,18 +47,29 @@ export function LoanRecommendation({
     (r) => r.strategy === "snowball" || r.strategy === "avalanche",
   );
   const months =
-    invest?.debtFree != null && repay?.debtFree != null
-      ? invest.debtFree - repay.debtFree
+    invest?.debtFree != null && pick.debtFree != null
+      ? invest.debtFree - pick.debtFree
       : null;
+  const samePayoff =
+    investing &&
+    repay &&
+    invest.debtFree !== null &&
+    invest.debtFree === repay.debtFree;
+  const savings = samePayoff
+    ? repay.interest +
+      repay.fees -
+      repay.taxCredit -
+      (invest.interest + invest.fees - invest.taxCredit)
+    : 0;
   const lower = Math.max(-99, plan.returns - 5);
   const downside =
-    invest && repay && lower !== plan.returns
-      ? simulate(plan, "invest", lower).net -
-        simulate(plan, repay.strategy, lower).net
+    lower !== plan.returns && alternative
+      ? simulate(plan, pick.strategy, lower).net -
+        simulate(plan, alternative.strategy, lower).net
       : null;
   const instructions = first.loans
     .filter((l) => l.extra > 1e-7)
-    .map((l) => money(l.extra) + " to " + l.name);
+    .map((l) => dueMoney(l.extra) + " to " + l.name);
   return (
     <section className="loan-verdict" aria-labelledby="loan-verdict-title">
       <div className="loan-verdict-copy">
@@ -55,33 +79,43 @@ export function LoanRecommendation({
             : "Your priority · Projected wealth"}
         </span>
         <h2 id="loan-verdict-title">
-          {same && !debtFirst
-            ? "Both paths finish level"
-            : investing
-              ? "Keep paying EMIs and invest the surplus"
-              : pick.debtFree === 0
-                ? "Clear your loans today"
-                : months === 0 && same
-                  ? "Keep your scheduled payments"
-                  : "Prioritize repayment"}
+          {splitting
+            ? "Split your surplus between loans and investments"
+            : debtFirst && samePayoff
+              ? "Keep your scheduled payments"
+              : same && !debtFirst
+                ? "The leading paths finish level"
+                : investing
+                  ? "Keep paying EMIs and invest the surplus"
+                  : pick.debtFree === 0
+                    ? "Clear your loans today"
+                    : months === 0 && same
+                      ? "Keep your scheduled payments"
+                      : "Prioritize repayment"}
         </h2>
         <p>
           {difference === null ? (
-            "Only one approach covers every payment. The other has a funding gap."
+            "Only this approach covers every payment with the money available."
           ) : same ? (
-            "The two paths have the same projected net wealth."
+            <>
+              By {when(plan.horizon)}, {name(pick)} and {name(alternative)} have
+              the same projected net wealth.
+            </>
           ) : (
             <>
-              By {when(plan.horizon)},{" "}
-              {difference > 0 ? "investing" : "repaying first"} could leave you
-              with <b>{money(Math.abs(difference))} more</b> in net wealth.
+              By {when(plan.horizon)}, {name(pick)} could leave you with{" "}
+              <b>
+                {money(Math.abs(difference))} {difference > 0 ? "more" : "less"}
+              </b>{" "}
+              in net wealth than {name(alternative)}.
             </>
           )}{" "}
           {months != null && months > 0 && (
             <>
-              Repaying clears your loans{" "}
+              This clears your loans{" "}
               <b>
-                {months} {months === 1 ? "month" : "months"} sooner
+                {months} {months === 1 ? "month" : "months"} sooner than
+                scheduled
               </b>
               .
             </>
@@ -89,25 +123,39 @@ export function LoanRecommendation({
           {pick.debtFree === null &&
             " Debt remains at the end of this projection."}
         </p>
-        {debtFirst && difference !== null && difference > 0.01 && (
+        {debtFirst && samePayoff && (
           <p>
-            Paying off debt takes priority here, even though investing projects
-            more wealth.
+            Extra payments would leave your payoff date unchanged.
+            {savings > 0.005 && (
+              <>
+                {" "}
+                Keeping the scheduled EMIs saves {dueMoney(savings)} in
+                financing costs.
+              </>
+            )}
+          </p>
+        )}
+        {splitting && (
+          <p>
+            Use {plan.split}% of available extra money for eligible loans,
+            highest effective rate first. Invest the rest.
           </p>
         )}
         <p>
-          {!investing && multiple && !same && <>{method} </>}
+          {pick === repay && multiple && !same && <>{method} </>}
           {!!plan.infusion && (
             <>
               Today,{" "}
               {pick.upfront.payments
                 .map((n, i) =>
-                  n > 0 ? "pay " + money(n) + " to " + plan.loans[i].name : "",
+                  n > 0
+                    ? "pay " + dueMoney(n) + " to " + plan.loans[i].name
+                    : "",
                 )
                 .filter(Boolean)
                 .concat(
                   pick.upfront.invested > 0.005
-                    ? ["invest " + money(pick.upfront.invested)]
+                    ? ["invest " + dueMoney(pick.upfront.invested)]
                     : [],
                 )
                 .join(" and ")}
@@ -116,19 +164,21 @@ export function LoanRecommendation({
           )}
           {first.required > 0.005 && (
             <>
-              In {when(1)}, cover {money(first.required)} in EMIs.{" "}
+              In {when(1)}, cover {dueMoney(first.required)} in EMIs.{" "}
             </>
           )}
           {instructions.length > 0 && (
             <>
               Pay an extra {instructions.join(" and ")}
-              {first.fees > 0 ? " plus " + money(first.fees) + " in fees" : ""}
+              {first.fees > 0
+                ? " plus " + dueMoney(first.fees) + " in fees"
+                : ""}
               .{" "}
             </>
           )}
           {first.invested > 0.005 && (
             <>
-              Invest {money(first.invested)} in {when(1)}
+              Invest {dueMoney(first.invested)} in {when(1)}
               {first.taxCredit > 0 ? " including estimated tax relief" : ""}
               .{" "}
             </>
@@ -139,8 +189,10 @@ export function LoanRecommendation({
             At {lower}% annual return,{" "}
             {Math.abs(downside) < 0.01
               ? "both paths finish level"
-              : (downside > 0 ? "investing" : "repayment") +
-                " leads by " +
+              : name(downside > 0 ? pick : alternative) +
+                " beats " +
+                name(downside > 0 ? alternative : pick) +
+                " by " +
                 money(Math.abs(downside))}
             . Returns can fall further. Check lender terms before paying extra.
           </p>
@@ -174,7 +226,7 @@ export function LoanRecommendation({
             ))}
           </details>
         )}
-        {investing && (
+        {(investing || splitting) && (
           <p className="loan-downside">
             This projection depends on market returns. Paying down high-interest
             debt avoids future interest without market risk.
@@ -182,6 +234,7 @@ export function LoanRecommendation({
         )}
         <div className="loan-verdict-links">
           {(investing ||
+            splitting ||
             first.invested > 0.005 ||
             pick.upfront.invested > 0.005) && (
             <a href={plannerHref("growth")}>Open Investment Planner →</a>
@@ -195,6 +248,7 @@ export function LoanRecommendation({
           <span></span>
           <b>Repay first</b>
           <b>Invest first</b>
+          <b>Split</b>
           {(
             [
               ["Total paid to lenders", loanTotal],
@@ -215,21 +269,22 @@ export function LoanRecommendation({
           ).map(([label, value]) => (
             <div key={label}>
               <span>{label}</span>
-              {[repay, invest].map((r, i) => (
+              {columns.map((r, i) => (
                 <b key={i}>{r ? money(value(r)) : "—"}</b>
               ))}
             </div>
           ))}
           <div>
             <span>Debt-free</span>
-            {[repay, invest].map((r, i) => (
+            {columns.map((r, i) => (
               <b key={i}>{r ? when(r.debtFree) : "—"}</b>
             ))}
           </div>
         </div>
         <small>
-          Totals include principal, interest and prepayment fees from today.
-          Both paths keep your assets. A dash means payments are underfunded.
+          Totals include principal, interest and prepayment fees from today. All
+          three paths keep your assets. The split puts {plan.split}% of extra
+          money toward eligible loans. A dash means payments are underfunded.
         </small>
       </div>
     </section>

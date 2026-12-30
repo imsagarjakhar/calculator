@@ -6,7 +6,12 @@ import { InfoTooltip } from "./InfoTooltip";
 
 type Field = "net" | "debt" | "liquid" | "paid";
 type Path = { decision: Decision; color: string; label: string };
-const colors = ["var(--invest-line)", "var(--repay-line)", "var(--sale-line)"];
+const colors = [
+  "var(--invest-line)",
+  "var(--repay-line)",
+  "var(--split-line)",
+  "var(--sale-line)",
+];
 const chartLabels: Record<Field, string> = {
   net: "Total wealth",
   debt: "Loan balance",
@@ -34,6 +39,8 @@ function ChoiceIcon({ kind }: { kind: number }) {
         <>
           <path d="m14 3-9 11h6l-1 7 9-12h-6l1-6Z" />
         </>
+      ) : kind === 2 ? (
+        <path d="M12 21v-6L4 7m0 6V7h6m2 8 8-8m-6 0h6v6" />
       ) : (
         <>
           <path d="m3 11 9-8 9 8M6 9v12h12V9M10 21v-7h4v7" />
@@ -325,26 +332,23 @@ function OutcomeChart({
 
 export function LoanDecisionLab({
   repayment,
-  startInvesting,
+  initialChoice,
   plan,
   money,
   when,
   onReturnChange,
 }: {
   repayment: "snowball" | "avalanche";
-  startInvesting: boolean;
+  initialChoice: "invest" | "repay" | "split";
   plan: LoanPlan;
   money: (n: number) => string;
   when: (month: number | null) => string;
   onReturnChange: (n: number) => void;
 }) {
   const scenarios = compareDecisions(plan, repayment);
-  const [choice, setChoice] = useState(startInvesting ? "invest" : "repay"),
+  const [choice, setChoice] = useState<string>(initialChoice),
     [assetId, setAssetId] = useState("");
-  useEffect(
-    () => setChoice(startInvesting ? "invest" : "repay"),
-    [startInvesting],
-  );
+  useEffect(() => setChoice(initialChoice), [initialChoice]);
   const [visible, setVisible] = useState(12);
   useEffect(() => setVisible(12), [choice, assetId, plan.horizon]);
   const assets = plan.assets ?? [],
@@ -374,13 +378,24 @@ export function LoanDecisionLab({
       decision: repay,
     },
     {
-      key: "sell",
-      title: "Sell, repay + invest",
-      label: "Sell & invest",
-      description:
-        "Sell one asset, clear eligible debt and invest the remainder.",
-      decision: sale,
+      key: "split",
+      title: "Repay + invest",
+      label: "Split surplus",
+      description: `Use ${plan.split}% of extra money for eligible loans and invest the rest.`,
+      decision: scenarios.find((s) => s.id === "split"),
     },
+    ...(sale
+      ? [
+          {
+            key: "sell",
+            title: "Sell, repay + invest",
+            label: "Sell & invest",
+            description:
+              "Sell one asset, clear eligible debt and invest the remainder.",
+            decision: sale,
+          },
+        ]
+      : []),
   ];
   const selectedOption =
     options.find((option) => option.key === choice) ?? options[0];
@@ -440,7 +455,7 @@ export function LoanDecisionLab({
               <span>% / year</span>
             </label>
             <InfoTooltip label="Explain expected investment return">
-              Starts at 12% for a new plan. Change this assumption for all three
+              Starts at 12% for a new plan. Change this assumption for all
               paths. Growth is applied monthly before month-end contributions,
               after your entered annual investment fee. Money used to repay
               loans earns no investment return. Released money can be invested
@@ -646,7 +661,7 @@ export function LoanDecisionLab({
         <details className="loan-choice-details">
           <summary>See the calculation breakdown</summary>
           <p>
-            Both paths use your actual loan rates and the same monthly money.
+            All paths use your actual loan rates and the same monthly money.
             Loan interest is included in payments; it is not deducted a second
             time from the final wealth.
           </p>

@@ -5,6 +5,15 @@ import { PlannerHeader } from "../components/PlannerHeader";
 import { BudgetGrowthChart } from "../components/BudgetGrowthChart";
 import { periodLabel } from "../budget/periodLabel";
 import { goalReport } from "../budget/goalReport";
+import {
+  deleteSavedBudget,
+  loadSavedBudget,
+  removeLegacyBudget,
+  savedBudgetKey,
+  startSaving,
+  updateSavedBudget,
+} from "../budget/deviceSave";
+import { PlainResult } from "../components/PlainResult";
 import { downloadReport, readPortablePlan } from "../runtime/portableReport";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import {
@@ -18,7 +27,17 @@ import {
 } from "../budget/model";
 
 const steps = ["Income", "Spending", "Bills", "Safety net", "Goal"];
-const storageKey = "intimetec-salary-budget-v1";
+const saveMessages = {
+  off: "Off · Download to keep a copy.",
+  saved:
+    "Saved on this device. Reset or importing a report replaces this copy. Anyone using this browser can see it.",
+  failed:
+    "Your latest changes are not saved on this device. Download a report to keep them.",
+  unreadable:
+    "The copy on this device could not be read. Delete it, or switch saving on to replace it.",
+  blocked:
+    "This browser is blocking storage, so nothing can be saved. Download a report to keep your plan.",
+};
 function NumberField({
   label,
   value,
@@ -143,9 +162,12 @@ export function BudgetPage() {
     const saved = emptyBudget();
     return { ...saved, currency: preferredCurrency() ?? saved.currency };
   });
+  // Read before usePlanCurrency records a default for first-time visitors.
+  const chosenCurrency = useRef(preferredCurrency());
   usePlanCurrency(plan, setPlan);
-  const freshPlan = useRef(plan);
-  const [saved, setSaved] = useState("");
+  const [keep, setKeep] = useState(false);
+  const [stored, setStored] = useState(false);
+  const [saveState, setSaveState] = useState<keyof typeof saveMessages>("off");
   const [notice, setNotice] = useState("");
   const [step, setStep] = useState(0);
   const navigation = useRef<HTMLElement>(null);
@@ -200,7 +222,7 @@ export function BudgetPage() {
         "% of income";
   const savingsMessage =
     rate === null
-      ? "Enter your income to compare your plan with the 20% savings guideline."
+      ? "Enter your income to compare your plan with 20%."
       : result.remainder < 0
         ? (result.savingsGap > 0 ? "Below the 20% guideline. " : "") +
           "Your plan exceeds your income by " +
@@ -268,25 +290,70 @@ export function BudgetPage() {
   function updateInvestment(value: number) {
     setPlan((p) => ({ ...p, investment: value, investmentMode: "custom" }));
   }
+  function openCopy(copy: Budget) {
+    // A currency already chosen for the site wins, as on every planner.
+    // Amounts are never converted.
+    setPlan({ ...copy, currency: chosenCurrency.current ?? copy.currency });
+    setKeep(true);
+    setStored(true);
+  }
+  // Restore after the first render. Nothing is written until saving is on.
   useEffect(() => {
-    // Keep the last edited snapshot for the loan planner; never restore it here.
-    if (plan === freshPlan.current) {
-      setSaved("Starts at zero each visit · Keep reports private · Import report to resume");
-      return;
+    removeLegacyBudget();
+    const copy = loadSavedBudget();
+    if (copy.status === "ok") openCopy(copy.plan);
+    else if (copy.status !== "none") {
+      setSaveState(copy.status);
+      setStored(copy.status === "unreadable");
     }
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(plan));
-      setSaved(
-        "Download report to resume later · Budget shared with the loan planner in this browser",
-      );
-    } catch {
-      setSaved("Browser saving unavailable · export a copy to keep your plan");
+    const changed = (event: StorageEvent) => {
+      if (event.key !== savedBudgetKey && event.key !== null) return;
+      if (event.newValue !== null) return setStored(true);
+      setKeep(false);
+      setStored(false);
+      setSaveState("off");
+    };
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, []);
+  useEffect(() => {
+    if (!keep) return;
+    const outcome = updateSavedBudget(plan);
+    if (outcome !== "deleted") return setSaveState(outcome);
+    setKeep(false);
+    setStored(false);
+    setSaveState("off");
+  }, [plan, keep]);
+  function deleteCopy() {
+    setKeep(false);
+    if (deleteSavedBudget()) {
+      setStored(false);
+      setSaveState("off");
+      setNotice("The saved budget was deleted from this device.");
+    } else {
+      setSaveState("blocked");
+      setNotice("The saved budget could not be deleted.");
     }
-  }, [plan]);
+  }
+  function chooseSaving(on: boolean) {
+    if (!on) return deleteCopy();
+    const copy = loadSavedBudget();
+    // Never overwrite a copy (from another tab) with an empty budget.
+    if (copy.status === "ok" && !result.income && !result.allocated) {
+      chosenCurrency.current = preferredCurrency();
+      openCopy(copy.plan);
+      setNotice("Your saved budget is open.");
+    } else if (startSaving(plan)) {
+      setKeep(true);
+      setStored(true);
+      setNotice("");
+    } else setSaveState("blocked");
+  }
   function resetPlan() {
     if (
       window.confirm(
-        "Clear your budget and start again with all amounts at zero?",
+        "Clear your budget and start again with all amounts at zero?" +
+          (keep ? " This also replaces the copy saved on this device." : ""),
       )
     ) {
       setPlan(emptyBudget(plan.currency));
@@ -423,6 +490,32 @@ export function BudgetPage() {
       color: "#28404d",
     },
   ];
+  const summary =
+    result.income <= 0
+      ? "Enter your take-home salary to see your result."
+      : result.remainder < 0
+        ? `Your plan uses ${money(-result.remainder)} more each month than your ${money(result.income)} income.`
+        : expenseTotal + result.bills === 0
+          ? `No spending is entered yet. Of ${money(result.income)} a month, ${money(result.future)} is counted as saving and investing.`
+          : `From ${money(result.income)} a month, ${money(expenseTotal + result.bills)} goes to living costs and bills and ${money(result.future)} to saving and investing` +
+          (plan.buffer > 0
+            ? `, ${money(plan.buffer)} is set aside as cash`
+            : "") +
+          (result.remainder > 0
+            ? `, and ${money(result.remainder)} is not yet assigned.`
+            : ", leaving nothing unassigned.");
+  // The step index to open, or the finished plan's report.
+  const [nextStep, nextLabel]: [number | "report", string] =
+    result.remainder < 0
+      ? [1, "review your spending"]
+      : expenseTotal + result.bills === 0
+        ? [1, "add your spending"]
+        : plan.emergencyMonthly === 0 &&
+            (result.emergencyGap > 0 || plan.emergencySaved === 0)
+          ? [3, "plan your safety net"]
+          : plan.goalAmount <= 0
+            ? [4, "test a savings goal"]
+            : ["report", "download your plan"];
   const chartTotal = Math.max(result.income, result.allocated, 1);
   let offset = 0;
   const gradient =
@@ -455,9 +548,34 @@ export function BudgetPage() {
           {notice}
         </p>
       )}
-      <p className="budget-save" role="status">
-        {saved}
-      </p>
+      <div className="budget-device-save">
+        <label>
+          <input
+            type="checkbox"
+            checked={keep}
+            onChange={(event) => chooseSaving(event.target.checked)}
+          />
+          Save on this device
+        </label>
+        {stored && (
+          <button type="button" onClick={deleteCopy}>
+            Delete saved budget
+          </button>
+        )}
+        <p className="budget-save" role="status">
+          {saveMessages[saveState]}
+        </p>
+      </div>
+      <PlainResult sentence={summary}>
+        {result.income > 0 && (
+          <button
+            type="button"
+            onClick={() => (nextStep === "report" ? report() : moveTo(nextStep))}
+          >
+            Next step: {nextLabel} →
+          </button>
+        )}
+      </PlainResult>
       {guided && (
         <nav
           className="budget-steps"
@@ -486,14 +604,14 @@ export function BudgetPage() {
           >
             <div className="budget-panel-heading">
               <div>
-                <h2 id="budget-income-title">Your payday, on paper.</h2>
+                <h2 id="budget-income-title">Monthly income</h2>
               </div>
               <span className="budget-step" aria-hidden="true">
                 01
               </span>
             </div>
             <p className="budget-help">
-              Enter income after tax. If it varies, use a dependable amount.
+              Use reliable after-tax income.
             </p>
             <div className="budget-fields">
               <NumberField
@@ -510,7 +628,7 @@ export function BudgetPage() {
                 label="Cash buffer (optional)"
                 value={plan.buffer}
                 onChange={(n) => update("buffer", n)}
-                hint="For surprises this month. Leave at zero if Miscellaneous already covers them."
+                hint="Skip if included in Miscellaneous."
                 info="This reduces what you can invest this month. It does not build your emergency fund."
               />
             </div>
@@ -522,7 +640,7 @@ export function BudgetPage() {
           >
             <div className="budget-panel-heading">
               <div>
-                <h2 id="budget-expenses-title">Where your money goes.</h2>
+                <h2 id="budget-expenses-title">Monthly spending</h2>
               </div>
               <span className="budget-step" aria-hidden="true">
                 02
@@ -590,14 +708,14 @@ export function BudgetPage() {
           >
             <div className="budget-panel-heading">
               <div>
-                <h2 id="budget-bills-title">Plan upcoming bills</h2>
+                <h2 id="budget-bills-title">Upcoming bills</h2>
               </div>
               <span className="budget-step" aria-hidden="true">
                 03
               </span>
             </div>
             <p className="budget-help">
-              Enter each bill once. Adjust the first due date if needed.
+              Enter each bill once.
             </p>
             <UpcomingBills
               bills={plan.bills}
@@ -675,7 +793,7 @@ export function BudgetPage() {
             <div className="budget-panel-heading">
               <div>
                 <h2 id="budget-future-title">
-                  Protection. Progress. Possibility.
+                  Safety net
                 </h2>
               </div>
               <span className="budget-step" aria-hidden="true">
@@ -683,11 +801,9 @@ export function BudgetPage() {
               </span>
             </div>
             <div className="budget-subsection">
-              <h3>Your emergency cushion</h3>
+              <h3>Emergency fund</h3>
               <p className="budget-help">
-                If your income stopped, which costs would you still need to pay?
-                Your choices change the target without deducting these costs
-                again.
+                Choose costs to cover if income stops. These won’t be deducted twice.
               </p>
               <fieldset className="budget-coverage">
                 <legend>Costs to cover each month</legend>
@@ -781,8 +897,8 @@ export function BudgetPage() {
               <div>
                 <h2 id="budget-growth-title">
                   {result.available < 0
-                    ? "Your expenses need attention first."
-                    : "You have room to grow."}
+                    ? "Monthly shortfall"
+                    : "Investment budget"}
                 </h2>
                 <p>
                   {result.available < 0
@@ -867,10 +983,9 @@ export function BudgetPage() {
               </div>
             </div>
             <div className="budget-goal-inputs">
-              <h3>Will it get you to your goal?</h3>
+              <h3>Savings goal</h3>
               <p className="budget-help">
-                Test this same investment against a target. No extra budget
-                allocation is added.
+                Uses the same investment, with no extra deduction.
               </p>
               <label className="budget-field">
                 <span>Goal name</span>

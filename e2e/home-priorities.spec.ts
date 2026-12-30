@@ -1,7 +1,7 @@
 import { mainMenu } from "./main-menu";
 import { test, expect } from "./test";
 const base = process.env.VITE_BASE_PATH || "/";
-test("compact homepage keeps all fifteen destinations in the menu", async ({
+test("compact homepage keeps all sixteen destinations in the menu", async ({
   page,
 }) => {
   await page.goto(base);
@@ -13,7 +13,7 @@ test("compact homepage keeps all fifteen destinations in the menu", async ({
   await expect(page.locator(".topic-tile")).toHaveCount(0);
   const grid = await mainMenu(page);
   const links = grid.locator("a");
-  await expect(links).toHaveCount(15);
+  await expect(links).toHaveCount(16);
   expect(
     (
       await links.evaluateAll((nodes) =>
@@ -28,6 +28,7 @@ test("compact homepage keeps all fifteen destinations in the menu", async ({
       "bucket-plan/",
       "survival/",
       "learn/",
+      "book-summaries/",
       "guides/",
       "blog/",
       "#vlogs",
